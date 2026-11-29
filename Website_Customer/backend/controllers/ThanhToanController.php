@@ -28,12 +28,12 @@ if ($orderCode === '') {
     exit;
 }
 
-$datVeModel = (isset($conn) && $conn instanceof mysqli) ? new DatVeModel($conn) : null;
-$thanhToanModel = (isset($conn) && $conn instanceof mysqli) ? new ThanhToanModel($conn) : null;
+$bookingModel = (isset($conn) && $conn instanceof mysqli) ? new DatVeModel($conn) : null;
+$paymentModel = (isset($conn) && $conn instanceof mysqli) ? new ThanhToanModel($conn) : null;
 
-if ($datVeModel !== null) {
+if ($bookingModel !== null) {
     try {
-        $paymentData = $datVeModel->timDonTheoMa($orderCode);
+        $paymentData = $bookingModel->timDonTheoMa($orderCode);
     } catch (Throwable $e) {
         error_log('Payment order lookup failed: ' . $e->getMessage());
         $paymentErrorMessage = 'Không thể tải đơn thanh toán. Vui lòng thử lại sau.';
@@ -54,7 +54,7 @@ if ((int)$paymentData['ma_nguoi_dung'] !== $currentUserId && $paymentData['email
     exit;
 }
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($action, ['confirm', 'cancel'], true) && $datVeModel !== null && $thanhToanModel !== null) {
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($action, ['confirm', 'cancel'], true) && $bookingModel !== null && $paymentModel !== null) {
     $csrfToken = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : '';
     if (!hash_equals((string)($_SESSION['csrf_token'] ?? ''), $csrfToken)) {
         $paymentErrorMessage = 'Phiên làm việc đã hết hạn. Vui lòng tải lại trang và thử lại.';
@@ -66,25 +66,25 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($action, ['conf
 
             if ($action === 'confirm') {
                 $newStatus = 'da_thanh_toan';
-                $datVeModel->capNhatTrangThaiDon((int)$paymentData['ma_dat_ve_id'], $newStatus);
+                $bookingModel->capNhatTrangThaiDon((int)$paymentData['ma_dat_ve_id'], $newStatus);
             }
 
-            $phuongThucLuu = $thanhToanModel->phuongThucLuu($selectedMethod);
+            $storedPaymentMethod = $paymentModel->phuongThucLuu($selectedMethod);
             $note = $action === 'confirm'
                 ? 'Thanh toán mock thành công cho đơn ' . $orderCode
                 : 'Khách hàng hủy thanh toán mock cho đơn ' . $orderCode;
 
-            $thanhToanModel->capNhatThanhToan(
+            $paymentModel->capNhatThanhToan(
                 (int)$paymentData['ma_dat_ve_id'],
                 $transactionCode,
-                $phuongThucLuu,
+                $storedPaymentMethod,
                 (float)$paymentData['thanh_tien'],
                 $paymentStatus,
                 $note
             );
 
             $oldStatus = $paymentData['payment_status'] ?? 'cho_thanh_toan';
-            $thanhToanModel->ghiLichSu(
+            $paymentModel->ghiLichSu(
                 (int)$paymentData['ma_dat_ve_id'],
                 $transactionCode,
                 $selectedMethod,

@@ -26,24 +26,24 @@ $news_types = [
 ];
 
 try {
-    $tuyenDuongModel = new TuyenDuongModel($conn);
-    $routes = $tuyenDuongModel->layTatCaTuyen('Bạc Liêu');
+    $routeModel = new TuyenDuongModel($conn);
+    $routes = $routeModel->layTatCaTuyen('Bạc Liêu');
     if (!$routes) {
         throw new RuntimeException('Không tìm thấy tuyến hoạt động xuất phát từ Bạc Liêu.');
     }
 
-    $thanhToanModel = new ThanhToanModel($conn);
-    $dichVuModel = new DichVuModel($conn);
-    $tinTucModel = new TinTucModel($conn);
-    $tuyenDungModel = new TuyenDungModel($conn);
-    $hoiDapModel = new HoiDapModel($conn);
+    $paymentModel = new ThanhToanModel($conn);
+    $serviceModel = new DichVuModel($conn);
+    $newsModel = new TinTucModel($conn);
+    $recruitmentModel = new TuyenDungModel($conn);
+    $faqModel = new HoiDapModel($conn);
 
-    $payments = $thanhToanModel->layPhuongThuc();
-    $news = $tinTucModel->layDanhSach();
-    $jobs = $tuyenDungModel->layDanhSach();
-    $faqs = $hoiDapModel->layDanhSach();
+    $payments = $paymentModel->layPhuongThuc();
+    $news = $newsModel->layDanhSach();
+    $jobs = $recruitmentModel->layDanhSach();
+    $faqs = $faqModel->layDanhSach();
 
-    foreach ($dichVuModel->layDanhSachDichVuHoatDong() as $row) {
+    foreach ($serviceModel->layDanhSachDichVuHoatDong() as $row) {
         $services[] = [
             'id' => (int)$row['ma_dich_vu'],
             'ten' => $row['ten_dich_vu'],

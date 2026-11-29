@@ -235,6 +235,7 @@
 }
 
 .hidden { display: none !important; }
+.booking-shuttle-field:has(#trung_chuyen:not(:checked)) #shuttleBox { display: none; }
 
 /* ================= Payment Methods List ================= */
 .pay-list {

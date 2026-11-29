@@ -27,7 +27,7 @@ include __DIR__ . '/../includes/header.php';
                             <span>
                                 <?= e($j['ten']) ?>
                                 <span class="job-meta">
-                                    <?= icon('users', 14) ?> Cần <?= (int)$j['sl'] ?> nhân sự · 
+                                    <?= icon('users', 14) ?> Cần <?= (int)$j['sl'] ?> nhân sự ·
                                     <?= icon('pin', 14) ?> <?= e($j['noi']) ?> · 
                                     <strong><?= e($j['luong']) ?></strong>
                                 </span>
@@ -48,13 +48,13 @@ include __DIR__ . '/../includes/header.php';
         </div>
 
         <div class="panel" id="ung-tuyen">
-            <?php if ($daGui): ?>
+            <?php if ($wasSubmitted): ?>
                 <div class="alert alert-ok">
                     <p style="font-weight:700; display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                         <?= icon('check-circle', 20) ?> <span>Hồ sơ đã được gửi thành công!</span>
                     </p>
                     <p style="font-size:0.92rem;">
-                        Bộ phận nhân sự Tài Nguyên đã tiếp nhận thông tin và sẽ liên hệ trực tiếp số điện thoại 
+                        Bộ phận nhân sự Tài Nguyên đã tiếp nhận thông tin và sẽ liên hệ trực tiếp số điện thoại
                         <strong><?= e($_POST['sdt'] ?? '') ?></strong> để hẹn lịch phỏng vấn.
                     </p>
                 </div>
@@ -65,12 +65,12 @@ include __DIR__ . '/../includes/header.php';
                 </h2>
                 <p class="hint" style="margin-bottom:18px;">Điền thông tin bên dưới, nhà xe sẽ phản hồi sớm nhất.</p>
 
-                <?php if ($loi): ?>
+                <?php if ($errors): ?>
                     <div class="alert alert-bad" role="alert">
                         <p style="font-weight:700; margin-bottom:6px;">Vui lòng kiểm tra lại:</p>
                         <ul>
-                            <?php foreach ($loi as $loiChiTiet): ?>
-                                <li><?= e($loiChiTiet) ?></li>
+                            <?php foreach ($errors as $detailedErrors): ?>
+                                <li><?= e($detailedErrors) ?></li>
                             <?php endforeach; ?>
                         </ul>
                     </div>

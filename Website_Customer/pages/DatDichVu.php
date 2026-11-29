@@ -11,13 +11,13 @@ include __DIR__ . '/../includes/header.php';
 $serviceCatalog = [];
 $stmt = $conn->prepare('SELECT ma_dich_vu, ten_dich_vu, loai_dich_vu, gia_tham_khao, mo_ta FROM dich_vu WHERE trang_thai = "hoat_dong" AND loai_dich_vu IN ("van_chuyen_hang", "trung_chuyen") ORDER BY ma_dich_vu');
 $stmt->execute();
-$ketQua = $stmt->get_result();
-while ($dong = $ketQua->fetch_assoc()) {
-    $serviceCatalog[(int)$dong['ma_dich_vu']] = [
-        'slug' => $dong['loai_dich_vu'],
-        'ten' => $dong['ten_dich_vu'],
-        'gia' => (float)($dong['gia_tham_khao'] ?? 0),
-        'mota' => $dong['mo_ta'] ?? '',
+$result = $stmt->get_result();
+while ($row = $result->fetch_assoc()) {
+    $serviceCatalog[(int)$row['ma_dich_vu']] = [
+        'slug' => $row['loai_dich_vu'],
+        'ten' => $row['ten_dich_vu'],
+        'gia' => (float)($row['gia_tham_khao'] ?? 0),
+        'mota' => $row['mo_ta'] ?? '',
     ];
 }
 $stmt->close();
@@ -45,21 +45,21 @@ $selectedServiceInfo = $selectedServiceId === null ? null : $serviceCatalog[$sel
 
 <section class="section">
     <div class="wrap">
-        <?php if (!empty($thongBaoThanhCong)): ?>
+        <?php if (!empty($successMessage)): ?>
             <div class="alert alert-ok" role="alert">
                 <p style="font-weight:700; display:flex; align-items:center; gap:8px;">
-                    <?= icon('check-circle', 20) ?> <span><?= e($thongBaoThanhCong) ?></span>
+                    <?= icon('check-circle', 20) ?> <span><?= e($successMessage) ?></span>
                 </p>
             </div>
         <?php endif; ?>
-        <?php if ($loi): ?>
+        <?php if ($errors): ?>
             <div class="alert alert-bad" role="alert">
                 <p style="font-weight:700; display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                     <?= icon('alert-circle', 20) ?> <span>Vui lòng kiểm tra lại thông tin:</span>
                 </p>
                 <ul>
-                    <?php foreach ($loi as $loiChiTiet): ?>
-                        <li><?= e($loiChiTiet) ?></li>
+                    <?php foreach ($errors as $detailedErrors): ?>
+                        <li><?= e($detailedErrors) ?></li>
                     <?php endforeach; ?>
                 </ul>
             </div>
@@ -102,13 +102,13 @@ $selectedServiceInfo = $selectedServiceId === null ? null : $serviceCatalog[$sel
                                     <label for="ho_ten">
                                         <?= icon('user', 17) ?> Họ và tên người gửi <span class="required">*</span>
                                     </label>
-                                    <input type="text" id="ho_ten" name="ho_ten" placeholder="Ví dụ: Nguyễn Văn A" value="<?= old('ho_ten', $taiKhoan['name'] ?? '') ?>" required>
+                                    <input type="text" id="ho_ten" name="ho_ten" placeholder="Ví dụ: Nguyễn Văn A" value="<?= old('ho_ten', $account['name'] ?? '') ?>" required>
                                 </div>
                                 <div class="field">
                                     <label for="so_dien_thoai">
                                         <?= icon('phone', 17) ?> Số điện thoại liên hệ <span class="required">*</span>
                                     </label>
-                                    <input type="tel" id="so_dien_thoai" name="so_dien_thoai" placeholder="Ví dụ: 0912345678" value="<?= old('so_dien_thoai', $taiKhoan['phone'] ?? '') ?>" required>
+                                    <input type="tel" id="so_dien_thoai" name="so_dien_thoai" placeholder="Ví dụ: 0912345678" value="<?= old('so_dien_thoai', $account['phone'] ?? '') ?>" required>
                                 </div>
                             </div>
                             <div class="row2">
@@ -158,7 +158,7 @@ $selectedServiceInfo = $selectedServiceId === null ? null : $serviceCatalog[$sel
                                 <label for="dia_chi_don">
                                     <?= icon('pin', 17) ?> Địa chỉ nhận hàng / Điểm đón khách <span class="required">*</span>
                                 </label>
-                                <input type="text" id="dia_chi_don" name="dia_chi_don" value="<?= old('dia_chi_don', $taiKhoan['address'] ?? '') ?>" placeholder="Số nhà, tên đường, phường/xã, TP. Bạc Liêu" required>
+                                <input type="text" id="dia_chi_don" name="dia_chi_don" value="<?= old('dia_chi_don', $account['address'] ?? '') ?>" placeholder="Số nhà, tên đường, phường/xã, TP. Bạc Liêu" required>
                             </div>
 
                             <div class="row2">

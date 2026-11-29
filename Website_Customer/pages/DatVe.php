@@ -6,18 +6,13 @@ require_once __DIR__ . '/../backend/controllers/DatVeController.php';
 
 $pageTitle = 'Đặt vé online';
 $pageDesc  = 'Đặt vé xe Tài Nguyên online: chọn tuyến, giờ chạy, chỗ ngồi và thanh toán.';
-$extraScripts = $ketQuaDatVe ? [] : ['../assets/js/booking.js'];
+$extraScripts = [];
 include __DIR__ . '/../includes/header.php';
 
-$jsRoutes = [];
-foreach ($routes as $r) {
-    $jsRoutes[$r['slug']] = [
-        'ten' => $r['ten'],
-        'ghe' => $r['ghe'],
-        'giuong' => $r['giuong'],
-        'gio' => $r['khoi_hanh'],
-    ];
-}
+$ticketPrice = (float)($currentRouteInfo[$selectedType] ?? 0);
+$typeName = $selectedType === 'ghe' ? 'Ghế ngồi' : 'Giường nằm';
+$displayedRoute = route_label($currentRouteInfo, $travelDirection);
+$displayedDate = date('d/m/Y', strtotime($travelDate));
 ?>
 
 <section class="page-head">
@@ -29,13 +24,13 @@ foreach ($routes as $r) {
 
 <section class="section">
     <div class="wrap">
-        <?php if ($ketQuaDatVe): ?>
+        <?php if ($bookingResult): ?>
             <!-- ================= MÀN HÌNH VÉ ĐÃ ĐẶT THÀNH CÔNG ================= -->
             <div class="ticket ticket-ok">
                 <div class="ticket-head">
                     <span class="user-role-badge badge-nhan_vien" style="font-size:0.82rem; margin-bottom:8px;">Yêu cầu đặt vé trực tuyến</span>
                     <p style="margin:4px 0 2px;">Mã yêu cầu giữ chỗ</p>
-                    <p class="code"><?= e($ketQuaDatVe['ma']) ?></p>
+                    <p class="code"><?= e($bookingResult['ma']) ?></p>
                 </div>
                 <div class="ticket-body">
                     <div class="alert alert-ok" style="margin-bottom:18px;">
@@ -43,32 +38,32 @@ foreach ($routes as $r) {
                             <?= icon('check-circle', 20) ?> <span>Đã ghi nhận yêu cầu đặt vé thành công!</span>
                         </p>
                         <p style="font-size:0.92rem;">
-                            Nhân viên nhà xe Tài Nguyên sẽ liên hệ trực tiếp số điện thoại <strong><?= e($ketQuaDatVe['sdt']) ?></strong> để xác nhận tình trạng chỗ và hướng dẫn thanh toán chi tiết.
+                            Nhân viên nhà xe Tài Nguyên sẽ liên hệ trực tiếp số điện thoại <strong><?= e($bookingResult['sdt']) ?></strong> để xác nhận tình trạng chỗ và hướng dẫn thanh toán chi tiết.
                         </p>
                     </div>
 
                     <dl class="kv">
-                        <div><dt><?= icon('bus', 18) ?> Tuyến đường</dt><dd><strong><?= e($ketQuaDatVe['tuyen']) ?></strong></dd></div>
-                        <div><dt><?= icon('calendar', 18) ?> Ngày giờ chạy</dt><dd><?= date('d/m/Y', strtotime($ketQuaDatVe['ngay'])) ?> · <?= e($ketQuaDatVe['gio']) ?></dd></div>
-                        <div><dt><?= icon('tag', 18) ?> Loại phương tiện</dt><dd><?= e($ketQuaDatVe['loai']) ?></dd></div>
-                        <div><dt><?= icon('ticket', 18) ?> Chỗ đã chọn</dt><dd><span class="tag tag-khuyen-mai" style="font-size:0.95rem;"><?= e(implode(', ', $ketQuaDatVe['seats'])) ?></span></dd></div>
-                        <div><dt><?= icon('user', 18) ?> Hành khách</dt><dd><?= e($ketQuaDatVe['ten']) ?></dd></div>
-                        <div><dt><?= icon('card', 18) ?> Hình thức thanh toán</dt><dd><?= e($ketQuaDatVe['tt']) ?></dd></div>
-                        <?php if (!empty($ketQuaDatVe['ghi_chu'])): ?>
-                            <div><dt><?= icon('edit', 18) ?> Ghi chú</dt><dd><?= e($ketQuaDatVe['ghi_chu']) ?></dd></div>
+                        <div><dt><?= icon('bus', 18) ?> Tuyến đường</dt><dd><strong><?= e($bookingResult['tuyen']) ?></strong></dd></div>
+                        <div><dt><?= icon('calendar', 18) ?> Ngày giờ chạy</dt><dd><?= date('d/m/Y', strtotime($bookingResult['ngay'])) ?> · <?= e($bookingResult['gio']) ?></dd></div>
+                        <div><dt><?= icon('tag', 18) ?> Loại phương tiện</dt><dd><?= e($bookingResult['loai']) ?></dd></div>
+                        <div><dt><?= icon('ticket', 18) ?> Chỗ đã chọn</dt><dd><span class="tag tag-khuyen-mai" style="font-size:0.95rem;"><?= e(implode(', ', $bookingResult['seats'])) ?></span></dd></div>
+                        <div><dt><?= icon('user', 18) ?> Hành khách</dt><dd><?= e($bookingResult['ten']) ?></dd></div>
+                        <div><dt><?= icon('card', 18) ?> Hình thức thanh toán</dt><dd><?= e($bookingResult['tt']) ?></dd></div>
+                        <?php if (!empty($bookingResult['ghi_chu'])): ?>
+                            <div><dt><?= icon('edit', 18) ?> Ghi chú</dt><dd><?= e($bookingResult['ghi_chu']) ?></dd></div>
                         <?php endif; ?>
-                        <?php if ($ketQuaDatVe['tc']): ?>
-                            <div><dt><?= icon('pin', 18) ?> Đón tận nhà</dt><dd><?= e($ketQuaDatVe['tc']) ?></dd></div>
+                        <?php if ($bookingResult['tc']): ?>
+                            <div><dt><?= icon('pin', 18) ?> Đón tận nhà</dt><dd><?= e($bookingResult['tc']) ?></dd></div>
                         <?php endif; ?>
                         <div style="border-top:1.5px solid var(--color-border); padding-top:12px; margin-top:6px;">
                             <dt style="font-size:1.05rem; color:var(--color-text); font-weight:700;">Tổng tiền dự kiến</dt>
-                            <dd style="font-size:1.35rem; color:var(--color-primary); font-weight:800;"><?= money($ketQuaDatVe['tong']) ?></dd>
+                            <dd style="font-size:1.35rem; color:var(--color-primary); font-weight:800;"><?= money($bookingResult['tong']) ?></dd>
                         </div>
                     </dl>
 
                     <div style="display:grid; gap:10px; margin-top:10px;">
-                        <?php if (!empty($taiKhoan)): ?>
-                            <a class="btn btn-y btn-block" href="ThanhToan.php?order=<?= e($ketQuaDatVe['ma']) ?>">
+                        <?php if (!empty($account)): ?>
+                            <a class="btn btn-y btn-block" href="ThanhToan.php?order=<?= e($bookingResult['ma']) ?>">
                                 <?= icon('wallet', 18) ?> <span>Tiến hành thanh toán ngay</span>
                             </a>
                             <a class="btn btn-line btn-block" href="TaiKhoan.php?tab=ve">
@@ -88,21 +83,23 @@ foreach ($routes as $r) {
             </div>
         <?php else: ?>
             <!-- ================= FORM ĐẶT VÉ CHÍNH ================= -->
-            <?php if ($loi): ?>
+            <?php if ($errors): ?>
                 <div class="alert alert-bad" role="alert">
                     <p style="font-weight:700; margin-bottom:6px; display:flex; align-items:center; gap:8px;">
                         <?= icon('alert-circle', 20) ?> <span>Chưa đặt được vé. Vui lòng kiểm tra lại:</span>
                     </p>
                     <ul>
-                        <?php foreach ($loi as $loiChiTiet): ?>
-                            <li><?= e($loiChiTiet) ?></li>
+                        <?php foreach ($errors as $detailedErrors): ?>
+                            <li><?= e($detailedErrors) ?></li>
                         <?php endforeach; ?>
                     </ul>
                 </div>
             <?php endif; ?>
 
             <form id="bookForm" method="post" action="DatVe.php" novalidate>
-                <input type="hidden" name="sl" value="<?= (int)$soLuongMuonDat ?>">
+                <input type="hidden" name="sl" value="<?= (int)$requestedSeatCount ?>">
+                <input type="hidden" name="booking_context" value="<?= e($bookingContext) ?>">
+                <input type="hidden" name="ghe" id="ghe" value="<?= e($seatsPosted) ?>">
 
                 <div class="book-grid">
                     <div>
@@ -116,11 +113,11 @@ foreach ($routes as $r) {
                                     </span>
                                     <div class="seg" role="radiogroup" aria-labelledby="lbl-chieu">
                                         <label>
-                                            <input type="radio" name="chieu" value="di"<?= $chieu === 'di' ? ' checked' : '' ?>>
+                                            <input type="radio" name="chieu" value="di"<?= $travelDirection === 'di' ? ' checked' : '' ?>>
                                             <span>Đi từ Bạc Liêu</span>
                                         </label>
                                         <label>
-                                            <input type="radio" name="chieu" value="ve"<?= $chieu === 've' ? ' checked' : '' ?>>
+                                            <input type="radio" name="chieu" value="ve"<?= $travelDirection === 've' ? ' checked' : '' ?>>
                                             <span>Về lại Bạc Liêu</span>
                                         </label>
                                     </div>
@@ -133,7 +130,7 @@ foreach ($routes as $r) {
                                         </label>
                                         <select id="tuyen" name="tuyen">
                                             <?php foreach ($routes as $r): ?>
-                                                <option value="<?= e($r['slug']) ?>"<?= $r['slug'] === $tuyenHienTai['slug'] ? ' selected' : '' ?>>
+                                                <option value="<?= e($r['slug']) ?>"<?= $r['slug'] === $currentRouteInfo['slug'] ? ' selected' : '' ?>>
                                                     <?= e($r['ten']) ?> (<?= (int)$r['km'] ?> km)
                                                 </option>
                                             <?php endforeach; ?>
@@ -144,7 +141,7 @@ foreach ($routes as $r) {
                                         <label for="ngay">
                                             <?= icon('calendar', 17) ?> Ngày khởi hành <span class="required">*</span>
                                         </label>
-                                        <input type="date" id="ngay" name="ngay" value="<?= e($ngay) ?>" min="<?= date('Y-m-d') ?>">
+                                        <input type="date" id="ngay" name="ngay" value="<?= e($travelDate) ?>" min="<?= date('Y-m-d') ?>">
                                     </div>
                                 </div>
 
@@ -154,8 +151,8 @@ foreach ($routes as $r) {
                                             <?= icon('clock', 17) ?> Giờ khởi hành <span class="required">*</span>
                                         </label>
                                         <select id="gio" name="gio">
-                                            <?php foreach ($tuyenHienTai['khoi_hanh'] as $time): ?>
-                                                <option value="<?= e($time) ?>"<?= $time === $gio ? ' selected' : '' ?>><?= e($time) ?></option>
+                                            <?php foreach ($currentRouteInfo['khoi_hanh'] as $time): ?>
+                                                <option value="<?= e($time) ?>"<?= $time === $requestedDepartureTime ? ' selected' : '' ?>><?= e($time) ?></option>
                                             <?php endforeach; ?>
                                         </select>
                                     </div>
@@ -165,12 +162,17 @@ foreach ($routes as $r) {
                                             <?= icon('bus', 17) ?> Loại phương tiện <span class="required">*</span>
                                         </label>
                                         <select id="loai" name="loai">
-                                            <option value="ghe"<?= empty($tuyenHienTai['ghe']) ? ' disabled' : '' ?><?= $loai === 'ghe' ? ' selected' : '' ?>>Ghế ngồi tiện nghi</option>
-                                            <option value="giuong"<?= empty($tuyenHienTai['giuong']) ? ' disabled' : '' ?><?= $loai === 'giuong' ? ' selected' : '' ?>>Giường nằm cao cấp</option>
+                                            <option value="ghe"<?= empty($currentRouteInfo['ghe']) ? ' disabled' : '' ?><?= $selectedType === 'ghe' ? ' selected' : '' ?>>Ghế ngồi tiện nghi</option>
+                                            <option value="giuong"<?= empty($currentRouteInfo['giuong']) ? ' disabled' : '' ?><?= $selectedType === 'giuong' ? ' selected' : '' ?>>Giường nằm cao cấp</option>
                                         </select>
-                                        <span class="hint" id="loaiHint" style="color:var(--color-primary);"></span>
+                                        <?php if (empty($currentRouteInfo['giuong'])): ?>
+                                            <span class="hint" style="color:var(--color-primary);">Tuyến này chỉ có xe ghế ngồi.</span>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
+                                <button class="btn btn-line" type="submit" name="booking_action" value="refresh">
+                                    <span>Cập nhật chuyến và sơ đồ ghế</span>
+                                </button>
                             </div>
                         </div>
 
@@ -178,7 +180,7 @@ foreach ($routes as $r) {
                         <div class="book-sec">
                             <h2><span class="n">2</span> Chọn vị trí chỗ mong muốn</h2>
                             <p class="hint" style="margin-top:-10px; margin-bottom:12px;">
-                                Bấm trực tiếp vào ghế/giường còn trống để chọn chỗ. Sơ đồ mô phỏng giúp bạn chọn vị trí ưng ý nhất.
+                                Chọn chuyến rồi bấm “Cập nhật chuyến và sơ đồ ghế”. Bấm vào chỗ trống để chọn hoặc bỏ chọn; mỗi thao tác sẽ tải lại trang.
                             </p>
 
                             <div class="seat-legend">
@@ -187,12 +189,60 @@ foreach ($routes as $r) {
                                 <span><i class="i-taken"></i> Chỗ đã có người đặt</span>
                             </div>
 
-                            <p class="hint" id="seatAvailability" role="status" style="margin-bottom:12px;"></p>
-                            <div id="seatmap" class="seatmap" aria-live="polite"></div>
-                            <input type="hidden" name="ghe" id="ghe" value="<?= e($seatsPosted) ?>">
-                            <p class="field-error" id="seatError" role="alert" hidden style="margin-top:12px;">
-                                <?= icon('alert-circle', 18) ?> Vui lòng chọn ít nhất một chỗ.
-                            </p>
+                            <?php if ($capacity < 1): ?>
+                                <p class="hint" role="status" style="margin-bottom:12px;">Chưa xác định được sức chứa xe.</p>
+                            <?php elseif (!in_array($seatInformation['trang_thai'], ['mo_ban', 'het_cho'], true)): ?>
+                                <p class="hint" role="status" style="margin-bottom:12px;">Chuyến xe không còn mở bán.</p>
+                            <?php else: ?>
+                                <p class="hint" role="status" style="margin-bottom:12px;">
+                                    Đã đặt <?= (int)$seatInformation['so_ghe_da_dat'] ?> / <?= $capacity ?> chỗ
+                                    · Còn trống <?= (int)$seatInformation['so_ghe_con_trong'] ?> chỗ.
+                                </p>
+                            <?php endif; ?>
+                            <div class="seatmap">
+                                <?php if ($selectedType === 'ghe'): ?>
+                                    <div class="deck">
+                                        <h3>Xe ghế ngồi (<?= $capacity ?> chỗ)</h3>
+                                        <div class="deck-grid sit">
+                                            <?php for ($sequenceNumber = 1; $sequenceNumber <= $capacity; $sequenceNumber++): ?>
+                                                <?php if (($sequenceNumber - 1) % 4 === 2): ?><span class="gap" aria-hidden="true"></span><?php endif; ?>
+                                                <?php $seatCodeValue = 'G' . str_pad((string)$sequenceNumber, 2, '0', STR_PAD_LEFT); ?>
+                                                <button type="submit" class="seat" name="toggle_seat" value="<?= e($seatCodeValue) ?>"
+                                                    aria-pressed="<?= in_array($seatCodeValue, $selectedSeats, true) ? 'true' : 'false' ?>"
+                                                    aria-label="Chỗ <?= e($seatCodeValue) ?><?= in_array($seatCodeValue, $bookedSeats, true) ? ', đã có người đặt' : '' ?>"
+                                                    <?= ($capacity < 1 || !in_array($seatInformation['trang_thai'], ['mo_ban', 'het_cho'], true) || in_array($seatCodeValue, $bookedSeats, true)) ? 'disabled' : '' ?>>
+                                                    <?= (int)$sequenceNumber ?>
+                                                </button>
+                                            <?php endfor; ?>
+                                        </div>
+                                    </div>
+                                <?php else: ?>
+                                    <?php
+                                    $lowerDeckBedCount = (int)ceil($capacity / 2);
+                                    $upperDeckBedCount = (int)floor($capacity / 2);
+                                    foreach (['D' => ['Tầng dưới', $lowerDeckBedCount], 'T' => ['Tầng trên', $upperDeckBedCount]] as $deck => $deckInformation):
+                                    ?>
+                                        <div class="deck">
+                                            <h3><?= e($deckInformation[0]) ?> (<?= (int)$deckInformation[1] ?> chỗ)</h3>
+                                            <div class="deck-grid bed">
+                                                <?php for ($sequenceNumber = 1; $sequenceNumber <= $deckInformation[1]; $sequenceNumber++): ?>
+                                                    <?php if (($sequenceNumber - 1) % 3 === 1): ?><span class="gap" aria-hidden="true"></span><?php endif; ?>
+                                                    <?php $seatCodeValue = $deck . str_pad((string)$sequenceNumber, 2, '0', STR_PAD_LEFT); ?>
+                                                    <button type="submit" class="seat" name="toggle_seat" value="<?= e($seatCodeValue) ?>"
+                                                        aria-pressed="<?= in_array($seatCodeValue, $selectedSeats, true) ? 'true' : 'false' ?>"
+                                                        aria-label="Chỗ <?= e($seatCodeValue) ?><?= in_array($seatCodeValue, $bookedSeats, true) ? ', đã có người đặt' : '' ?>"
+                                                        <?= ($capacity < 1 || !in_array($seatInformation['trang_thai'], ['mo_ban', 'het_cho'], true) || in_array($seatCodeValue, $bookedSeats, true)) ? 'disabled' : '' ?>>
+                                                        <?= (int)$sequenceNumber ?>
+                                                    </button>
+                                                <?php endfor; ?>
+                                            </div>
+                                        </div>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </div>
+                            <?php if ($requestedSeatCount > 1): ?>
+                                <p class="hint" style="margin-top:12px;">Bạn dự định đi <?= (int)$requestedSeatCount ?> người, hãy chọn đủ <?= (int)$requestedSeatCount ?> chỗ.</p>
+                            <?php endif; ?>
                         </div>
 
                         <!-- BƯỚC 3: THÔNG TIN HÀNH KHÁCH & THANH TOÁN -->
@@ -205,7 +255,7 @@ foreach ($routes as $r) {
                                             <?= icon('user', 17) ?> Họ và tên hành khách <span class="required">*</span>
                                         </label>
                                         <input type="text" id="ten" name="ten"
-                                            placeholder="Ví dụ: Nguyễn Văn A" value="<?= old('ten', $taiKhoan['name'] ?? '') ?>"
+                                            placeholder="Ví dụ: Nguyễn Văn A" value="<?= old('ten', $account['name'] ?? '') ?>"
                                             autocomplete="name" required>
                                     </div>
                                     <div class="field">
@@ -213,7 +263,7 @@ foreach ($routes as $r) {
                                             <?= icon('phone', 17) ?> Số điện thoại nhận tin <span class="required">*</span>
                                         </label>
                                         <input type="tel" id="sdt" name="sdt"
-                                            placeholder="Ví dụ: 0912345678" value="<?= old('sdt', $taiKhoan['phone'] ?? '') ?>"
+                                            placeholder="Ví dụ: 0912345678" value="<?= old('sdt', $account['phone'] ?? '') ?>"
                                             autocomplete="tel" inputmode="tel" required>
                                     </div>
                                 </div>
@@ -223,7 +273,7 @@ foreach ($routes as $r) {
                                         <?= icon('mail', 17) ?> Email (nhận mã vé điện tử & thông báo hành trình)
                                     </label>
                                     <input type="email" id="email" name="email"
-                                        placeholder="email@example.com" value="<?= old('email', $taiKhoan['email'] ?? '') ?>"
+                                        placeholder="email@example.com" value="<?= old('email', $account['email'] ?? '') ?>"
                                         autocomplete="email">
                                 </div>
 
@@ -258,18 +308,18 @@ foreach ($routes as $r) {
                                 </fieldset>
 
                                 <!-- Dịch vụ trung chuyển đón tận nhà -->
-                                <div class="field" style="background:var(--color-surface-soft); padding:16px 20px; border-radius:var(--radius-md); border:1px solid var(--color-border); margin-top:8px;">
+                                <div class="field booking-shuttle-field" style="background:var(--color-surface-soft); padding:16px 20px; border-radius:var(--radius-md); border:1px solid var(--color-border); margin-top:8px;">
                                     <label class="check">
                                         <input type="checkbox" id="trung_chuyen" name="trung_chuyen" value="1"<?= !empty($_POST['trung_chuyen']) ? ' checked' : '' ?>>
                                         <span style="font-weight:600; color:var(--color-text);">
                                             <?= icon('car', 18) ?> Yêu cầu xe trung chuyển đón tại Bạc Liêu
                                         </span>
                                     </label>
-                                    <div id="shuttleBox" class="<?= !empty($_POST['trung_chuyen']) ? '' : 'hidden' ?>" style="margin-top: 14px;">
+                                    <div id="shuttleBox" style="margin-top: 14px;">
                                         <label for="dia_chi_don" style="font-size:0.9rem; font-weight:600; margin-bottom:6px; display:block;">
                                             Địa chỉ đón cụ thể (Số nhà, đường, phường/xã)
                                         </label>
-                                        <input type="text" id="dia_chi_don" name="dia_chi_don" placeholder="Ví dụ: Số 123 đường Trần Phú, Phường 7, TP. Bạc Liêu" value="<?= old('dia_chi_don', $taiKhoan['address'] ?? '') ?>">
+                                        <input type="text" id="dia_chi_don" name="dia_chi_don" placeholder="Ví dụ: Số 123 đường Trần Phú, Phường 7, TP. Bạc Liêu" value="<?= old('dia_chi_don', $account['address'] ?? '') ?>">
                                     </div>
                                 </div>
 
@@ -290,17 +340,17 @@ foreach ($routes as $r) {
                         </h2>
 
                         <dl>
-                            <div><dt>Tuyến</dt><dd id="sumRoute">—</dd></div>
-                            <div><dt>Ngày đi</dt><dd id="sumDate">—</dd></div>
-                            <div><dt>Giờ chạy</dt><dd id="sumTime">—</dd></div>
-                            <div><dt>Loại xe</dt><dd id="sumType">—</dd></div>
-                            <div><dt>Chỗ chọn</dt><dd id="sumSeats">—</dd></div>
-                            <div><dt>Đơn giá</dt><dd id="sumPrice">—</dd></div>
+                            <div><dt>Tuyến</dt><dd><?= e($displayedRoute) ?></dd></div>
+                            <div><dt>Ngày đi</dt><dd><?= e($displayedDate) ?></dd></div>
+                            <div><dt>Giờ chạy</dt><dd><?= e($requestedDepartureTime) ?></dd></div>
+                            <div><dt>Loại xe</dt><dd><?= e($typeName) ?></dd></div>
+                            <div><dt>Chỗ chọn</dt><dd><?= $selectedSeats ? e(implode(', ', $selectedSeats)) : 'Chưa chọn' ?></dd></div>
+                            <div><dt>Đơn giá</dt><dd><?= money($ticketPrice) ?></dd></div>
                         </dl>
 
                         <div class="total">
                             <span>Tổng tạm tính:</span>
-                            <strong id="sumTotal">0đ</strong>
+                            <strong><?= money($ticketPrice * count($selectedSeats)) ?></strong>
                         </div>
 
                         <button class="btn btn-y btn-block" type="submit" style="margin-bottom:12px;">
@@ -316,19 +366,6 @@ foreach ($routes as $r) {
                 </div>
             </form>
 
-            <script>
-                window.TN_ROUTES = <?= json_encode($jsRoutes, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
-                window.TN_INIT = {
-                    seats: <?= json_encode($seatsPosted, JSON_UNESCAPED_UNICODE) ?>,
-                    want: <?= (int) $soLuongMuonDat ?>,
-                    taken: <?= json_encode($gheDaDat ?? [], JSON_UNESCAPED_UNICODE) ?>,
-                    capacity: <?= (int)$thongTinChoNgoi['suc_chua'] ?>,
-                    booked: <?= (int)$thongTinChoNgoi['so_ghe_da_dat'] ?>,
-                    available: <?= (int)$thongTinChoNgoi['so_ghe_con_trong'] ?>,
-                    status: <?= json_encode($thongTinChoNgoi['trang_thai']) ?>,
-                    availabilityUrl: 'SeatAvailability.php'
-                };
-            </script>
         <?php endif; ?>
     </div>
 </section>

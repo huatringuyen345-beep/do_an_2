@@ -20,10 +20,10 @@ class NguoiDungModel
         );
         $stmt->bind_param('s', $email);
         $stmt->execute();
-        $nguoiDung = $stmt->get_result()->fetch_assoc();
+        $user = $stmt->get_result()->fetch_assoc();
         $stmt->close();
 
-        return $nguoiDung ?: null;
+        return $user ?: null;
     }
 
     public function updateLegacyPassword($userId, $oldPasswordHash, $newPasswordHash)
@@ -93,10 +93,10 @@ class NguoiDungModel
         );
         $stmt->bind_param('i', $userId);
         $stmt->execute();
-        $nguoiDung = $stmt->get_result()->fetch_assoc();
+        $user = $stmt->get_result()->fetch_assoc();
         $stmt->close();
 
-        return $nguoiDung ? $nguoiDung['mat_khau'] : null;
+        return $user ? $user['mat_khau'] : null;
     }
 
     public function updatePasswordHash($userId, $passwordHash)

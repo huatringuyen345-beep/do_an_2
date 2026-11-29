@@ -4,8 +4,8 @@ require_once __DIR__ . '/../backend/data/loader.php';
 
 $id    = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 $item  = $id ? find_news($id) : null;
-$loai  = $_GET['loai'] ?? 'all';
-if ($loai !== 'all' && !isset($news_types[$loai])) $loai = 'all';
+$selectedType  = $_GET['loai'] ?? 'all';
+if ($selectedType !== 'all' && !isset($news_types[$selectedType])) $selectedType = 'all';
 
 $pageTitle = $item ? $item['tieu_de'] : 'Tin tức và khuyến mãi';
 $pageDesc  = $item ? $item['tom_tat'] : 'Tin tức, sự kiện, khuyến mãi và thông báo mới nhất từ nhà xe Tài Nguyên.';
@@ -44,13 +44,13 @@ include __DIR__ . '/../includes/header.php';
         <div class="alert alert-bad"><p>Không tìm thấy bài viết này. <a href="TinTuc.php">Xem tất cả tin</a>.</p></div>
 
 <?php else:
-    $list = array_values(array_filter($news, function ($n) use ($loai) { return $loai === 'all' || $n['loai'] === $loai; }));
+    $list = array_values(array_filter($news, function ($n) use ($selectedType) { return $selectedType === 'all' || $n['loai'] === $selectedType; }));
 ?>
         <div class="toolbar">
             <div class="chips" role="navigation" aria-label="Lọc theo loại tin">
-                <a class="chip<?= $loai === 'all' ? ' is-on' : '' ?>" href="TinTuc.php">Tất cả</a>
+                <a class="chip<?= $selectedType === 'all' ? ' is-on' : '' ?>" href="TinTuc.php">Tất cả</a>
                 <?php foreach ($news_types as $key => $label): ?>
-                    <a class="chip<?= $loai === $key ? ' is-on' : '' ?>" href="TinTuc.php?loai=<?= e($key) ?>"><?= e($label) ?></a>
+                    <a class="chip<?= $selectedType === $key ? ' is-on' : '' ?>" href="TinTuc.php?loai=<?= e($key) ?>"><?= e($label) ?></a>
                 <?php endforeach; ?>
             </div>
         </div>

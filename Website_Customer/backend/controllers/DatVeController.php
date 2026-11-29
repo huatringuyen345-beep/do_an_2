@@ -5,38 +5,43 @@
  */
 require_once __DIR__ . '/../bootstrap.php';
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+$isPostRequest = (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST');
+$isTripUpdate = $isPostRequest && (($_POST['booking_action'] ?? '') === 'refresh');
+$isSeatChange = $isPostRequest && isset($_POST['toggle_seat']);
+$isBookingSubmission = $isPostRequest && !$isTripUpdate && !$isSeatChange;
+
+if ($isPostRequest) {
     customer_require_account('DatVe.php');
 }
 
-$duLieuYeuCau = ($_SERVER['REQUEST_METHOD'] === 'POST') ? $_POST : $_GET;
+$requestData = $isPostRequest ? $_POST : $_GET;
 
 // Hàm định dạng tên tuyến theo hướng đi/đến để hiển thị trên màn hình xác nhận đặt vé.
-function route_label($tuyenHienTai, $direction)
+function route_label($currentRouteInfo, $direction)
 {
-    return $direction === 've' ? $tuyenHienTai['ten'] . ' – Bạc Liêu' : 'Bạc Liêu – ' . $tuyenHienTai['ten'];
+    return $direction === 've' ? $currentRouteInfo['ten'] . ' – Bạc Liêu' : 'Bạc Liêu – ' . $currentRouteInfo['ten'];
 }
 
-$tuyenHienTai = $tuyenDuongModel->findRoute($duLieuYeuCau['tuyen'] ?? '', $routes)
-    ?? $tuyenDuongModel->findRoute('tp-hcm', $routes);
-$chieu = (($duLieuYeuCau['chieu'] ?? 'di') === 've') ? 've' : 'di';
+$currentRouteInfo = $routeModel->findRoute($requestData['tuyen'] ?? '', $routes)
+    ?? $routeModel->findRoute('tp-hcm', $routes);
+$travelDirection = (($requestData['chieu'] ?? 'di') === 've') ? 've' : 'di';
 
-$ngay = $duLieuYeuCau['ngay'] ?? date('Y-m-d');
-if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $ngay) || strtotime($ngay) === false) $ngay = date('Y-m-d');
-if ($ngay < date('Y-m-d')) $ngay = date('Y-m-d');
+$travelDate = $requestData['ngay'] ?? date('Y-m-d');
+if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $travelDate) || strtotime($travelDate) === false) $travelDate = date('Y-m-d');
+if ($travelDate < date('Y-m-d')) $travelDate = date('Y-m-d');
 
-$loai = $duLieuYeuCau['loai'] ?? '';
-if (!in_array($loai, ['ghe', 'giuong'], true) || empty($tuyenHienTai[$loai])) {
-    $loai = !empty($tuyenHienTai['giuong']) ? 'giuong' : 'ghe';
+$selectedType = $requestData['loai'] ?? '';
+if (!in_array($selectedType, ['ghe', 'giuong'], true) || empty($currentRouteInfo[$selectedType])) {
+    $selectedType = !empty($currentRouteInfo['giuong']) ? 'giuong' : 'ghe';
 }
-$gio = $duLieuYeuCau['gio'] ?? $tuyenHienTai['khoi_hanh'][0];
-if (!in_array($gio, $tuyenHienTai['khoi_hanh'], true)) $gio = $tuyenHienTai['khoi_hanh'][0];
-$soLuongMuonDat = max(1, min(10, (int)($duLieuYeuCau['sl'] ?? 1)));
+$requestedDepartureTime = $requestData['gio'] ?? $currentRouteInfo['khoi_hanh'][0];
+if (!in_array($requestedDepartureTime, $currentRouteInfo['khoi_hanh'], true)) $requestedDepartureTime = $currentRouteInfo['khoi_hanh'][0];
+$requestedSeatCount = max(1, min(10, (int)($requestData['sl'] ?? 1)));
 
-$loi = [];
-$ketQuaDatVe = null;
+$errors = [];
+$bookingResult = null;
 $seatsPosted = '';
-$thongTinChoNgoi = [
+$seatInformation = [
     'ma_chuyen' => null,
     'trang_thai' => 'mo_ban',
     'suc_chua' => 0,
@@ -48,134 +53,167 @@ $thongTinChoNgoi = [
 if (isset($conn) && $conn instanceof mysqli) {
     try {
         require_once __DIR__ . '/../models/DatVeModel.php';
-        $datVeModelDanhsachGhe = new DatVeModel($conn);
-        $thongTinChoNgoi = $datVeModelDanhsachGhe->layThongTinChoNgoi(
-            $tuyenHienTai['slug'],
-            $ngay,
-            $gio,
-            $loai
+        $bookingModelSeatList = new DatVeModel($conn);
+        $seatInformation = $bookingModelSeatList->layThongTinChoNgoi(
+            $currentRouteInfo['slug'],
+            $travelDate,
+            $requestedDepartureTime,
+            $selectedType
         );
-    } catch (Throwable $loiGhe) {
-        error_log('Loi khi tai thong tin cho ngoi: ' . $loiGhe->getMessage());
-        $loi[] = 'Không thể tải sức chứa và tình trạng ghế của chuyến. Vui lòng tải lại trang.';
+    } catch (Throwable $seatErrors) {
+        error_log('Lỗi khi tải thông tin chỗ ngồi: ' . $seatErrors->getMessage());
+        $errors[] = 'Không thể tải sức chứa và tình trạng ghế của chuyến. Vui lòng tải lại trang.';
     }
 } else {
-    $loi[] = 'Không thể kết nối cơ sở dữ liệu để kiểm tra tình trạng ghế.';
+    $errors[] = 'Không thể kết nối cơ sở dữ liệu để kiểm tra tình trạng ghế.';
 }
-$sucChua = (int)$thongTinChoNgoi['suc_chua'];
-$gheDaDat = $thongTinChoNgoi['ghe_da_dat'];
+$capacity = (int)$seatInformation['suc_chua'];
+$bookedSeats = $seatInformation['ghe_da_dat'];
+$validSeatCode = [];
+if ($selectedType === 'ghe') {
+    for ($sequenceNumber = 1; $sequenceNumber <= $capacity; $sequenceNumber++) {
+        $validSeatCode[] = 'G' . str_pad((string)$sequenceNumber, 2, '0', STR_PAD_LEFT);
+    }
+} else {
+    $lowerDeckBedCount = (int)ceil($capacity / 2);
+    $upperDeckBedCount = (int)floor($capacity / 2);
+    foreach (['D' => $lowerDeckBedCount, 'T' => $upperDeckBedCount] as $prefix => $seatCount) {
+        for ($sequenceNumber = 1; $sequenceNumber <= $seatCount; $sequenceNumber++) {
+            $validSeatCode[] = $prefix . str_pad((string)$sequenceNumber, 2, '0', STR_PAD_LEFT);
+        }
+    }
+}
+
+$submittedSeats = $_POST['ghe'] ?? '';
+$selectedSeats = is_string($submittedSeats)
+    ? array_values(array_unique(array_filter(array_map('trim', explode(',', $submittedSeats)))))
+    : [];
+$seatsPosted = implode(',', $selectedSeats);
+$bookingContext = implode('|', [$currentRouteInfo['slug'], $travelDate, $requestedDepartureTime, $selectedType, $travelDirection]);
+$contextChanged = $isPostRequest
+    && (!isset($_POST['booking_context'])
+        || !is_string($_POST['booking_context'])
+        || $_POST['booking_context'] !== $bookingContext);
+
+if ($contextChanged) {
+    $selectedSeats = [];
+    $seatsPosted = '';
+    if (!$isTripUpdate) {
+        $errors[] = 'Thông tin chuyến đã thay đổi. Vui lòng cập nhật sơ đồ ghế trước khi tiếp tục.';
+    }
+} elseif ($isSeatChange) {
+    $replacementSeatCode = is_string($_POST['toggle_seat']) ? $_POST['toggle_seat'] : '';
+    if (!in_array($replacementSeatCode, $validSeatCode, true)
+        || in_array($replacementSeatCode, $bookedSeats, true)
+        || !in_array($seatInformation['trang_thai'], ['mo_ban', 'het_cho'], true)) {
+        $errors[] = 'Không thể chọn chỗ này. Vui lòng tải lại tình trạng ghế.';
+    } elseif (in_array($replacementSeatCode, $selectedSeats, true)) {
+        $selectedSeats = array_values(array_diff($selectedSeats, [$replacementSeatCode]));
+    } elseif (count($selectedSeats) >= 10) {
+        $errors[] = 'Mỗi lần đặt tối đa 10 chỗ.';
+    } elseif (count($selectedSeats) >= (int)$seatInformation['so_ghe_con_trong']) {
+        $errors[] = 'Bạn đã chọn đủ số chỗ còn trống trên chuyến này.';
+    } else {
+        $selectedSeats[] = $replacementSeatCode;
+    }
+    $seatsPosted = implode(',', $selectedSeats);
+}
 
 // Xử lý yêu cầu đặt vé:
 // - kiểm tra thông tin khách hàng
 // - validate số ghế và thanh toán
 // - lưu thông tin đặt vé vào cơ sở dữ liệu
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $hoTen = trim($_POST['ten'] ?? '');
-    $soDienThoai = preg_replace('/[\s.\-]/', '', $_POST['sdt'] ?? '');
-    $emailLienHe = trim($_POST['email'] ?? '');
-    $ghiChuKhachHang = trim($_POST['ghi_chu'] ?? '');
-    $phuongThucThanhToan = $_POST['thanh_toan'] ?? '';
-    $coXeTrungChuyen = !empty($_POST['trung_chuyen']);
-    $diaChiDon = trim($_POST['dia_chi_don'] ?? '');
+if ($isBookingSubmission) {
+    $personFullName = trim($_POST['ten'] ?? '');
+    $phoneNumber = preg_replace('/[\s.\-]/', '', $_POST['sdt'] ?? '');
+    $contactEmail = trim($_POST['email'] ?? '');
+    $customerNote = trim($_POST['ghi_chu'] ?? '');
+    $paymentMethod = $_POST['thanh_toan'] ?? '';
+    $hasShuttleService = !empty($_POST['trung_chuyen']);
+    $pickupAddress = trim($_POST['dia_chi_don'] ?? '');
 
-    $danhSachGhe = array_values(array_unique(array_filter(array_map('trim', explode(',', $_POST['ghe'] ?? '')))));
-    $seatsPosted = implode(',', $danhSachGhe);
-    $maGheHopLe = [];
-    if ($loai === 'ghe') {
-        for ($soThuTu = 1; $soThuTu <= $sucChua; $soThuTu++) {
-            $maGheHopLe[] = 'G' . str_pad((string)$soThuTu, 2, '0', STR_PAD_LEFT);
-        }
-    } else {
-        $soGiuongTangDuoi = (int)ceil($sucChua / 2);
-        $soGiuongTangTren = (int)floor($sucChua / 2);
-        foreach (['D' => $soGiuongTangDuoi, 'T' => $soGiuongTangTren] as $tienTo => $soLuongCho) {
-            for ($soThuTu = 1; $soThuTu <= $soLuongCho; $soThuTu++) {
-                $maGheHopLe[] = $tienTo . str_pad((string)$soThuTu, 2, '0', STR_PAD_LEFT);
-            }
-        }
-    }
-    if ($sucChua < 1) $loi[] = 'Chuyến xe chưa có sức chứa ghế hợp lệ.';
-    foreach ($danhSachGhe as $maGhe) {
-        if (!in_array($maGhe, $maGheHopLe, true)) {
-            $loi[] = 'Mã chỗ ngồi không hợp lệ.';
+    if ($capacity < 1) $errors[] = 'Chuyến xe chưa có sức chứa ghế hợp lệ.';
+    foreach ($selectedSeats as $seatCodeValue) {
+        if (!in_array($seatCodeValue, $validSeatCode, true)) {
+            $errors[] = 'Mã chỗ ngồi không hợp lệ.';
             break;
         }
     }
-    if (array_intersect($danhSachGhe, $gheDaDat)) {
-        $loi[] = 'Một hoặc nhiều ghế vừa được khách khác đặt. Vui lòng tải lại sơ đồ ghế.';
+    if (array_intersect($selectedSeats, $bookedSeats)) {
+        $errors[] = 'Một hoặc nhiều ghế vừa được khách khác đặt. Vui lòng tải lại sơ đồ ghế.';
     }
-    if (count($danhSachGhe) + count($gheDaDat) > $sucChua) {
-        $loi[] = 'Chuyến xe không còn đủ chỗ. Vui lòng tải lại sơ đồ ghế.';
+    if (count($selectedSeats) + count($bookedSeats) > $capacity) {
+        $errors[] = 'Chuyến xe không còn đủ chỗ. Vui lòng tải lại sơ đồ ghế.';
     }
-    if (!in_array($thongTinChoNgoi['trang_thai'], ['mo_ban', 'het_cho'], true)) {
-        $loi[] = 'Chuyến xe không còn mở bán.';
+    if (!in_array($seatInformation['trang_thai'], ['mo_ban', 'het_cho'], true)) {
+        $errors[] = 'Chuyến xe không còn mở bán.';
     }
 
-    if ($hoTen === '' || mb_strlen($hoTen) < 2) $loi[] = 'Vui lòng nhập họ và tên.';
-    if (!preg_match('/^(0|\+84)\d{9,10}$/', $soDienThoai)) $loi[] = 'Số điện thoại chưa đúng. Ví dụ: 0912345678.';
-    if ($emailLienHe !== '' && !filter_var($emailLienHe, FILTER_VALIDATE_EMAIL)) $loi[] = 'Email chưa đúng định dạng.';
-    if (count($danhSachGhe) < 1) $loi[] = 'Vui lòng chọn chỗ trên sơ đồ xe.';
-    elseif (count($danhSachGhe) !== $soLuongMuonDat) $loi[] = 'Vui lòng chọn đủ ' . $soLuongMuonDat . ' chỗ theo số hành khách.';
-    if (count($danhSachGhe) > 10) $loi[] = 'Mỗi lần đặt tối đa 10 chỗ.';
-    if (!isset($payments[$phuongThucThanhToan])) $loi[] = 'Vui lòng chọn hình thức thanh toán.';
-    if ($coXeTrungChuyen && $diaChiDon === '') $loi[] = 'Bạn đã chọn xe trung chuyển, vui lòng nhập địa chỉ đón.';
+    if ($personFullName === '' || mb_strlen($personFullName) < 2) $errors[] = 'Vui lòng nhập họ và tên.';
+    if (!preg_match('/^(0|\+84)\d{9,10}$/', $phoneNumber)) $errors[] = 'Số điện thoại chưa đúng. Ví dụ: 0912345678.';
+    if ($contactEmail !== '' && !filter_var($contactEmail, FILTER_VALIDATE_EMAIL)) $errors[] = 'Email chưa đúng định dạng.';
+    if (count($selectedSeats) < 1) $errors[] = 'Vui lòng chọn chỗ trên sơ đồ xe.';
+    elseif (count($selectedSeats) !== $requestedSeatCount) $errors[] = 'Vui lòng chọn đủ ' . $requestedSeatCount . ' chỗ theo số hành khách.';
+    if (count($selectedSeats) > 10) $errors[] = 'Mỗi lần đặt tối đa 10 chỗ.';
+    if (!isset($payments[$paymentMethod])) $errors[] = 'Vui lòng chọn hình thức thanh toán.';
+    if ($hasShuttleService && $pickupAddress === '') $errors[] = 'Bạn đã chọn xe trung chuyển, vui lòng nhập địa chỉ đón.';
 
-    if (!$loi) {
+    if (!$errors) {
         require_once __DIR__ . '/../bootstrap.php';
         if (!isset($conn) || !($conn instanceof mysqli)) {
-            $loi[] = 'Hệ thống chưa thể ghi nhận yêu cầu đặt vé. Vui lòng thử lại sau hoặc liên hệ nhà xe.';
+            $errors[] = 'Hệ thống chưa thể ghi nhận yêu cầu đặt vé. Vui lòng thử lại sau hoặc liên hệ nhà xe.';
         } else {
-            $giaVe = $tuyenHienTai[$loai];
-            $tongTien = $giaVe * count($danhSachGhe);
-            $maDatVe = 'TN' . strtoupper(substr(md5(uniqid('', true)), 0, 6));
-            $maNguoiDung = isset($_SESSION['account']['id']) ? (int)$_SESSION['account']['id'] : null;
-            $ghiChu = $ghiChuKhachHang;
-            if ($coXeTrungChuyen && $diaChiDon !== '') {
-                $ghiChu .= ($ghiChu !== '' ? ' | ' : '') . 'Địa chỉ đón: ' . $diaChiDon;
+            $ticketPrice = $currentRouteInfo[$selectedType];
+            $totalAmount = $ticketPrice * count($selectedSeats);
+            $bookingCode = 'TN' . strtoupper(substr(md5(uniqid('', true)), 0, 6));
+            $userId = isset($_SESSION['account']['id']) ? (int)$_SESSION['account']['id'] : null;
+            $noteText = $customerNote;
+            if ($hasShuttleService && $pickupAddress !== '') {
+                $noteText .= ($noteText !== '' ? ' | ' : '') . 'Địa chỉ đón: ' . $pickupAddress;
             }
 
             try {
                 require_once __DIR__ . '/../models/DatVeModel.php';
                 require_once __DIR__ . '/../models/ThanhToanModel.php';
-                $datVeModel = new DatVeModel($conn);
-                $thanhToanModel = new ThanhToanModel($conn);
+                $bookingModel = new DatVeModel($conn);
+                $paymentModel = new ThanhToanModel($conn);
 
                 $conn->begin_transaction();
-                $maChuyen = $datVeModel->taoHoacLayChuyen(
-                    $tuyenHienTai['slug'],
-                    $ngay,
-                    $gio,
-                    $loai,
-                    (float)$giaVe
+                $tripCode = $bookingModel->taoHoacLayChuyen(
+                    $currentRouteInfo['slug'],
+                    $travelDate,
+                    $requestedDepartureTime,
+                    $selectedType,
+                    (float)$ticketPrice
                 );
-                $datVeModel->kiemTraChoNgoiTrong($maChuyen, $danhSachGhe);
-                $maDatVeId = $datVeModel->taoDonDatVe($maDatVe, $maNguoiDung, $hoTen, $soDienThoai, $emailLienHe, $tongTien, $ghiChu);
-                foreach ($danhSachGhe as $maGhe) {
-                    $maGheId = $datVeModel->layHoacTaoMaGhe($maChuyen, $maGhe);
-                    $datVeModel->taoChiTietVe($maDatVeId, $maChuyen, $maGheId, (float)$giaVe);
+                $bookingModel->kiemTraChoNgoiTrong($tripCode, $selectedSeats);
+                $bookingRecordId = $bookingModel->taoDonDatVe($bookingCode, $userId, $personFullName, $phoneNumber, $contactEmail, $totalAmount, $noteText);
+                foreach ($selectedSeats as $seatCodeValue) {
+                    $seatId = $bookingModel->layHoacTaoMaGhe($tripCode, $seatCodeValue);
+                    $bookingModel->taoChiTietVe($bookingRecordId, $tripCode, $seatId, (float)$ticketPrice);
                 }
-                $datVeModel->capNhatTrangThaiChoNgoi($maChuyen);
+                $bookingModel->capNhatTrangThaiChoNgoi($tripCode);
 
-                $maGiaoDich = 'TN-' . $maDatVe . '-' . date('YmdHis');
-                $ghiChuThanhToan = 'Đặt vé ' . $maDatVe . ' · ' . ($payments[$phuongThucThanhToan]['ten'] ?? 'Thanh toán tại quầy') . ' · ' . count($danhSachGhe) . ' ghế';
-                $phuongThucLuu = $thanhToanModel->phuongThucLuu($phuongThucThanhToan);
-                $thanhToanModel->taoThanhToan($maDatVeId, $maGiaoDich, $phuongThucLuu, $tongTien, $ghiChuThanhToan);
+                $transactionCode = 'TN-' . $bookingCode . '-' . date('YmdHis');
+                $paymentNote = 'Đặt vé ' . $bookingCode . ' · ' . ($payments[$paymentMethod]['ten'] ?? 'Thanh toán tại quầy') . ' · ' . count($selectedSeats) . ' ghế';
+                $storedPaymentMethod = $paymentModel->phuongThucLuu($paymentMethod);
+                $paymentModel->taoThanhToan($bookingRecordId, $transactionCode, $storedPaymentMethod, $totalAmount, $paymentNote);
                 $conn->commit();
 
-                $ketQuaDatVe = [
-                    'ma' => $maDatVe,
-                    'tuyen' => route_label($tuyenHienTai, $chieu),
-                    'ngay' => $ngay,
-                    'gio' => $gio,
-                    'loai' => $loai === 'ghe' ? 'Ghế ngồi' : 'Giường nằm',
-                    'seats' => $danhSachGhe,
-                    'tong' => $tongTien,
-                    'ten' => $hoTen,
-                    'sdt' => $soDienThoai,
-                    'email' => $emailLienHe,
-                    'tt' => $payments[$phuongThucThanhToan]['ten'],
-                    'tc' => $coXeTrungChuyen ? $diaChiDon : '',
-                    'ghi_chu' => $ghiChuKhachHang,
+                $bookingResult = [
+                    'ma' => $bookingCode,
+                    'tuyen' => route_label($currentRouteInfo, $travelDirection),
+                    'ngay' => $travelDate,
+                    'gio' => $requestedDepartureTime,
+                    'loai' => $selectedType === 'ghe' ? 'Ghế ngồi' : 'Giường nằm',
+                    'seats' => $selectedSeats,
+                    'tong' => $totalAmount,
+                    'ten' => $personFullName,
+                    'sdt' => $phoneNumber,
+                    'email' => $contactEmail,
+                    'tt' => $payments[$paymentMethod]['ten'],
+                    'tc' => $hasShuttleService ? $pickupAddress : '',
+                    'ghi_chu' => $customerNote,
                     'payment_status' => 'cho_thanh_toan',
                     'created_at' => date('Y-m-d H:i:s'),
                 ];
@@ -183,14 +221,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!isset($_SESSION['my_bookings']) || !is_array($_SESSION['my_bookings'])) {
                     $_SESSION['my_bookings'] = [];
                 }
-                array_unshift($_SESSION['my_bookings'], $ketQuaDatVe);
-            } catch (Throwable $loiDuLieu) {
+                array_unshift($_SESSION['my_bookings'], $bookingResult);
+            } catch (Throwable $dataErrors) {
                 if (isset($conn) && $conn instanceof mysqli) {
                     $conn->rollback();
                 }
-                error_log("Loi khi luu dat ve vao MySQL: " . $loiDuLieu->getMessage());
-                $loi[] = $loiDuLieu instanceof DomainException
-                    ? $loiDuLieu->getMessage()
+                error_log("Lỗi khi lưu đặt vé vào MySQL: " . $dataErrors->getMessage());
+                $errors[] = $dataErrors instanceof DomainException
+                    ? $dataErrors->getMessage()
                     : 'Chưa thể lưu yêu cầu đặt vé lúc này. Vui lòng thử lại sau hoặc liên hệ nhà xe.';
             }
         }

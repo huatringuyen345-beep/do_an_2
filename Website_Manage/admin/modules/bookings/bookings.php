@@ -122,7 +122,7 @@ $stmt = $conn->prepare(
          INNER JOIN tuyen_duong td ON td.ma_tuyen = cx.ma_tuyen
          INNER JOIN ghe_xe gx ON gx.ma_ghe = ct.ma_ghe
          WHERE ct.ma_dat_ve_id = d.ma_dat_ve_id) AS thong_tin_ve,
-        (SELECT GROUP_CONCAT(CONCAT(tt.trang_thai, ': ', FORMAT(tt.so_tien, 0)) SEPARATOR '; ')
+        (SELECT GROUP_CONCAT(CONCAT(tt.trang_thai, '|', tt.so_tien) SEPARATOR ';')
          FROM thanh_toan tt WHERE tt.ma_dat_ve_id = d.ma_dat_ve_id) AS thong_tin_thanh_toan
      FROM dat_ve d
      WHERE (? = '' OR d.ma_dat_ve LIKE ? OR d.ten_khach_hang LIKE ? OR d.sdt_khach_hang LIKE ?)
@@ -134,6 +134,18 @@ $stmt->bind_param('ssssss', $search, $searchLike, $searchLike, $searchLike, $sta
 $stmt->execute();
 $bookings = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 $stmt->close();
+foreach ($bookings as &$booking) {
+    $payments = [];
+    foreach (explode(';', (string)($booking['thong_tin_thanh_toan'] ?? '')) as $payment) {
+        if ($payment === '') {
+            continue;
+        }
+        [$status, $amount] = explode('|', $payment, 2);
+        $payments[] = admin_status_label($status) . ': ' . admin_money($amount);
+    }
+    $booking['thong_tin_thanh_toan'] = implode(' · ', $payments);
+}
+unset($booking);
 
 $activePage = 'bookings';
 $pageTitle = 'Quản lý đặt vé';
@@ -146,7 +158,7 @@ require __DIR__ . '/../../../includes/header.php';
 
 <section class="card">
     <form class="filter-form" method="get" action="bookings.php">
-        <div class="field grow"><label for="q">Tìm mã vé, tên hoặc số điện thoại</label><input id="q" name="q" value="<?= admin_e($search) ?>" placeholder="VD: DV2026..."></div>
+        <div class="field grow"><label for="q">Tìm mã vé, tên hoặc số điện thoại</label><input id="q" name="q" value="<?= admin_e($search) ?>" placeholder="VD: TN12AB34"></div>
         <div class="field"><label for="status">Trạng thái</label>
             <select id="status" name="status">
                 <option value="">Tất cả trạng thái</option>

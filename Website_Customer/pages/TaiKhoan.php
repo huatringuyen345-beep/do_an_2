@@ -20,10 +20,10 @@ if (empty($_SESSION['account']['id'])) {
 
 require_once __DIR__ . '/../backend/controllers/TaiKhoanController.php';
 
-$userId = (int)$taiKhoan['id'];
+$userId = (int)$account['id'];
 
 // Lấy thông tin mới nhất của người dùng từ database
-$userData = $taiKhoan;
+$userData = $account;
 $createdAt = null;
 if (isset($conn) && $conn instanceof mysqli) {
     try {
@@ -164,17 +164,17 @@ include __DIR__ . '/../includes/header.php';
 
 <section class="section profile-section">
     <div class="wrap">
-        <?php if (!empty($thongBaoLoi)): ?>
+        <?php if (!empty($errorMessage)): ?>
             <div class="auth-alert auth-alert-error" role="alert">
                 <span class="auth-alert-icon"><?= icon('alert-circle', 20) ?></span>
-                <div class="auth-alert-content"><strong>Lỗi:</strong> <?= e($thongBaoLoi) ?></div>
+                <div class="auth-alert-content"><strong>Lỗi:</strong> <?= e($errorMessage) ?></div>
             </div>
         <?php endif; ?>
 
-        <?php if (!empty($thongBaoThanhCong)): ?>
+        <?php if (!empty($successMessage)): ?>
             <div class="auth-alert auth-alert-success" role="status">
                 <span class="auth-alert-icon"><?= icon('check-circle', 20) ?></span>
-                <div class="auth-alert-content"><strong>Thành công:</strong> <?= e($thongBaoThanhCong) ?></div>
+                <div class="auth-alert-content"><strong>Thành công:</strong> <?= e($successMessage) ?></div>
             </div>
         <?php endif; ?>
 

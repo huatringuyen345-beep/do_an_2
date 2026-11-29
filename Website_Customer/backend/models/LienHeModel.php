@@ -18,17 +18,17 @@ class LienHeModel
      */
     public function guiLienHe(
         ?int $userId,
-        string $hoTen,
+        string $personFullName,
         string $email,
-        string $soDienThoai,
+        string $phoneNumber,
         string $tieuDe,
-        string $noiDung
+        string $messageContent
     ): bool {
         $stmt = $this->conn->prepare(
             "INSERT INTO lien_he (ma_nguoi_dung, ho_ten, email, so_dien_thoai, tieu_de, noi_dung, trang_thai)
              VALUES (?, ?, ?, ?, ?, ?, 'moi')"
         );
-        $stmt->bind_param('isssss', $userId, $hoTen, $email, $soDienThoai, $tieuDe, $noiDung);
+        $stmt->bind_param('isssss', $userId, $personFullName, $email, $phoneNumber, $tieuDe, $messageContent);
         $success = $stmt->execute();
         $stmt->close();
 

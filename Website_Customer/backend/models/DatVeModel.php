@@ -17,19 +17,19 @@ class DatVeModel
      * Tao mot don dat ve moi
      */
     public function taoDonDatVe(
-        string $maDatVe,
+        string $bookingCode,
         ?int $userId,
-        string $tenKhachHang,
-        string $sdtKhachHang,
-        string $emailKhachHang,
-        float $tongTien,
-        string $ghiChu
+        string $customerName,
+        string $customerPhoneNumber,
+        string $customerEmail,
+        float $totalAmount,
+        string $noteText
     ): int {
         $stmt = $this->conn->prepare(
             "INSERT INTO dat_ve (ma_dat_ve, ma_nguoi_dung, ten_khach_hang, sdt_khach_hang, email_khach_hang, tong_tien, thanh_tien, trang_thai, ghi_chu)
              VALUES (?, ?, ?, ?, ?, ?, ?, 'cho_xac_nhan', ?)"
         );
-        $stmt->bind_param('sisssdds', $maDatVe, $userId, $tenKhachHang, $sdtKhachHang, $emailKhachHang, $tongTien, $tongTien, $ghiChu);
+        $stmt->bind_param('sisssdds', $bookingCode, $userId, $customerName, $customerPhoneNumber, $customerEmail, $totalAmount, $totalAmount, $noteText);
         $stmt->execute();
         $id = (int)$this->conn->insert_id;
         $stmt->close();
@@ -37,9 +37,9 @@ class DatVeModel
         return $id;
     }
 
-    public function layThongTinChoNgoi(string $routeSlug, string $ngay, string $gio, string $loai): array
+    public function layThongTinChoNgoi(string $routeSlug, string $travelDate, string $requestedDepartureTime, string $selectedType): array
     {
-        $gioKhoiHanh = $ngay . ' ' . $gio . ':00';
+        $departureTime = $travelDate . ' ' . $requestedDepartureTime . ':00';
         $stmt = $this->conn->prepare(
             "SELECT cx.ma_chuyen, cx.trang_thai, lx.so_ghe AS suc_chua
              FROM chuyen_xe cx
@@ -52,7 +52,7 @@ class DatVeModel
              ORDER BY cx.ma_chuyen
              LIMIT 1"
         );
-        $stmt->bind_param('ssss', $routeSlug, $gioKhoiHanh, $loai, $loai);
+        $stmt->bind_param('ssss', $routeSlug, $departureTime, $selectedType, $selectedType);
         $stmt->execute();
         $trip = $stmt->get_result()->fetch_assoc();
         $stmt->close();
@@ -73,7 +73,7 @@ class DatVeModel
                  ORDER BY x.ma_xe
                  LIMIT 1"
             );
-            $vehicleStmt->bind_param('ss', $loai, $loai);
+            $vehicleStmt->bind_param('ss', $selectedType, $selectedType);
             $vehicleStmt->execute();
             $vehicle = $vehicleStmt->get_result()->fetch_assoc();
             $vehicleStmt->close();
@@ -193,9 +193,9 @@ class DatVeModel
         }
     }
 
-    public function taoHoacLayChuyen(string $routeSlug, string $ngay, string $gio, string $loai, float $giaVe): int
+    public function taoHoacLayChuyen(string $routeSlug, string $travelDate, string $requestedDepartureTime, string $selectedType, float $ticketPrice): int
     {
-        $gioKhoiHanh = $ngay . ' ' . $gio . ':00';
+        $departureTime = $travelDate . ' ' . $requestedDepartureTime . ':00';
 
         $stmt = $this->conn->prepare(
             "SELECT cx.ma_chuyen, cx.trang_thai
@@ -209,7 +209,7 @@ class DatVeModel
              ORDER BY cx.ma_chuyen
              LIMIT 1"
         );
-        $stmt->bind_param('ssss', $routeSlug, $gioKhoiHanh, $loai, $loai);
+        $stmt->bind_param('ssss', $routeSlug, $departureTime, $selectedType, $selectedType);
         $stmt->execute();
         $trip = $stmt->get_result()->fetch_assoc();
         $stmt->close();
@@ -231,7 +231,7 @@ class DatVeModel
              ORDER BY x.ma_xe
              LIMIT 1"
         );
-        $stmt->bind_param('sss', $routeSlug, $loai, $loai);
+        $stmt->bind_param('sss', $routeSlug, $selectedType, $selectedType);
         $stmt->execute();
         $fleet = $stmt->get_result()->fetch_assoc();
         $stmt->close();
@@ -240,13 +240,13 @@ class DatVeModel
             throw new RuntimeException('Không tìm thấy phương tiện phù hợp cho tuyến này.');
         }
 
-        $arrival = date('Y-m-d H:i:s', strtotime($gioKhoiHanh) + 6 * 3600);
+        $arrival = date('Y-m-d H:i:s', strtotime($departureTime) + 6 * 3600);
         $status = 'mo_ban';
         $stmt = $this->conn->prepare(
             "INSERT INTO chuyen_xe (ma_tuyen, ma_xe, gio_khoi_hanh, gio_den_du_kien, gia_ve, trang_thai)
              VALUES (?, ?, ?, ?, ?, ?)"
         );
-        $stmt->bind_param('iissds', $fleet['ma_tuyen'], $fleet['ma_xe'], $gioKhoiHanh, $arrival, $giaVe, $status);
+        $stmt->bind_param('iissds', $fleet['ma_tuyen'], $fleet['ma_xe'], $departureTime, $arrival, $ticketPrice, $status);
         $stmt->execute();
         $tripId = (int) $this->conn->insert_id;
         $stmt->close();
@@ -286,14 +286,14 @@ class DatVeModel
         return $seatId;
     }
 
-    public function taoChiTietVe(int $bookingId, int $tripId, int $seatId, float $giaVe): void
+    public function taoChiTietVe(int $bookingId, int $tripId, int $seatId, float $ticketPrice): void
     {
         $status = 'giu_cho';
         $stmt = $this->conn->prepare(
             'INSERT INTO chi_tiet_ve (ma_dat_ve_id, ma_chuyen, ma_ghe, gia_ve, trang_thai)
              VALUES (?, ?, ?, ?, ?)'
         );
-        $stmt->bind_param('iiids', $bookingId, $tripId, $seatId, $giaVe, $status);
+        $stmt->bind_param('iiids', $bookingId, $tripId, $seatId, $ticketPrice, $status);
         $stmt->execute();
         $stmt->close();
     }
@@ -301,7 +301,7 @@ class DatVeModel
     /**
      * Tim don dat ve theo ma dat ve (kem thong tin thanh toan)
      */
-    public function timDonTheoMa(string $maDatVe): ?array
+    public function timDonTheoMa(string $bookingCode): ?array
     {
         $stmt = $this->conn->prepare(
             "SELECT d.ma_dat_ve_id, d.ma_dat_ve, d.ma_nguoi_dung, d.ten_khach_hang, d.sdt_khach_hang,
@@ -316,12 +316,12 @@ class DatVeModel
              ORDER BY t.ma_thanh_toan DESC
              LIMIT 1"
         );
-        $stmt->bind_param('s', $maDatVe);
+        $stmt->bind_param('s', $bookingCode);
         $stmt->execute();
-        $donHang = $stmt->get_result()->fetch_assoc();
+        $order = $stmt->get_result()->fetch_assoc();
         $stmt->close();
 
-        return $donHang ?: null;
+        return $order ?: null;
     }
 
     /**
@@ -347,10 +347,10 @@ class DatVeModel
     /**
      * Cap nhat trang thai don dat ve
      */
-    public function capNhatTrangThaiDon(int $maDatVeId, string $trangThai): bool
+    public function capNhatTrangThaiDon(int $bookingRecordId, string $statusValue): bool
     {
         $stmt = $this->conn->prepare('UPDATE dat_ve SET trang_thai = ? WHERE ma_dat_ve_id = ?');
-        $stmt->bind_param('si', $trangThai, $maDatVeId);
+        $stmt->bind_param('si', $statusValue, $bookingRecordId);
         $success = $stmt->execute();
         $stmt->close();
 

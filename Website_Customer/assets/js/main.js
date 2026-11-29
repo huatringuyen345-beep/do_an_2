@@ -92,14 +92,4 @@
         if (search) search.addEventListener('input', apply);
     }
 
-    /* ----- Hiện ô địa chỉ khi chọn trung chuyển (trang đặt vé) ----- */
-    var shuttle = document.getElementById('trung_chuyen');
-    var shuttleBox = document.getElementById('shuttleBox');
-    if (shuttle && shuttleBox) {
-        var sync = function () {
-            shuttleBox.classList.toggle('hidden', !shuttle.checked);
-        };
-        shuttle.addEventListener('change', sync);
-        sync();
-    }
 })();

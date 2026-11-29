@@ -10,135 +10,135 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     customer_require_account('DatDichVu.php');
 }
 
-$loi = [];
-$thongBaoThanhCong = '';
+$errors = [];
+$successMessage = '';
 
 // Xử lý đặt dịch vụ:
 // - kiểm tra dữ liệu đầu vào
 // - xác minh mã bảo mật CSRF
 // - lưu đơn dịch vụ và chi tiết hàng hóa vào DB
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $maBaoMat = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : '';
-    if (!hash_equals($_SESSION['csrf_token'] ?? '', $maBaoMat)) {
-        $loi[] = 'Phiên làm việc đã hết hạn hoặc mã bảo mật không khớp. Vui lòng thử lại.';
+    $securityCode = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : '';
+    if (!hash_equals($_SESSION['csrf_token'] ?? '', $securityCode)) {
+        $errors[] = 'Phiên làm việc đã hết hạn hoặc mã bảo mật không khớp. Vui lòng thử lại.';
     }
 
-    $maDichVu = filter_var($_POST['service_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    $slugDichVu = '';
-    $dichVuDat = null;
-    if ($maDichVu === false) {
-        $loi[] = 'Vui lòng chọn loại dịch vụ cần đặt.';
+    $serviceRecordId = filter_var($_POST['service_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $serviceSlug = '';
+    $bookedService = null;
+    if ($serviceRecordId === false) {
+        $errors[] = 'Vui lòng chọn loại dịch vụ cần đặt.';
     } elseif (!isset($conn) || !($conn instanceof mysqli)) {
-        $loi[] = 'Không thể kết nối cơ sở dữ liệu để xác minh dịch vụ.';
+        $errors[] = 'Không thể kết nối cơ sở dữ liệu để xác minh dịch vụ.';
     } else {
         try {
             $model = new DichVuModel($conn);
-            $dichVuDat = $model->timDichVuTheoId($maDichVu, ['van_chuyen_hang', 'trung_chuyen']);
-            if (!$dichVuDat) {
-                $loi[] = 'Dịch vụ đã chọn không còn khả dụng. Vui lòng tải lại trang và chọn lại.';
+            $bookedService = $model->timDichVuTheoId($serviceRecordId, ['van_chuyen_hang', 'trung_chuyen']);
+            if (!$bookedService) {
+                $errors[] = 'Dịch vụ đã chọn không còn khả dụng. Vui lòng tải lại trang và chọn lại.';
             } else {
-                $slugDichVu = $dichVuDat['loai_dich_vu'];
-                $maDichVu = (int)$dichVuDat['ma_dich_vu'];
+                $serviceSlug = $bookedService['loai_dich_vu'];
+                $serviceRecordId = (int)$bookedService['ma_dich_vu'];
             }
-        } catch (Throwable $loiTruyVan) {
-            error_log('Loi xac minh dich vu: ' . $loiTruyVan->getMessage());
-            $loi[] = 'Không thể xác minh dịch vụ đã chọn. Vui lòng thử lại sau.';
+        } catch (Throwable $queryErrors) {
+            error_log('Lỗi xác minh dịch vụ: ' . $queryErrors->getMessage());
+            $errors[] = 'Không thể xác minh dịch vụ đã chọn. Vui lòng thử lại sau.';
         }
     }
 
-    $hoTen = trim((string)($_POST['ho_ten'] ?? ''));
-    $soDienThoai = preg_replace('/[\s.\-]/', '', (string)($_POST['so_dien_thoai'] ?? ''));
-    $ngaySuDung = trim((string)($_POST['ngay_su_dung'] ?? ''));
-    $soLuong = max(1, (int)($_POST['so_luong'] ?? 1));
-    $loaiHang = trim((string)($_POST['loai_hang'] ?? ''));
-    $khoiLuongKg = (float)($_POST['khoi_luong_kg'] ?? 0);
-    $giaTriKhaiBao = (float)($_POST['gia_tri_khai_bao'] ?? 0);
-    $diaChiDon = trim((string)($_POST['dia_chi_don'] ?? ''));
-    $tenNguoiNhan = trim((string)($_POST['ten_nguoi_nhan'] ?? ''));
-    $sdtNguoiNhan = preg_replace('/[\s.\-]/', '', (string)($_POST['sdt_nguoi_nhan'] ?? ''));
-    $diaChiNhan = trim((string)($_POST['dia_chi_nhan'] ?? ''));
-    $ghiChu = trim((string)($_POST['ghi_chu'] ?? ''));
+    $personFullName = trim((string)($_POST['ho_ten'] ?? ''));
+    $phoneNumber = preg_replace('/[\s.\-]/', '', (string)($_POST['so_dien_thoai'] ?? ''));
+    $serviceDate = trim((string)($_POST['ngay_su_dung'] ?? ''));
+    $quantity = max(1, (int)($_POST['so_luong'] ?? 1));
+    $cargoType = trim((string)($_POST['loai_hang'] ?? ''));
+    $cargoWeightKg = (float)($_POST['khoi_luong_kg'] ?? 0);
+    $declaredValue = (float)($_POST['gia_tri_khai_bao'] ?? 0);
+    $pickupAddress = trim((string)($_POST['dia_chi_don'] ?? ''));
+    $recipientName = trim((string)($_POST['ten_nguoi_nhan'] ?? ''));
+    $recipientPhoneNumber = preg_replace('/[\s.\-]/', '', (string)($_POST['sdt_nguoi_nhan'] ?? ''));
+    $deliveryAddress = trim((string)($_POST['dia_chi_nhan'] ?? ''));
+    $noteText = trim((string)($_POST['ghi_chu'] ?? ''));
 
-    if ($hoTen === '' || mb_strlen($hoTen) < 2) {
-        $loi[] = 'Vui lòng nhập họ và tên khách hàng.';
+    if ($personFullName === '' || mb_strlen($personFullName) < 2) {
+        $errors[] = 'Vui lòng nhập họ và tên khách hàng.';
     }
-    if (!preg_match('/^(0|\+84)\d{9,10}$/', $soDienThoai)) {
-        $loi[] = 'Số điện thoại khách hàng không hợp lệ. Ví dụ: 0912345678.';
+    if (!preg_match('/^(0|\+84)\d{9,10}$/', $phoneNumber)) {
+        $errors[] = 'Số điện thoại khách hàng không hợp lệ. Ví dụ: 0912345678.';
     }
-    if ($ngaySuDung === '' || strtotime($ngaySuDung) === false) {
-        $loi[] = 'Vui lòng chọn ngày sử dụng hợp lệ.';
+    if ($serviceDate === '' || strtotime($serviceDate) === false) {
+        $errors[] = 'Vui lòng chọn ngày sử dụng hợp lệ.';
     }
-    if ($soLuong < 1 || $soLuong > 20) {
-        $loi[] = 'Số lượng phải nằm trong khoảng từ 1 đến 20.';
+    if ($quantity < 1 || $quantity > 20) {
+        $errors[] = 'Số lượng phải nằm trong khoảng từ 1 đến 20.';
     }
-    if ($slugDichVu === 'van_chuyen_hang' && $loaiHang === '') {
-        $loi[] = 'Vui lòng nhập loại hàng hoặc vật dụng cần chuyển.';
+    if ($serviceSlug === 'van_chuyen_hang' && $cargoType === '') {
+        $errors[] = 'Vui lòng nhập loại hàng hoặc vật dụng cần chuyển.';
     }
-    if ($slugDichVu === 'van_chuyen_hang' && $khoiLuongKg <= 0) {
-        $loi[] = 'Khối lượng hàng phải lớn hơn 0 kg.';
+    if ($serviceSlug === 'van_chuyen_hang' && $cargoWeightKg <= 0) {
+        $errors[] = 'Khối lượng hàng phải lớn hơn 0 kg.';
     }
-    if ($diaChiDon === '') {
-        $loi[] = 'Vui lòng nhập địa chỉ lấy hàng hoặc địa chỉ đón.';
+    if ($pickupAddress === '') {
+        $errors[] = 'Vui lòng nhập địa chỉ lấy hàng hoặc địa chỉ đón.';
     }
-    if ($slugDichVu === 'van_chuyen_hang' && ($tenNguoiNhan === '' || !preg_match('/^(0|\+84)\d{9,10}$/', $sdtNguoiNhan) || $diaChiNhan === '')) {
-        $loi[] = 'Với dịch vụ vận chuyển hàng hóa, vui lòng nhập đầy đủ thông tin người nhận và địa chỉ giao hàng.';
+    if ($serviceSlug === 'van_chuyen_hang' && ($recipientName === '' || !preg_match('/^(0|\+84)\d{9,10}$/', $recipientPhoneNumber) || $deliveryAddress === '')) {
+        $errors[] = 'Với dịch vụ vận chuyển hàng hóa, vui lòng nhập đầy đủ thông tin người nhận và địa chỉ giao hàng.';
     }
 
-    if (!$loi) {
-        $giaThamKhao = (float)($dichVuDat['gia_tham_khao'] ?? 0);
-        $tenDichVu = (string)$dichVuDat['ten_dich_vu'];
+    if (!$errors) {
+        $referencePrice = (float)($bookedService['gia_tham_khao'] ?? 0);
+        $serviceName = (string)$bookedService['ten_dich_vu'];
 
-        $tongTien = round($giaThamKhao * $soLuong, 2);
-        $maDatDichVu = 'DDV-' . date('Ymd') . '-' . strtoupper(substr(md5(uniqid((string)($_SESSION['account']['id'] ?? 'guest'), true)), 0, 6));
-        $ngaySuDungSql = date('Y-m-d H:i:s', strtotime($ngaySuDung));
-        $maNguoiDung = isset($_SESSION['account']['id']) ? (int)$_SESSION['account']['id'] : null;
+        $totalAmount = round($referencePrice * $quantity, 2);
+        $serviceOrderCode = 'DDV-' . date('Ymd') . '-' . strtoupper(substr(md5(uniqid((string)($_SESSION['account']['id'] ?? 'guest'), true)), 0, 6));
+        $serviceDateSql = date('Y-m-d H:i:s', strtotime($serviceDate));
+        $userId = isset($_SESSION['account']['id']) ? (int)$_SESSION['account']['id'] : null;
 
         try {
             $conn->begin_transaction();
 
             $model = new DichVuModel($conn);
-            $maDatDichVuId = $model->taoDonDatDichVu(
-                $maDatDichVu,
-                $maNguoiDung,
-                (int)$maDichVu,
-                $hoTen,
-                $soDienThoai,
-                $ngaySuDungSql,
-                $soLuong,
-                $tongTien,
-                $diaChiDon,
-                $diaChiNhan,
-                $ghiChu
+            $serviceOrderId = $model->taoDonDatDichVu(
+                $serviceOrderCode,
+                $userId,
+                (int)$serviceRecordId,
+                $personFullName,
+                $phoneNumber,
+                $serviceDateSql,
+                $quantity,
+                $totalAmount,
+                $pickupAddress,
+                $deliveryAddress,
+                $noteText
             );
 
-            if ($slugDichVu === 'van_chuyen_hang') {
-                $maVanDon = 'VD-' . strtoupper(substr(md5(uniqid($maDatDichVu . '-' . $maDatDichVuId, true)), 0, 8));
-                $moTaHang = $ghiChu !== '' ? $ghiChu : ('Yêu cầu ' . $tenDichVu);
+            if ($serviceSlug === 'van_chuyen_hang') {
+                $shipmentTrackingCode = 'VD-' . strtoupper(substr(md5(uniqid($serviceOrderCode . '-' . $serviceOrderId, true)), 0, 8));
+                $cargoDescription = $noteText !== '' ? $noteText : ('Yêu cầu ' . $serviceName);
                 $model->taoChiTietHang(
-                    $maDatDichVuId,
-                    $hoTen,
-                    $soDienThoai,
-                    $tenNguoiNhan,
-                    $sdtNguoiNhan,
-                    $loaiHang,
-                    $moTaHang,
-                    $khoiLuongKg,
-                    $giaTriKhaiBao,
-                    $maVanDon
+                    $serviceOrderId,
+                    $personFullName,
+                    $phoneNumber,
+                    $recipientName,
+                    $recipientPhoneNumber,
+                    $cargoType,
+                    $cargoDescription,
+                    $cargoWeightKg,
+                    $declaredValue,
+                    $shipmentTrackingCode
                 );
             }
 
             $conn->commit();
-            $thongBaoThanhCong = 'Đơn dịch vụ ' . $maDatDichVu . ' đã được ghi nhận. Nhân viên sẽ liên hệ xác nhận trong thời gian sớm nhất.';
-            $ketQuaDatDichVu = [
-                'ma_don' => $maDatDichVu,
-                'service' => $tenDichVu,
-                'price' => $tongTien,
+            $successMessage = 'Đơn dịch vụ ' . $serviceOrderCode . ' đã được ghi nhận. Nhân viên sẽ liên hệ xác nhận trong thời gian sớm nhất.';
+            $serviceBookingResult = [
+                'ma_don' => $serviceOrderCode,
+                'service' => $serviceName,
+                'price' => $totalAmount,
             ];
-        } catch (Throwable $loiDuLieu) {
+        } catch (Throwable $dataErrors) {
             $conn->rollback();
-            error_log('Loi khi luu dat dich vu: ' . $loiDuLieu->getMessage());
-            $loi[] = 'Không thể lưu đơn dịch vụ lúc này. Vui lòng thử lại sau.';
+            error_log('Lỗi khi lưu đặt dịch vụ: ' . $dataErrors->getMessage());
+            $errors[] = 'Không thể lưu đơn dịch vụ lúc này. Vui lòng thử lại sau.';
         }
     }
 }

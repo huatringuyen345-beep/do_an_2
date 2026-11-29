@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../backend/bootstrap.php';
 require_once __DIR__ . '/../backend/data/loader.php';
-$defaultRoute = $tuyenDuongModel->findRoute('tp-hcm', $routes) ?? ($routes[0] ?? null);
+$defaultRoute = $routeModel->findRoute('tp-hcm', $routes) ?? ($routes[0] ?? null);
 $routeForResults = $defaultRoute ? $defaultRoute : null;
 $promotions = array_slice(array_values(array_filter($news, function ($item) {
     return $item['loai'] === 'khuyen-mai';
@@ -254,14 +254,14 @@ include __DIR__ . '/../includes/header.php';
 
                     <div id="tripsListContainer" style="display:grid; gap:16px;">
                         <?php if ($routeForResults): ?>
-                            <?php foreach (array_slice($routeForResults['khoi_hanh'], 0, 8) as $gioKhoiHanh): ?>
-                                <article class="trip-card" data-departure="<?= e($gioKhoiHanh) ?>" data-route="<?= e($routeForResults['slug']) ?>">
+                            <?php foreach (array_slice($routeForResults['khoi_hanh'], 0, 8) as $departureTime): ?>
+                                <article class="trip-card" data-departure="<?= e($departureTime) ?>" data-route="<?= e($routeForResults['slug']) ?>">
                                     <div class="trip-card-main">
                                         <div class="trip-info-left">
                                             <span class="trip-bus-type-tag">Ghế ngồi / Giường nằm</span>
                                             <div class="trip-timeline">
                                                 <div class="timeline-point">
-                                                    <span class="time"><?= e(substr($gioKhoiHanh, 0, 5)) ?></span>
+                                                    <span class="time"><?= e(substr($departureTime, 0, 5)) ?></span>
                                                     <span class="place">Bạc Liêu</span>
                                                 </div>
                                                 <div class="timeline-duration-indicator">
@@ -277,7 +277,7 @@ include __DIR__ . '/../includes/header.php';
                                         </div>
                                         <div class="trip-action-right">
                                             <span class="trip-seat-availability">Giá từ <?= money(min(array_filter([$routeForResults['ghe'], $routeForResults['giuong']], fn($p) => $p !== null))) ?></span>
-                                            <a class="btn btn-primary btn-block" href="DatVe.php?tuyen=<?= e($routeForResults['slug']) ?>&ngay=<?= date('Y-m-d') ?>&gio=<?= e(substr($gioKhoiHanh, 0, 5)) ?>">
+                                            <a class="btn btn-primary btn-block" href="DatVe.php?tuyen=<?= e($routeForResults['slug']) ?>&ngay=<?= date('Y-m-d') ?>&gio=<?= e(substr($departureTime, 0, 5)) ?>">
                                                 Chọn chuyến
                                             </a>
                                         </div>

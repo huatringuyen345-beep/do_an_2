@@ -63,7 +63,7 @@ include __DIR__ . '/../includes/header.php';
         </div>
 
         <div class="panel" id="gui-tin">
-            <?php if ($daGui): ?>
+            <?php if ($wasSubmitted): ?>
                 <div class="alert alert-ok">
                     <p style="font-weight:700; display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                         <?= icon('check-circle', 20) ?> <span>Đã gửi tin nhắn thành công!</span>
@@ -80,12 +80,12 @@ include __DIR__ . '/../includes/header.php';
                 </h2>
                 <p class="hint" style="margin-bottom:18px;">Để lại thắc mắc về tuyến xe, cước gửi hàng hay ý kiến đóng góp phục vụ.</p>
 
-                <?php if ($loi): ?>
+                <?php if ($errors): ?>
                     <div class="alert alert-bad" role="alert">
                         <p style="font-weight:700; margin-bottom:6px;">Vui lòng kiểm tra lại:</p>
                         <ul>
-                            <?php foreach ($loi as $loiChiTiet): ?>
-                                <li><?= e($loiChiTiet) ?></li>
+                            <?php foreach ($errors as $detailedErrors): ?>
+                                <li><?= e($detailedErrors) ?></li>
                             <?php endforeach; ?>
                         </ul>
                     </div>
@@ -102,7 +102,7 @@ include __DIR__ . '/../includes/header.php';
                                 id="ten"
                                 name="ten"
                                 placeholder="Ví dụ: Nguyễn Văn A"
-                                value="<?= old('ten', $taiKhoan['name'] ?? '') ?>"
+                                value="<?= old('ten', $account['name'] ?? '') ?>"
                                 autocomplete="name"
                                 required
                             >
@@ -117,7 +117,7 @@ include __DIR__ . '/../includes/header.php';
                                     id="sdt"
                                     name="sdt"
                                     placeholder="0912345678"
-                                    value="<?= old('sdt', $taiKhoan['phone'] ?? '') ?>"
+                                    value="<?= old('sdt', $account['phone'] ?? '') ?>"
                                     autocomplete="tel"
                                     required
                                 >
@@ -131,7 +131,7 @@ include __DIR__ . '/../includes/header.php';
                                     id="email"
                                     name="email"
                                     placeholder="email@example.com"
-                                    value="<?= old('email', $taiKhoan['email'] ?? '') ?>"
+                                    value="<?= old('email', $account['email'] ?? '') ?>"
                                     autocomplete="email"
                                 >
                             </div>

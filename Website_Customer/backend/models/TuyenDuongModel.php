@@ -16,7 +16,7 @@ class TuyenDuongModel
     /**
      * Lay tat ca tuyen xe hoat dong xuat phat tu mot tinh/thanh (mac dinh: Bac Lieu)
      */
-    public function layTatCaTuyen(string $tinhKhoiHanh = 'Bạc Liêu'): array
+    public function layTatCaTuyen(string $originProvince = 'Bạc Liêu'): array
     {
         $stmt = $this->conn->prepare(
             "SELECT td.slug, td.ten_tuyen, td.nhom_tuyen, td.khoang_cach_km,
@@ -29,36 +29,36 @@ class TuyenDuongModel
                AND td.slug IS NOT NULL AND td.slug <> ''
              ORDER BY td.ma_tuyen, gkh.gio_chay"
         );
-        $stmt->bind_param('s', $tinhKhoiHanh);
+        $stmt->bind_param('s', $originProvince);
         $stmt->execute();
-        $ketQua = $stmt->get_result();
+        $result = $stmt->get_result();
 
         $routes = [];
-        while ($dong = $ketQua->fetch_assoc()) {
-            $slug = $dong['slug'];
+        while ($row = $result->fetch_assoc()) {
+            $slug = $row['slug'];
             if (!isset($routes[$slug])) {
-                $tenTuyen = (string) $dong['ten_tuyen'];
-                $viTriPhanCach = strrpos($tenTuyen, ' - ');
-                $tenDiemDen = $viTriPhanCach === false
-                    ? $tenTuyen
-                    : substr($tenTuyen, $viTriPhanCach + 3);
+                $routeName = (string) $row['ten_tuyen'];
+                $separatorPosition = strrpos($routeName, ' - ');
+                $destinationName = $separatorPosition === false
+                    ? $routeName
+                    : substr($routeName, $separatorPosition + 3);
 
                 $routes[$slug] = [
                     'slug' => $slug,
-                    'ten' => $tenDiemDen,
-                    'nhom' => $dong['nhom_tuyen'] ?? '',
-                    'km' => (float) $dong['khoang_cach_km'],
-                    'gio' => (float) $dong['thoi_gian_phut'] / 60,
-                    'ghe' => (float) $dong['gia_ve_co_ban'],
-                    'giuong' => $dong['gia_ve_giuong_nam'] === null
+                    'ten' => $destinationName,
+                    'nhom' => $row['nhom_tuyen'] ?? '',
+                    'km' => (float) $row['khoang_cach_km'],
+                    'gio' => (float) $row['thoi_gian_phut'] / 60,
+                    'ghe' => (float) $row['gia_ve_co_ban'],
+                    'giuong' => $row['gia_ve_giuong_nam'] === null
                         ? null
-                        : (float) $dong['gia_ve_giuong_nam'],
+                        : (float) $row['gia_ve_giuong_nam'],
                     'khoi_hanh' => [],
                 ];
             }
 
-            if ($dong['gio_chay'] !== null) {
-                $routes[$slug]['khoi_hanh'][] = $dong['gio_chay'];
+            if ($row['gio_chay'] !== null) {
+                $routes[$slug]['khoi_hanh'][] = $row['gio_chay'];
             }
         }
         $stmt->close();
