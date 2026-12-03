@@ -229,16 +229,133 @@ $vehicles = admin_fetch_all(
      WHERE x.trang_thai = 'hoat_dong' ORDER BY x.bien_so"
 );
 $drivers = admin_fetch_all("SELECT ma_nguoi_dung, ho_ten FROM nguoi_dung WHERE ma_vai_tro = 4 AND trang_thai = 'hoat_dong' ORDER BY ho_ten");
+$allRoutes = admin_fetch_all('SELECT ma_tuyen, ten_tuyen FROM tuyen_duong ORDER BY ten_tuyen');
+
+$filterError = '';
+$isValidFilterDate = static function (string $date): bool {
+    return preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1
+        && checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4));
+};
+$dateFromRaw = $_GET['date_from'] ?? '';
+$dateToRaw = $_GET['date_to'] ?? '';
+$dateFrom = is_string($dateFromRaw) ? trim($dateFromRaw) : '';
+$dateTo = is_string($dateToRaw) ? trim($dateToRaw) : '';
+if (!is_string($dateFromRaw) || !is_string($dateToRaw)) {
+    $filterError = 'Bộ lọc ngày không hợp lệ.';
+}
+if (($dateFrom !== '' && !$isValidFilterDate($dateFrom)) || ($dateTo !== '' && !$isValidFilterDate($dateTo))) {
+    $filterError = 'Ngày lọc không hợp lệ. Vui lòng chọn lại.';
+    $dateFrom = $isValidFilterDate($dateFrom) ? $dateFrom : '';
+    $dateTo = $isValidFilterDate($dateTo) ? $dateTo : '';
+}
+if ($dateFrom !== '' && $dateTo !== '' && $dateFrom > $dateTo) {
+    $filterError = 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.';
+    $dateFrom = '';
+    $dateTo = '';
+}
+
+$routeFilterRaw = $_GET['route_id'] ?? '';
+if (!is_string($routeFilterRaw)) {
+    $filterError = 'Tuyến lọc không hợp lệ.';
+    $routeFilterRaw = '';
+}
+$routeFilterValue = $routeFilterRaw === ''
+    ? null
+    : filter_var($routeFilterRaw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$routeFilterId = $routeFilterValue === false ? null : $routeFilterValue;
+if ($routeFilterRaw !== '' && $routeFilterValue === false) {
+    $filterError = 'Tuyến lọc không hợp lệ.';
+}
+
+$statusFilterValue = $_GET['status'] ?? '';
+$statusFilterRaw = is_string($statusFilterValue) ? trim($statusFilterValue) : '';
+if (!is_string($statusFilterValue)) {
+    $filterError = 'Trạng thái lọc không hợp lệ.';
+}
+$statusFilter = in_array($statusFilterRaw, $tripStatuses, true) ? $statusFilterRaw : '';
+if ($statusFilterRaw !== '' && $statusFilter === '') {
+    $filterError = 'Trạng thái lọc không hợp lệ.';
+}
+$searchValue = $_GET['search'] ?? '';
+$searchFilter = is_string($searchValue) ? trim($searchValue) : '';
+if (!is_string($searchValue)) {
+    $filterError = 'Từ khóa tìm kiếm không hợp lệ.';
+}
+$searchFilter = mb_substr($searchFilter, 0, 100, 'UTF-8');
+
+$tripConditions = [];
+$tripFilterTypes = '';
+$tripFilterParams = [];
+if ($dateFrom !== '') {
+    $tripConditions[] = 'cx.gio_khoi_hanh >= ?';
+    $tripFilterTypes .= 's';
+    $tripFilterParams[] = $dateFrom . ' 00:00:00';
+}
+if ($dateTo !== '') {
+    $tripConditions[] = 'cx.gio_khoi_hanh <= ?';
+    $tripFilterTypes .= 's';
+    $tripFilterParams[] = $dateTo . ' 23:59:59';
+}
+if ($routeFilterId !== null) {
+    $tripConditions[] = 'cx.ma_tuyen = ?';
+    $tripFilterTypes .= 'i';
+    $tripFilterParams[] = (int) $routeFilterId;
+}
+if ($statusFilter !== '') {
+    $tripConditions[] = 'cx.trang_thai = ?';
+    $tripFilterTypes .= 's';
+    $tripFilterParams[] = $statusFilter;
+}
+if ($searchFilter !== '') {
+    $tripConditions[] = "(td.ten_tuyen LIKE ? OR x.bien_so LIKE ? OR COALESCE(x.ten_xe, '') LIKE ?
+        OR COALESCE(nd.ho_ten, '') LIKE ? OR CAST(cx.ma_chuyen AS CHAR) = ?)";
+    $searchPattern = '%' . $searchFilter . '%';
+    $tripFilterTypes .= 'sssss';
+    array_push($tripFilterParams, $searchPattern, $searchPattern, $searchPattern, $searchPattern, $searchFilter);
+}
+$tripWhereSql = $tripConditions ? 'WHERE ' . implode(' AND ', $tripConditions) : '';
+$hasTripAudit = admin_table_exists('nhat_ky_hoat_dong');
+$tripActivityJoin = $hasTripAudit
+    ? "LEFT JOIN (
+        SELECT ma_doi_tuong, MAX(thoi_gian) AS last_updated
+        FROM nhat_ky_hoat_dong
+        WHERE doi_tuong = 'chuyen_xe'
+          AND hanh_dong IN ('trip.create', 'trip.update', 'trip.assign', 'trip.status')
+        GROUP BY ma_doi_tuong
+       ) trip_activity ON trip_activity.ma_doi_tuong = CAST(cx.ma_chuyen AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci"
+    : '';
+$tripActivitySelect = $hasTripAudit
+    ? 'trip_activity.last_updated AS last_updated,
+       (trip_activity.last_updated >= DATE_SUB(NOW(), INTERVAL 7 DAY)) AS updated_recently'
+    : 'NULL AS last_updated, 0 AS updated_recently';
+$tripActivityOrder = $hasTripAudit
+    ? 'updated_recently DESC, trip_activity.last_updated DESC, cx.gio_khoi_hanh DESC'
+    : 'cx.gio_khoi_hanh DESC';
 $trips = admin_fetch_all(
     "SELECT cx.*, td.ten_tuyen, x.bien_so, x.ten_xe, lx.so_ghe AS suc_chua, nd.ho_ten AS tai_xe,
+        $tripActivitySelect,
         (SELECT COUNT(*) FROM chi_tiet_ve ct WHERE ct.ma_chuyen = cx.ma_chuyen AND ct.trang_thai IN ('giu_cho', 'da_xac_nhan')) AS so_ve
      FROM chuyen_xe cx
      INNER JOIN tuyen_duong td ON td.ma_tuyen = cx.ma_tuyen
      INNER JOIN xe x ON x.ma_xe = cx.ma_xe
      INNER JOIN loai_xe lx ON lx.ma_loai_xe = x.ma_loai_xe
      LEFT JOIN nguoi_dung nd ON nd.ma_nguoi_dung = cx.ma_tai_xe
-     ORDER BY cx.gio_khoi_hanh DESC LIMIT 100"
+     $tripActivityJoin
+     $tripWhereSql
+     ORDER BY $tripActivityOrder
+     LIMIT 100",
+    $tripFilterTypes,
+    $tripFilterParams
 );
+$recentTrips = [];
+$otherTrips = [];
+foreach ($trips as $trip) {
+    if ((int) ($trip['updated_recently'] ?? 0) === 1) {
+        $recentTrips[] = $trip;
+    } else {
+        $otherTrips[] = $trip;
+    }
+}
 
 $activePage = 'trips';
 $pageTitle = 'Quản lý chuyến xe';
@@ -310,14 +427,77 @@ $lockForCapabilities = $editTrip && !$canManageTrips;
 <?php endif; ?>
 
 <section class="card">
-    <div class="card-head"><h2>Danh sách chuyến xe</h2><span class="muted small">Tối đa 100 chuyến mới nhất</span></div>
+    <div class="card-head"><h2>Lọc chuyến xe</h2><span class="muted small">Hiển thị tối đa 100 chuyến phù hợp</span></div>
+    <form class="filter-form trip-filter-form" method="get" action="trips.php">
+        <label class="field">Từ ngày
+            <input type="date" name="date_from" value="<?= admin_e($dateFrom) ?>">
+        </label>
+        <label class="field">Đến ngày
+            <input type="date" name="date_to" value="<?= admin_e($dateTo) ?>">
+        </label>
+        <label class="field">Tuyến
+            <select name="route_id">
+                <option value="">Tất cả tuyến</option>
+                <?php foreach ($allRoutes as $route): ?>
+                    <option value="<?= (int) $route['ma_tuyen'] ?>" <?= (int) $routeFilterId === (int) $route['ma_tuyen'] ? 'selected' : '' ?>><?= admin_e($route['ten_tuyen']) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <label class="field">Trạng thái
+            <select name="status">
+                <option value="">Tất cả trạng thái</option>
+                <?php foreach ($tripStatuses as $option): ?>
+                    <option value="<?= admin_e($option) ?>" <?= $statusFilter === $option ? 'selected' : '' ?>><?= admin_e(admin_status_label($option)) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <label class="field grow">Tìm tuyến, biển số, tài xế hoặc mã chuyến
+            <input type="search" name="search" maxlength="100" value="<?= admin_e($searchFilter) ?>" placeholder="Nhập từ khóa">
+        </label>
+        <button class="button button-primary" type="submit">Lọc chuyến</button>
+        <a class="button button-light" href="trips.php">Xóa bộ lọc</a>
+    </form>
+</section>
+
+<?php if ($filterError !== ''): ?><div class="notice notice-error" role="alert"><?= admin_e($filterError) ?></div><?php endif; ?>
+<?php if (!$hasTripAudit): ?><div class="notice notice-error" role="alert">Chưa có nhật ký cập nhật chuyến; hãy chạy migration 009 để bật nhóm “Vừa cập nhật”.</div><?php endif; ?>
+
+<?php
+$tripGroups = [
+    [
+        'title' => 'Vừa cập nhật trong 7 ngày gần nhất',
+        'description' => 'Chuyến mới tạo, vừa sửa, đổi trạng thái hoặc phân công tài xế.',
+        'trips' => $recentTrips,
+        'open' => true,
+    ],
+    [
+        'title' => 'Các chuyến khác',
+        'description' => 'Các chuyến không có thay đổi trong 7 ngày gần nhất.',
+        'trips' => $otherTrips,
+        'open' => false,
+    ],
+];
+?>
+<?php foreach ($tripGroups as $group): ?>
+<details class="card trip-group" <?= $group['open'] ? 'open' : '' ?>>
+    <summary class="trip-group-summary">
+        <span class="trip-group-heading">
+            <strong><?= admin_e($group['title']) ?></strong>
+            <small><?= admin_e($group['description']) ?></small>
+        </span>
+        <span class="trip-group-count"><?= count($group['trips']) ?> chuyến</span>
+    </summary>
     <div class="table-wrap"><table>
         <thead><tr><th>Thời gian</th><th>Tuyến</th><th>Xe / tài xế</th><th>Giá vé</th><th>Ghế đã đặt / sức chứa</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
         <tbody>
-        <?php if (!$trips): ?><tr><td colspan="7" class="empty-state">Chưa có chuyến xe.</td></tr><?php endif; ?>
-        <?php foreach ($trips as $trip): ?>
+        <?php if (!$group['trips']): ?><tr><td colspan="7" class="empty-state">Không có chuyến nào trong nhóm này với bộ lọc hiện tại.</td></tr><?php endif; ?>
+        <?php foreach ($group['trips'] as $trip): ?>
             <tr>
-                <td><strong><?= admin_e(date('d/m/Y H:i', strtotime($trip['gio_khoi_hanh']))) ?></strong><br><span class="muted small">Đến: <?= admin_e($trip['gio_den_du_kien'] ? date('d/m/Y H:i', strtotime($trip['gio_den_du_kien'])) : 'Chưa đặt') ?></span></td>
+                <td>
+                    <strong><?= admin_e(date('d/m/Y H:i', strtotime($trip['gio_khoi_hanh']))) ?></strong>
+                    <br><span class="muted small">Đến: <?= admin_e($trip['gio_den_du_kien'] ? date('d/m/Y H:i', strtotime($trip['gio_den_du_kien'])) : 'Chưa đặt') ?></span>
+                    <?php if ($trip['last_updated']): ?><br><span class="muted small">Cập nhật: <?= admin_e(date('d/m/Y H:i', strtotime($trip['last_updated']))) ?></span><?php endif; ?>
+                </td>
                 <td><?= admin_e($trip['ten_tuyen']) ?></td>
                 <td><strong><?= admin_e($trip['bien_so']) ?></strong><br><?= admin_e($trip['ten_xe'] ?: 'Chưa đặt tên') ?><br><span class="muted small">Tài xế: <?= admin_e($trip['tai_xe'] ?: 'Chưa phân công') ?></span></td>
                 <td><?= admin_e(admin_money($trip['gia_ve'])) ?></td>
@@ -343,5 +523,6 @@ $lockForCapabilities = $editTrip && !$canManageTrips;
         <?php endforeach; ?>
         </tbody>
     </table></div>
-</section>
+</details>
+<?php endforeach; ?>
 <?php require __DIR__ . '/../../../includes/footer.php'; ?>
