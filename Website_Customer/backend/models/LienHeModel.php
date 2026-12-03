@@ -20,7 +20,7 @@ class LienHeModel
         ?int $userId,
         string $personFullName,
         string $email,
-        string $phoneNumber,
+        ?string $phoneNumber,
         string $tieuDe,
         string $messageContent
     ): bool {

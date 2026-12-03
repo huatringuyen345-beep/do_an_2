@@ -5,7 +5,7 @@ $defaultRoute = $routeModel->findRoute('tp-hcm', $routes) ?? ($routes[0] ?? null
 $routeForResults = $defaultRoute ? $defaultRoute : null;
 $promotions = array_slice(array_values(array_filter($news, function ($item) {
     return $item['loai'] === 'khuyen-mai';
-})), 0, 3);
+})), 0, 4);
 $routeDestinations = implode(', ', array_column($routes, 'ten'));
 $routePhotos = [
     'soc-trang'  => '../assets/images/destinations/soc-trang.jpg',
@@ -170,6 +170,7 @@ include __DIR__ . '/../includes/header.php';
                     <?php foreach (array_slice($routes, 0, 5) as $route): ?>
                         <button type="button" class="quick-tag-pill" data-route-slug="<?= e($route['slug']) ?>">Bạc Liêu ➔ <?= e($route['ten']) ?></button>
                     <?php endforeach; ?>
+                    </div>
                 </div>
             </div>
         </div>
@@ -219,6 +220,93 @@ include __DIR__ . '/../includes/header.php';
                     </div>
                 </div>
             </div>
+        </div>
+    </section>
+
+    <!-- ================= TOUR DU LỊCH KHỞI HÀNH TỪ BẠC LIÊU ================= -->
+    <section class="tourism-section" id="tour-du-lich">
+        <div class="container">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-header-title">Tour du lịch khởi hành từ Bạc Liêu</h2>
+                    <p class="section-header-desc">Hành trình miền Tây, Đông Nam Bộ, biển đảo và thuê xe riêng cho đoàn.</p>
+                </div>
+            </div>
+
+            <div class="tour-tabs" role="tablist" aria-label="Nhóm hành trình">
+                <?php foreach ($tourismGroups as $gi => $group): ?>
+                    <button type="button" class="tour-tab<?= $gi === 0 ? ' is-active' : '' ?>" role="tab" aria-selected="<?= $gi === 0 ? 'true' : 'false' ?>" data-tour-group="<?= (int)$gi ?>"><?= e($group['title']) ?></button>
+                <?php endforeach; ?>
+            </div>
+
+            <?php foreach ($tourismGroups as $gi => $group): ?>
+                <div class="tour-group" data-tour-panel="<?= (int)$gi ?>" role="tabpanel" aria-label="<?= e($group['title']) ?>">
+                    <h3 class="tour-group-title"><?= e($group['title']) ?><?php if (!empty($group['priority'])): ?> <span class="tour-group-flag"><?= e($group['priority']) ?></span><?php endif; ?></h3>
+                    <div class="carousel-shell" data-carousel>
+                        <button type="button" class="carousel-arrow carousel-prev" data-carousel-prev aria-label="Xem tour trước">&lsaquo;</button>
+                        <div class="tour-grid carousel-track">
+                        <?php foreach ($group['routes'] as $tour): ?>
+                            <article class="tour-card" tabindex="0" role="button"
+                                     aria-label="Xem chi tiết <?= e($tour['title']) ?>">
+                                <div class="tour-media">
+                                    <img src="<?= e($tour['image']) ?>" alt="Hình ảnh điểm đến trong hành trình <?= e($tour['title']) ?>" loading="lazy" decoding="async">
+                                    <?php if (!empty($tour['duration'])): ?><span class="tour-chip"><?= e(rtrim($tour['duration'], '.')) ?></span><?php endif; ?>
+                                </div>
+                                <div class="tour-body">
+                                    <h4>
+                                        <button type="button" class="tour-title-button" data-tour-detail
+                                            data-tour-title="<?= e($tour['title']) ?>"
+                                            data-tour-image="<?= e($tour['image']) ?>"
+                                            data-tour-duration="<?= e($tour['duration'] ?? '') ?>"
+                                            data-tour-places="<?= e($tour['places'] ?? '') ?>"
+                                            data-tour-vehicles="<?= e($tour['vehicles'] ?? '') ?>"
+                                            data-tour-details="<?= e($tour['details'] ?? '') ?>"
+                                            data-tour-slug="<?= e($tour['slug']) ?>"
+                                            data-tour-route="<?= e($tour['route_slug']) ?>">
+                                            <?= e($tour['title']) ?>
+                                        </button>
+                                    </h4>
+                                    <dl class="tour-facts">
+                                        <div><dt>Điểm tham quan</dt><dd><?= e($tour['places']) ?></dd></div>
+                                        <?php if (!empty($tour['vehicles'])): ?>
+                                            <div><dt>Loại xe</dt><dd><?= e($tour['vehicles']) ?></dd></div>
+                                        <?php endif; ?>
+                                    </dl>
+                                    <?php if (!empty($tour['note'])): ?><p class="tour-note"><?= e($tour['note']) ?></p><?php endif; ?>
+                                    <div class="tour-actions">
+                                        <button type="button" class="tour-link tour-detail-button" data-tour-detail
+                                            data-tour-title="<?= e($tour['title']) ?>"
+                                            data-tour-image="<?= e($tour['image']) ?>"
+                                            data-tour-duration="<?= e($tour['duration'] ?? '') ?>"
+                                            data-tour-places="<?= e($tour['places'] ?? '') ?>"
+                                            data-tour-vehicles="<?= e($tour['vehicles'] ?? '') ?>"
+                                            data-tour-details="<?= e($tour['details'] ?? '') ?>"
+                                            data-tour-slug="<?= e($tour['slug']) ?>"
+                                            data-tour-route="<?= e($tour['route_slug']) ?>">Xem chi tiết</button>
+                                        <a class="btn btn-primary btn-sm" href="DatVe.php?tuyen=<?= e($tour['route_slug']) ?>&tour=<?= urlencode($tour['slug']) ?>">Đặt vé ngay</a>
+                                    </div>
+                                </div>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+                    <button type="button" class="carousel-arrow carousel-next" data-carousel-next aria-label="Xem tour tiếp theo">&rsaquo;</button>
+                </div>
+            <?php endforeach; ?>
+
+            <dialog class="tour-dialog" id="tourDetailDialog" aria-labelledby="tourDetailTitle">
+                <button type="button" class="tour-dialog-close" data-tour-dialog-close aria-label="Đóng">&times;</button>
+                <img class="tour-dialog-image" id="tourDetailImage" src="" alt="">
+                <div class="tour-dialog-body">
+                    <span class="tour-dialog-duration" id="tourDetailDuration"></span>
+                    <h3 id="tourDetailTitle"></h3>
+                    <p id="tourDetailDescription"></p>
+                    <dl class="tour-dialog-facts">
+                        <div><dt>Điểm tham quan</dt><dd id="tourDetailPlaces"></dd></div>
+                        <div id="tourDetailVehiclesRow"><dt>Loại xe</dt><dd id="tourDetailVehicles"></dd></div>
+                    </dl>
+                    <a class="btn btn-primary" id="tourDetailBooking" href="DatVe.php">Đặt vé ngay</a>
+                </div>
+            </dialog>
         </div>
     </section>
 
@@ -277,7 +365,7 @@ include __DIR__ . '/../includes/header.php';
 
                     <div id="tripsListContainer" style="display:grid; gap:16px;">
                         <?php if ($routeForResults): ?>
-                            <?php foreach (array_slice($routeForResults['khoi_hanh'], 0, 8) as $departureTime): ?>
+                            <?php foreach ($routeForResults['khoi_hanh'] as $departureTime): ?>
                                 <article class="trip-card" data-departure="<?= e($departureTime) ?>" data-route="<?= e($routeForResults['slug']) ?>">
                                     <div class="trip-card-main">
                                         <div class="trip-info-left">
@@ -288,7 +376,7 @@ include __DIR__ . '/../includes/header.php';
                                                     <span class="place">Bạc Liêu</span>
                                                 </div>
                                                 <div class="timeline-duration-indicator">
-                                                    <span><?= duration($routeForResults['gio']) ?></span>
+                                                    <span><?= e(duration($routeForResults['gio'])) ?></span>
                                                     <div class="timeline-bar"></div>
                                                     <span style="font-size:0.75rem; color:#10b981;">✓ Chạy thẳng</span>
                                                 </div>
@@ -322,10 +410,8 @@ include __DIR__ . '/../includes/header.php';
                     <h2 class="section-header-title">Tuyến đường phổ biến của Tài Nguyên</h2>
                     <p class="section-header-desc">Khởi hành hằng ngày từ TP. Bạc Liêu, nhiều chuyến từ sáng đến tối.</p>
                 </div>
-                <a class="section-header-link" href="LichTrinh.php">Xem toàn bộ lịch trình</a>
             </div>
 
-            <?php $featuredSlug = count($routes) >= 5 ? 'tp-hcm' : ''; ?>
             <div class="route-grid">
                 <?php foreach ($routes as $route): ?>
                     <?php
@@ -334,11 +420,10 @@ include __DIR__ . '/../includes/header.php';
                     });
                     $startingPrice = $prices ? min($prices) : 0;
                     $photo = $routePhotos[$route['slug']] ?? null;
-                    $isFeatured = $route['slug'] === $featuredSlug;
-                    $times = array_slice($route['khoi_hanh'] ?? [], 0, $isFeatured ? 7 : 4);
+                    $times = array_slice($route['khoi_hanh'] ?? [], 0, 4);
                     $moreTimes = count($route['khoi_hanh'] ?? []) - count($times);
                     ?>
-                    <article class="route-card<?= $isFeatured ? ' is-featured' : '' ?>">
+                    <article class="route-card">
                         <a class="route-card-link" href="DatVe.php?tuyen=<?= e($route['slug']) ?>" aria-label="Đặt vé Bạc Liêu đi <?= e($route['ten']) ?>">
                             <?php if ($photo): ?>
                                 <img class="route-card-img" src="<?= e($photo) ?>" alt="" loading="lazy" decoding="async">
@@ -395,89 +480,6 @@ include __DIR__ . '/../includes/header.php';
         </div>
     </section>
 
-    <!-- ================= TOUR DU LỊCH KHỞI HÀNH TỪ BẠC LIÊU ================= -->
-    <section class="tourism-section" id="tour-du-lich">
-        <div class="container">
-            <div class="section-header">
-                <div>
-                    <h2 class="section-header-title">Tour du lịch khởi hành từ Bạc Liêu</h2>
-                    <p class="section-header-desc">Hành trình miền Tây, Đông Nam Bộ, biển đảo và thuê xe riêng cho đoàn.</p>
-                </div>
-            </div>
-
-            <div class="tour-tabs" role="tablist" aria-label="Nhóm hành trình">
-                <?php foreach ($tourismGroups as $gi => $group): ?>
-                    <button type="button" class="tour-tab<?= $gi === 0 ? ' is-active' : '' ?>" role="tab" aria-selected="<?= $gi === 0 ? 'true' : 'false' ?>" data-tour-group="<?= (int)$gi ?>"><?= e($group['title']) ?></button>
-                <?php endforeach; ?>
-            </div>
-
-            <?php foreach ($tourismGroups as $gi => $group): ?>
-                <div class="tour-group" data-tour-panel="<?= (int)$gi ?>" role="tabpanel" aria-label="<?= e($group['title']) ?>">
-                    <h3 class="tour-group-title"><?= e($group['title']) ?><?php if (!empty($group['priority'])): ?> <span class="tour-group-flag"><?= e($group['priority']) ?></span><?php endif; ?></h3>
-                    <div class="tour-grid">
-                        <?php foreach ($group['routes'] as $tour): ?>
-                            <article class="tour-card">
-                                <div class="tour-media">
-                                    <img src="<?= e($tour['image']) ?>" alt="Hình ảnh điểm đến trong hành trình <?= e($tour['title']) ?>" loading="lazy" decoding="async">
-                                    <?php if (!empty($tour['duration'])): ?><span class="tour-chip"><?= e(rtrim($tour['duration'], '.')) ?></span><?php endif; ?>
-                                </div>
-                                <div class="tour-body">
-                                    <h4>
-                                        <button type="button" class="tour-title-button" data-tour-detail
-                                            data-tour-title="<?= e($tour['title']) ?>"
-                                            data-tour-image="<?= e($tour['image']) ?>"
-                                            data-tour-duration="<?= e($tour['duration'] ?? '') ?>"
-                                            data-tour-places="<?= e($tour['places'] ?? '') ?>"
-                                            data-tour-vehicles="<?= e($tour['vehicles'] ?? '') ?>"
-                                            data-tour-details="<?= e($tour['details'] ?? '') ?>"
-                                            data-tour-slug="<?= e($tour['slug']) ?>"
-                                            data-tour-route="<?= e($tour['route_slug']) ?>">
-                                            <?= e($tour['title']) ?>
-                                        </button>
-                                    </h4>
-                                    <dl class="tour-facts">
-                                        <div><dt>Điểm tham quan</dt><dd><?= e($tour['places']) ?></dd></div>
-                                        <?php if (!empty($tour['vehicles'])): ?>
-                                            <div><dt>Loại xe</dt><dd><?= e($tour['vehicles']) ?></dd></div>
-                                        <?php endif; ?>
-                                    </dl>
-                                    <?php if (!empty($tour['note'])): ?><p class="tour-note"><?= e($tour['note']) ?></p><?php endif; ?>
-                                    <div class="tour-actions">
-                                        <button type="button" class="tour-link tour-detail-button" data-tour-detail
-                                            data-tour-title="<?= e($tour['title']) ?>"
-                                            data-tour-image="<?= e($tour['image']) ?>"
-                                            data-tour-duration="<?= e($tour['duration'] ?? '') ?>"
-                                            data-tour-places="<?= e($tour['places'] ?? '') ?>"
-                                            data-tour-vehicles="<?= e($tour['vehicles'] ?? '') ?>"
-                                            data-tour-details="<?= e($tour['details'] ?? '') ?>"
-                                            data-tour-slug="<?= e($tour['slug']) ?>"
-                                            data-tour-route="<?= e($tour['route_slug']) ?>">Xem chi tiết</button>
-                                        <a class="btn btn-primary btn-sm" href="DatVe.php?tuyen=<?= e($tour['route_slug']) ?>&tour=<?= urlencode($tour['slug']) ?>">Đặt vé ngay</a>
-                                    </div>
-                                </div>
-                            </article>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
-            <?php endforeach; ?>
-
-            <dialog class="tour-dialog" id="tourDetailDialog" aria-labelledby="tourDetailTitle">
-                <button type="button" class="tour-dialog-close" data-tour-dialog-close aria-label="Đóng">&times;</button>
-                <img class="tour-dialog-image" id="tourDetailImage" src="" alt="">
-                <div class="tour-dialog-body">
-                    <span class="tour-dialog-duration" id="tourDetailDuration"></span>
-                    <h3 id="tourDetailTitle"></h3>
-                    <p id="tourDetailDescription"></p>
-                    <dl class="tour-dialog-facts">
-                        <div><dt>Điểm tham quan</dt><dd id="tourDetailPlaces"></dd></div>
-                        <div id="tourDetailVehiclesRow"><dt>Loại xe</dt><dd id="tourDetailVehicles"></dd></div>
-                    </dl>
-                    <a class="btn btn-primary" id="tourDetailBooking" href="DatVe.php">Đặt vé ngay</a>
-                </div>
-            </dialog>
-        </div>
-    </section>
-
     <!-- ================= ƯU ĐÃI & KHUYẾN MÃI ================= -->
     <section class="promos-section" id="khuyen-mai">
         <div class="container">
@@ -489,10 +491,13 @@ include __DIR__ . '/../includes/header.php';
                 <a class="section-header-link" href="TinTuc.php?loai=khuyen-mai">Xem tất cả ưu đãi</a>
             </div>
 
-            <div class="offer-grid">
+            <div class="carousel-shell offer-carousel" data-carousel>
+                <button type="button" class="carousel-arrow carousel-prev" data-carousel-prev aria-label="Xem ưu đãi trước">&lsaquo;</button>
+                <div class="offer-grid carousel-track">
                 <?php if ($promotions): ?>
                     <?php foreach ($promotions as $promotion): ?>
-                    <article class="offer-card">
+                    <article class="offer-card" tabindex="0" role="link"
+                             aria-label="Xem chi tiết <?= e($promotion['tieu_de']) ?>">
                         <div class="offer-top">
                             <span class="offer-badge"><?= e($news_types[$promotion['loai']] ?? 'Khuyến mãi') ?></span>
                             <time datetime="<?= e(date('Y-m-d', strtotime($promotion['ngay']))) ?>"><?= date('d/m/Y', strtotime($promotion['ngay'])) ?></time>
@@ -505,6 +510,8 @@ include __DIR__ . '/../includes/header.php';
                 <?php else: ?>
                     <p class="empty">Hiện chưa có chương trình khuyến mãi đang được đăng.</p>
                 <?php endif; ?>
+                </div>
+                <button type="button" class="carousel-arrow carousel-next" data-carousel-next aria-label="Xem ưu đãi tiếp theo">&rsaquo;</button>
             </div>
         </div>
     </section>

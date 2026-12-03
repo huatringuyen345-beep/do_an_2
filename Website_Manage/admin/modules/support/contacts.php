@@ -72,13 +72,13 @@ require __DIR__ . '/../../../includes/header.php';
 <?php foreach ($contacts as $contact): ?>
     <section class="card">
         <div class="card-head">
-            <div><h2><?= admin_e($contact['tieu_de']) ?></h2><span class="muted small">Gửi <?= admin_e(date('d/m/Y H:i', strtotime($contact['ngay_gui']))) ?> · xử lý: <?= admin_e($contact['nhan_vien'] ?: 'Chưa phân công') ?></span></div>
+            <div><h2><?= admin_e($contact['tieu_de']) ?></h2><span class="muted small"><?php if (strpos((string)$contact['tieu_de'], 'Yêu cầu hủy vé') === 0): ?>Yêu cầu hủy vé / xem xét hoàn tiền · <?php endif; ?>Gửi <?= admin_e(date('d/m/Y H:i', strtotime($contact['ngay_gui']))) ?> · xử lý: <?= admin_e($contact['nhan_vien'] ?: 'Chưa phân công') ?></span></div>
             <span class="<?= admin_e(admin_status_class($contact['trang_thai'])) ?>"><?= admin_e(admin_status_label($contact['trang_thai'])) ?></span>
         </div>
         <div class="grid-2">
             <div>
                 <p><strong><?= admin_e($contact['ho_ten']) ?></strong></p>
-                <p class="muted"><?= admin_e($contact['email'] ?: 'Không có email') ?><br><?= admin_e($contact['so_dien_thoai'] ?: 'Không có số điện thoại') ?></p>
+                <p class="muted"><?= admin_e($contact['email'] ?: 'Không có email') ?><?php if (!empty($contact['so_dien_thoai'])): ?><br><?= admin_e($contact['so_dien_thoai']) ?><?php endif; ?></p>
                 <div class="notice" style="white-space:pre-wrap"><?= admin_e($contact['noi_dung']) ?></div>
                 <?php if ($contact['noi_dung_phan_hoi']): ?><p class="muted small">Phản hồi đã lưu (<?= admin_e($contact['ngay_phan_hoi'] ? date('d/m/Y H:i', strtotime($contact['ngay_phan_hoi'])) : 'chưa ghi ngày') ?>):</p><div class="notice notice-success" style="white-space:pre-wrap"><?= admin_e($contact['noi_dung_phan_hoi']) ?></div><?php endif; ?>
             </div>

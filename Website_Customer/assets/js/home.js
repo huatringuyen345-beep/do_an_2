@@ -49,6 +49,7 @@
         params.set('tuyen', route.slug);
         params.set('ngay', state.departDate);
         params.set('sl', String(state.passengers));
+        if (route.selectedDeparture) params.set('gio', route.selectedDeparture);
         if (state.tripMode === 'roundtrip') {
             params.set('chieu', 'di');
             params.set('ve', state.returnDate);
@@ -85,25 +86,28 @@
             return;
         }
 
-        route.departures.slice(0, 12).forEach(function (departure) {
+        route.departures.forEach(function (departure) {
+            var time = departure.substring(0, 5);
             var card = document.createElement('article');
             card.className = 'trip-card';
+            card.dataset.departure = departure;
+            card.dataset.route = route.slug;
             card.innerHTML =
                 '<div class="trip-card-main">' +
                     '<div class="trip-info-left">' +
-                        '<span class="trip-bus-type-tag">Dữ liệu lịch chạy từ cơ sở dữ liệu</span>' +
+                        '<span class="trip-bus-type-tag">Ghế ngồi / Giường nằm</span>' +
                         '<div class="trip-timeline">' +
-                            '<div class="timeline-point"><span class="time">' + escapeHtml(departure.substring(0, 5)) + '</span><span class="place">Bạc Liêu</span></div>' +
+                            '<div class="timeline-point"><span class="time">' + escapeHtml(time) + '</span><span class="place">Bạc Liêu</span></div>' +
                             '<div class="timeline-duration-indicator"><span>' + escapeHtml(route.duration) + '</span><div class="timeline-bar"></div><span style="font-size:.75rem;color:#10b981">✓ Chạy thẳng</span></div>' +
-                            '<div class="timeline-point" style="text-align:right"><span class="time">Khởi hành</span><span class="place">' + escapeHtml(route.name) + '</span></div>' +
+                            '<div class="timeline-point" style="text-align:right"><span class="time">Theo lịch thực tế</span><span class="place">' + escapeHtml(route.name) + '</span></div>' +
                         '</div>' +
                     '</div>' +
-                    '<div class="trip-action-right">' +
-                        '<span class="trip-seat-availability">Giá từ ' + formatMoney(route.seatPrice) + '</span>' +
-                        '<button type="button" class="btn btn-primary btn-block btn-select-trip">Chọn chuyến</button>' +
-                    '</div>' +
+                    '<div class="trip-action-right"><span class="trip-seat-availability">Giá từ ' + formatMoney(route.seatPrice) + '</span><button type="button" class="btn btn-primary btn-block btn-select-trip">Chọn chuyến</button></div>' +
                 '</div>';
-            card.querySelector('.btn-select-trip').addEventListener('click', function () { goToBooking(route); });
+            card.querySelector('.btn-select-trip').addEventListener('click', function () {
+                route.selectedDeparture = time;
+                goToBooking(route);
+            });
             container.appendChild(card);
         });
     }
@@ -332,8 +336,7 @@
                 if (!container) return;
                 var shown = 0;
                 Array.from(container.querySelectorAll('.trip-card')).forEach(function (card) {
-                    var departure = card.dataset.departure || card.querySelector('.time');
-                    var time = typeof departure === 'string' ? departure.substring(0, 5) : (departure ? departure.textContent : '00:00');
+                    var time = (card.dataset.departure || '00:00').substring(0, 5);
                     var hour = parseInt(time.substring(0, 2), 10);
                     var match = !selected.length ||
                         (selected.indexOf('early') !== -1 && hour < 6) ||
@@ -350,6 +353,72 @@
 
         var defaultRoute = routes.find(function (route) { return route.slug === 'tp-hcm'; }) || routes[0];
         if (defaultRoute) renderTripsForRoute(defaultRoute);
+    });
+})();
+
+/* ===== Carousel cho Tour du lịch và Ưu đãi ===== */
+(function () {
+    'use strict';
+
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('[data-carousel]').forEach(function (carousel) {
+            var track = carousel.querySelector('.carousel-track');
+            if (!track) return;
+
+            var scrollByOneCard = function (direction) {
+                var card = track.firstElementChild;
+                var distance = card ? card.getBoundingClientRect().width + 18 : 320;
+                track.scrollBy({ left: distance * direction, behavior: 'smooth' });
+            };
+
+            var previous = carousel.querySelector('[data-carousel-prev]');
+            var next = carousel.querySelector('[data-carousel-next]');
+            if (previous) previous.addEventListener('click', function () { scrollByOneCard(-1); });
+            if (next) next.addEventListener('click', function () { scrollByOneCard(1); });
+
+            var updateArrows = function () {
+                var canScroll = track.scrollWidth > track.clientWidth + 8;
+                if (previous) previous.hidden = !canScroll;
+                if (next) next.hidden = !canScroll;
+            };
+            updateArrows();
+            window.addEventListener('resize', updateArrows);
+        });
+
+        document.querySelectorAll('.tour-card').forEach(function (card) {
+            var openCard = function () {
+                var titleButton = card.querySelector('.tour-title-button');
+                if (titleButton) titleButton.click();
+            };
+
+            card.addEventListener('click', function (event) {
+                if (event.target.closest('button, a')) return;
+                openCard();
+            });
+            card.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    openCard();
+                }
+            });
+        });
+
+        document.querySelectorAll('.offer-card').forEach(function (card) {
+            var openOffer = function () {
+                var link = card.querySelector('.offer-link');
+                if (link) window.location.href = link.href;
+            };
+            card.addEventListener('click', function (event) {
+                if (event.target.closest('a, button')) return;
+                openOffer();
+            });
+            card.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    openOffer();
+                }
+            });
+        });
     });
 })();
 

@@ -8,44 +8,105 @@ require_once __DIR__ . '/../models/LienHeModel.php';
 
 $errors = [];
 $wasSubmitted = false;
+$requestType = 'lien_he';
 
-// Xử lý form liên hệ:
-// - validate họ tên, số điện thoại, email và nội dung
-// - lưu tin nhắn nếu dữ liệu hợp lệ
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $personFullName = trim($_POST['ten'] ?? '');
-    $phoneNumber = preg_replace('/[\s.\-]/', '', $_POST['sdt'] ?? '');
-    $contactEmail = trim($_POST['email'] ?? '');
-    $contactMessage = trim($_POST['noi_dung'] ?? '');
+    $readPost = static function (string $key): string {
+        return is_string($_POST[$key] ?? null) ? trim($_POST[$key]) : '';
+    };
 
-    if (mb_strlen($personFullName) < 2) $errors[] = 'Vui lòng nhập họ và tên.';
-    if (!preg_match('/^(0|\+84)\d{9,10}$/', $phoneNumber))
-        $errors[] = 'Số điện thoại chưa đúng. Ví dụ: 0912345678.';
-    if ($contactEmail !== '' && !filter_var($contactEmail, FILTER_VALIDATE_EMAIL))
+    $requestType = $readPost('request_type');
+    $personFullName = $readPost('ten');
+    $contactEmail = $readPost('email');
+    $phoneNumber = null;
+    $contactMessage = $readPost('noi_dung');
+    $contactTitle = '';
+
+    if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+        $errors[] = 'Phiên làm việc đã hết hạn. Vui lòng tải lại trang và thử lại.';
+    }
+    if (mb_strlen($personFullName) < 2 || mb_strlen($personFullName) > 100) {
+        $errors[] = 'Vui lòng nhập họ và tên từ 2 đến 100 ký tự.';
+    }
+    if ($contactEmail !== '' && (!filter_var($contactEmail, FILTER_VALIDATE_EMAIL) || mb_strlen($contactEmail) > 150)) {
         $errors[] = 'Email chưa đúng định dạng.';
-    if (mb_strlen($contactMessage) < 5)
-        $errors[] = 'Vui lòng nhập nội dung cần liên hệ.';
+    }
+
+    if ($requestType === 'huy_ve') {
+        $bookingCode = $readPost('ma_ve');
+        $reason = $readPost('ly_do');
+        $refundRequest = $readPost('yeu_cau_hoan_tien');
+        $refundOptions = [
+            'xem_xet' => 'Đề nghị xem xét hoàn tiền',
+            'khong_yeu_cau' => 'Không yêu cầu hoàn tiền',
+            'khong_ro' => 'Chưa rõ, mong được tư vấn',
+        ];
+
+        if ($bookingCode === '' || mb_strlen($bookingCode) > 60) {
+            $errors[] = 'Vui lòng nhập mã vé hợp lệ.';
+        }
+        if ($contactEmail === '') {
+            $errors[] = 'Vui lòng nhập email để nhận phản hồi về yêu cầu.';
+        }
+        if (mb_strlen($reason) < 5 || mb_strlen($reason) > 3000) {
+            $errors[] = 'Vui lòng nhập lý do hủy vé từ 5 đến 3.000 ký tự.';
+        }
+        if (mb_strlen($contactMessage) > 3000) {
+            $errors[] = 'Thông tin bổ sung không được vượt quá 3.000 ký tự.';
+        }
+        if (!isset($refundOptions[$refundRequest])) {
+            $errors[] = 'Vui lòng chọn phương án hoàn tiền mong muốn.';
+        }
+
+        $contactTitle = 'Yêu cầu hủy vé';
+        if (isset($refundOptions[$refundRequest])) {
+            $contactMessage = "Mã vé: {$bookingCode}\n"
+                . "Phương án hoàn tiền: {$refundOptions[$refundRequest]}\n"
+                . "Lý do hủy vé: {$reason}\n"
+                . "Thông tin bổ sung: " . ($contactMessage !== '' ? $contactMessage : 'Không có');
+        }
+    } elseif ($requestType === 'lien_he') {
+        $topics = [
+            'dat_ve' => 'Hỗ trợ đặt vé',
+            'dich_vu' => 'Hỏi về dịch vụ',
+            'gop_y' => 'Góp ý chất lượng phục vụ',
+            'khac' => 'Liên hệ khác',
+        ];
+        $topic = $readPost('chu_de');
+        if (!isset($topics[$topic])) {
+            $errors[] = 'Vui lòng chọn chủ đề liên hệ.';
+        }
+        if (mb_strlen($contactMessage) < 5 || mb_strlen($contactMessage) > 5000) {
+            $errors[] = 'Vui lòng nhập nội dung từ 5 đến 5.000 ký tự.';
+        }
+        $contactTitle = $topics[$topic] ?? 'Liên hệ từ website';
+    } else {
+        $errors[] = 'Loại yêu cầu không hợp lệ.';
+    }
 
     if (!$errors) {
         if (isset($conn) && $conn instanceof mysqli) {
             try {
                 $userId = isset($_SESSION['account']['id']) ? (int)$_SESSION['account']['id'] : null;
-            $model = new LienHeModel($conn);
-            $model->guiLienHe(
-                $userId,
-                $personFullName,
-                $contactEmail,
-                $phoneNumber,
-                'Tin nhắn liên hệ từ website',
-                $contactMessage
-            );
-                $wasSubmitted = true;
-            } catch (Throwable $dataErrors) {
+                $model = new LienHeModel($conn);
+                if ($model->guiLienHe(
+                    $userId,
+                    $personFullName,
+                    $contactEmail,
+                    $phoneNumber,
+                    $contactTitle,
+                    $contactMessage
+                )) {
+                    $wasSubmitted = true;
+                } else {
+                    $errors[] = 'Hệ thống chưa thể gửi yêu cầu lúc này. Vui lòng thử lại sau.';
+                }
+            } catch (mysqli_sql_exception $dataErrors) {
                 error_log("Lỗi khi lưu liên hệ vào cơ sở dữ liệu: " . $dataErrors->getMessage());
-                $errors[] = 'Hệ thống chưa thể gửi tin nhắn lúc này. Vui lòng thử lại sau hoặc gọi hotline.';
+                $errors[] = 'Hệ thống chưa thể gửi yêu cầu lúc này. Vui lòng thử lại sau.';
             }
         } else {
-            $errors[] = 'Không thể kết nối cơ sở dữ liệu để gửi tin nhắn.';
+            $errors[] = 'Không thể kết nối cơ sở dữ liệu để gửi yêu cầu.';
         }
     }
 }

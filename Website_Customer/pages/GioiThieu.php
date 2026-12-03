@@ -29,7 +29,6 @@ foreach ($routes as $r) { $routesByGroup[$r['nhom']][] = $r['ten']; }
             <?php foreach ($routesByGroup as $g => $list): ?>
                 <p style="margin-bottom:.8em"><strong><?= e($g) ?></strong><br><?= e(implode(', ', $list)) ?></p>
             <?php endforeach; ?>
-            <a href="LichTrinh.php">Xem giờ chạy và giá vé</a>
         </div>
     </div>
 </section>

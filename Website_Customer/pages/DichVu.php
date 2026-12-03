@@ -21,6 +21,24 @@ include __DIR__ . '/../includes/header.php';
 </section>
 
 <div class="wrap">
+    <section class="service-banner-grid" aria-label="Ưu đãi và dịch vụ nổi bật">
+        <a class="service-banner-panel" href="DatVe.php">
+            <img src="../assets/images/services/xe-viet-app.png"
+                 alt="Ưu đãi giảm giá khi đặt vé xe"
+                 width="1365"
+                 height="768"
+                 loading="eager"
+                 decoding="async">
+        </a>
+        <a class="service-banner-panel" href="#hang-hoa">
+            <img src="../assets/images/services/xe-viet-logistics.png"
+                 alt="Dịch vụ bưu cục và vận chuyển hàng hóa"
+                 width="1365"
+                 height="768"
+                 loading="eager"
+                 decoding="async">
+        </a>
+    </section>
 
     <!-- Vận chuyển hàng hóa -->
     <section class="service-block split" id="hang-hoa">

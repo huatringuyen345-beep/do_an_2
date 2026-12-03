@@ -27,7 +27,6 @@ $pageStyles = [
 
 $nav = [
     'Index.php'     => 'Trang chủ',
-    'LichTrinh.php' => 'Lịch trình',
     'DatVe.php'     => 'Đặt vé',
     'DichVu.php'    => 'Dịch vụ',
     'TinTuc.php'    => 'Tin tức',
@@ -82,7 +81,6 @@ $roleNames = [
         </div>
         <div class="top-bar-right">
             <a href="GioiThieu.php" class="top-bar-link">Giới thiệu</a>
-            <a href="LichTrinh.php" class="top-bar-link">Lịch trình & Giá vé</a>
             <a href="DichVu.php" class="top-bar-link">Tài Nguyên Express</a>
             <a href="TinTuc.php?loai=khuyen-mai" class="top-bar-link">Ưu đãi & Khuyến mãi</a>
             <a href="LienHe.php" class="top-bar-link">Hệ thống văn phòng</a>

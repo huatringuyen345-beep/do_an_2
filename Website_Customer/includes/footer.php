@@ -35,7 +35,6 @@
             <ul class="footer-list">
                 <li><a href="TaiKhoan.php?tab=ve">Tra cứu mã vé trực tuyến</a></li>
                 <li><a href="DatVe.php">Đặt vé online</a></li>
-                <li><a href="LichTrinh.php">Lịch trình và giá vé</a></li>
                 <li><a href="DichVu.php">Gửi hàng Express & Trung chuyển</a></li>
                 <li><a href="HoTro.php#doi-huy">Chính sách đổi trả & hoàn tiền</a></li>
                 <li><a href="HoTro.php#cau-hoi">Câu hỏi thường gặp (FAQ)</a></li>
@@ -60,7 +59,6 @@
         <div style="display:flex; gap:18px;">
             <a href="GioiThieu.php">Giới thiệu</a>
             <a href="LienHe.php">Chính sách & Điều khoản</a>
-            <a href="LichTrinh.php">Lịch trình</a>
         </div>
     </div>
 </footer>

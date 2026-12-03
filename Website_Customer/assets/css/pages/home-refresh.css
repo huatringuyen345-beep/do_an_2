@@ -110,7 +110,6 @@
     transition: box-shadow 0.25s ease, transform 0.25s ease;
 }
 .route-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-3px); }
-.route-card.is-featured { grid-column: span 2; grid-row: span 2; }
 .route-card-link {
     position: absolute;
     inset: 0;
@@ -199,26 +198,11 @@
 }
 .route-card:hover .route-card-cta { background: #ff7838; }
 
-.route-card.is-featured .route-card-content { padding: 32px 32px 28px; gap: 12px; }
-.route-card.is-featured .route-card-chip { left: 24px; top: 24px; font-size: 0.9rem; }
-.route-card.is-featured h3 { font-size: clamp(2rem, 3.4vw, 2.8rem); }
-.route-card.is-featured .route-card-from { font-size: 1rem; }
-.route-card.is-featured .route-card-times b { font-size: 0.95rem; padding: 4px 12px; }
-.route-card.is-featured .route-card-price strong { font-size: 2rem; }
-.route-card.is-featured .route-card-cta { padding: 12px 28px; font-size: 1.05rem; }
-
 @media (max-width: 1000px) {
     .route-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 320px; }
-    .route-card.is-featured { grid-row: span 1; }
 }
 @media (max-width: 640px) {
     .route-grid { grid-template-columns: 1fr; grid-auto-rows: 310px; gap: 16px; }
-    .route-card.is-featured { grid-column: span 1; }
-    .route-card.is-featured .route-card-content { padding: 20px 20px 18px; }
-    .route-card.is-featured .route-card-chip { left: 16px; top: 16px; }
-    .route-card.is-featured h3 { font-size: 1.6rem; }
-    .route-card.is-featured .route-card-price strong { font-size: 1.45rem; }
-    .route-card.is-featured .route-card-cta { padding: 9px 20px; font-size: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) {
     .route-card, .route-card-img { transition: none; }
@@ -313,9 +297,18 @@
     vertical-align: middle;
 }
 .tour-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-    gap: 22px;
+    display: flex;
+    gap: 18px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+.tour-grid::-webkit-scrollbar,
+.offer-grid::-webkit-scrollbar { display: none; }
+.tour-grid .tour-card {
+    flex: 0 0 calc((100% - 54px) / 4);
+    min-width: 0;
+    scroll-snap-align: start;
 }
 .tour-card {
     display: flex;
@@ -324,6 +317,11 @@
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
     overflow: hidden;
+    cursor: pointer;
+}
+.tour-card:focus-visible {
+    outline: 3px solid rgba(13, 92, 182, 0.48);
+    outline-offset: 3px;
 }
 .tour-media {
     position: relative;
@@ -448,11 +446,17 @@
 /* ---------- Ưu đãi ---------- */
 .promos-section { background: #ffffff; padding: 64px 0; }
 .offer-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
-    gap: 22px;
+    display: flex;
+    gap: 18px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
 }
 .offer-card {
+    flex: 0 0 calc((100% - 54px) / 4);
+    min-width: 0;
+    min-height: 260px;
+    scroll-snap-align: start;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -474,6 +478,48 @@
 .offer-card p { color: #d6e0f5; font-size: 0.93rem; line-height: 1.6; }
 .offer-link { margin-top: auto; padding-top: 6px; font-weight: 700; color: #ffd2b8; }
 .offer-link:hover { color: #ffffff; text-decoration: underline; }
+
+.carousel-shell {
+    position: relative;
+}
+.carousel-arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 5;
+    width: 44px;
+    height: 44px;
+    transform: translateY(-50%);
+    border: 0;
+    border-radius: 50%;
+    background: #1683dc;
+    color: #ffffff;
+    box-shadow: 0 8px 22px rgba(21, 101, 192, 0.28);
+    font-size: 2rem;
+    line-height: 38px;
+    cursor: pointer;
+}
+.carousel-prev { left: -22px; }
+.carousel-next { right: -22px; }
+.carousel-arrow:hover { background: #0d66b5; }
+.carousel-arrow:focus-visible {
+    outline: 3px solid rgba(13, 92, 182, 0.42);
+    outline-offset: 3px;
+}
+
+@media (max-width: 1000px) {
+    .tour-grid .tour-card,
+    .offer-card {
+        flex-basis: calc((100% - 18px) / 2);
+    }
+}
+@media (max-width: 640px) {
+    .tour-grid .tour-card,
+    .offer-card {
+        flex-basis: calc(100% - 48px);
+    }
+    .carousel-prev { left: 6px; }
+    .carousel-next { right: 6px; }
+}
 
 /* ---------- Dịch vụ ---------- */
 .service-section { background: var(--bg-page); padding: 64px 0; }
@@ -773,9 +819,14 @@
 .offer-card {
     position: relative;
     overflow: hidden;
+    cursor: pointer;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 18px;
     box-shadow: 0 14px 32px rgba(20, 33, 61, 0.14);
+}
+.offer-card:focus-visible {
+    outline: 3px solid rgba(13, 92, 182, 0.48);
+    outline-offset: 3px;
 }
 .offer-card::after {
     content: "";

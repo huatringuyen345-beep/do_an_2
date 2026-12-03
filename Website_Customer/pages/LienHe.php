@@ -4,154 +4,106 @@ require_once __DIR__ . '/../backend/data/loader.php';
 require_once __DIR__ . '/../backend/controllers/LienHeController.php';
 
 $pageTitle = 'Liên hệ';
-$pageDesc  = 'Liên hệ nhà xe Tài Nguyên tại Bạc Liêu: địa chỉ, số điện thoại, email và form gửi tin nhắn.';
+$pageDesc  = 'Gửi câu hỏi hoặc góp ý đến đội ngũ Tài Nguyên qua biểu mẫu trực tuyến.';
 include __DIR__ . '/../includes/header.php';
 ?>
 
-<section class="page-head">
+<section class="page-head contact-head">
     <div class="wrap">
-        <h1>Liên hệ & Góp ý</h1>
-        <p>Gọi điện trực tiếp hotline, ghé văn phòng bến xe hoặc để lại tin nhắn phản hồi cho nhà xe Tài Nguyên.</p>
+        <span class="contact-eyebrow">TÀI NGUYÊN · LUÔN LẮNG NGHE</span>
+        <h1>Chúng tôi có thể giúp gì cho bạn?</h1>
+        <p>Gửi câu hỏi hoặc góp ý trực tiếp. Không cần cung cấp số điện thoại.</p>
     </div>
 </section>
 
-<section class="section">
-    <div class="wrap contact-grid">
-        <div>
-            <h2>Thông tin liên hệ trực tiếp</h2>
-            <p class="muted" style="margin-bottom:24px;">Chúng tôi luôn sẵn sàng lắng nghe ý kiến phản hồi và tư vấn lịch trình tốt nhất cho quý khách.</p>
+<section class="section contact-page">
+    <div class="wrap contact-page-grid">
+        <aside class="contact-info-card">
+            <span class="contact-card-kicker">KẾT NỐI VỚI CHÚNG TÔI</span>
+            <h2>Để lại lời nhắn, đội ngũ sẽ tiếp nhận</h2>
+            <p class="contact-info-intro">Mọi câu hỏi và góp ý được chuyển đến bộ phận chăm sóc khách hàng để xem xét.</p>
 
             <ul class="contact-list">
                 <li>
-                    <?= icon('pin', 24) ?>
-                    <div>
-                        <strong>Địa chỉ văn phòng chính</strong>
-                        <?= e($company['dia_chi']) ?>
-                    </div>
+                    <?= icon('pin', 22) ?>
+                    <div><strong>Văn phòng</strong><span><?= e($company['dia_chi']) ?></span></div>
                 </li>
                 <li>
-                    <?= icon('phone', 24) ?>
-                    <div>
-                        <strong>Tổng đài đặt vé & giải đáp</strong>
-                        <a href="tel:<?= preg_replace('/\D/', '', $company['hotline']) ?>"><?= e($company['hotline']) ?></a> ·
-                        <a href="tel:<?= preg_replace('/\D/', '', $company['hotline2']) ?>"><?= e($company['hotline2']) ?></a>
-                        <small style="display:block; color:var(--color-text-muted);">(Hỗ trợ từ 06:00 đến 22:00 hàng ngày)</small>
-                    </div>
+                    <?= icon('mail', 22) ?>
+                    <div><strong>Email</strong><a href="mailto:<?= e($company['email']) ?>"><?= e($company['email']) ?></a></div>
                 </li>
                 <li>
-                    <?= icon('mail', 24) ?>
-                    <div>
-                        <strong>Hộp thư điện tử</strong>
-                        <a href="mailto:<?= e($company['email']) ?>"><?= e($company['email']) ?></a>
-                    </div>
-                </li>
-                <li>
-                    <?= icon('clock', 24) ?>
-                    <div>
-                        <strong>Thời gian phục vụ</strong>
-                        <?= e($company['gio_mo']) ?>
-                    </div>
+                    <?= icon('clock', 22) ?>
+                    <div><strong>Thời gian phục vụ</strong><span><?= e($company['gio_mo']) ?></span></div>
                 </li>
             </ul>
 
             <iframe
                 class="map"
-                title="Bản đồ Bạc Liêu"
+                title="Bản đồ khu vực Bạc Liêu"
                 loading="lazy"
                 src="https://www.google.com/maps?q=B%E1%BA%A1c+Li%C3%AAu&amp;output=embed"
             ></iframe>
-        </div>
+        </aside>
 
-        <div class="panel" id="gui-tin">
-            <?php if ($wasSubmitted): ?>
-                <div class="alert alert-ok">
-                    <p style="font-weight:700; display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                        <?= icon('check-circle', 20) ?> <span>Đã gửi tin nhắn thành công!</span>
-                    </p>
-                    <p style="font-size:0.92rem;">
-                        Cảm ơn bạn đã liên hệ. Đội ngũ chăm sóc khách hàng Tài Nguyên sẽ gọi lại qua số
-                        <strong><?= e($_POST['sdt'] ?? '') ?></strong> trong thời gian sớm nhất.
-                    </p>
+        <div class="contact-form-card" id="gui-tin">
+            <?php if ($wasSubmitted && $requestType === 'lien_he'): ?>
+                <div class="contact-success" role="status">
+                    <?= icon('check-circle', 28) ?>
+                    <div>
+                        <h2>Đã gửi lời nhắn</h2>
+                        <p>Cảm ơn bạn đã liên hệ. Yêu cầu đã được chuyển đến bộ phận chăm sóc khách hàng.</p>
+                    </div>
                 </div>
-                <a class="btn btn-line btn-block" href="LienHe.php">Gửi thêm tin nhắn khác</a>
+                <a class="btn btn-line" href="LienHe.php">Gửi lời nhắn khác</a>
             <?php else: ?>
-                <h2 class="contact-form-title" style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
-                    <?= icon('mail', 22) ?> <span>Gửi tin nhắn cho chúng tôi</span>
-                </h2>
-                <p class="hint" style="margin-bottom:18px;">Để lại thắc mắc về tuyến xe, cước gửi hàng hay ý kiến đóng góp phục vụ.</p>
+                <span class="contact-card-kicker">BIỂU MẪU LIÊN HỆ</span>
+                <h2>Gửi câu hỏi hoặc góp ý</h2>
+                <p class="contact-form-intro">Các mục có dấu <span class="required">*</span> là bắt buộc. Số điện thoại không cần thiết.</p>
 
-                <?php if ($errors): ?>
+                <?php if ($errors && $requestType === 'lien_he'): ?>
                     <div class="alert alert-bad" role="alert">
-                        <p style="font-weight:700; margin-bottom:6px;">Vui lòng kiểm tra lại:</p>
+                        <p style="font-weight:700;">Vui lòng kiểm tra lại thông tin:</p>
                         <ul>
-                            <?php foreach ($errors as $detailedErrors): ?>
-                                <li><?= e($detailedErrors) ?></li>
-                            <?php endforeach; ?>
+                            <?php foreach ($errors as $detailedErrors): ?><li><?= e($detailedErrors) ?></li><?php endforeach; ?>
                         </ul>
                     </div>
                 <?php endif; ?>
 
-                <form method="post" action="LienHe.php#gui-tin" novalidate>
-                    <div class="form-grid">
-                        <div class="field">
-                            <label for="ten">
-                                <?= icon('user', 16) ?> Họ và tên của bạn <span class="required">*</span>
-                            </label>
-                            <input
-                                type="text"
-                                id="ten"
-                                name="ten"
-                                placeholder="Ví dụ: Nguyễn Văn A"
-                                value="<?= old('ten', $account['name'] ?? '') ?>"
-                                autocomplete="name"
-                                required
-                            >
-                        </div>
-                        <div class="row2">
-                            <div class="field">
-                                <label for="sdt">
-                                    <?= icon('phone', 16) ?> Số điện thoại liên hệ <span class="required">*</span>
-                                </label>
-                                <input
-                                    type="tel"
-                                    id="sdt"
-                                    name="sdt"
-                                    placeholder="0912345678"
-                                    value="<?= old('sdt', $account['phone'] ?? '') ?>"
-                                    autocomplete="tel"
-                                    required
-                                >
-                            </div>
-                            <div class="field">
-                                <label for="email">
-                                    <?= icon('mail', 16) ?> Địa chỉ email
-                                </label>
-                                <input
-                                    type="email"
-                                    id="email"
-                                    name="email"
-                                    placeholder="email@example.com"
-                                    value="<?= old('email', $account['email'] ?? '') ?>"
-                                    autocomplete="email"
-                                >
-                            </div>
-                        </div>
-                        <div class="field">
-                            <label for="noi_dung">
-                                <?= icon('edit', 16) ?> Nội dung tin nhắn / Thắc mắc <span class="required">*</span>
-                            </label>
-                            <textarea
-                                id="noi_dung"
-                                name="noi_dung"
-                                rows="4"
-                                placeholder="Quý khách cần tư vấn về tuyến xe nào, gửi hàng hay góp ý về thái độ phục vụ?"
-                                required
-                            ><?= old('noi_dung') ?></textarea>
-                        </div>
-                        <button class="btn btn-y btn-lg btn-block" type="submit">
-                            <?= icon('check', 18) ?> <span>Gửi tin nhắn liên hệ</span>
-                        </button>
+                <form method="post" action="LienHe.php#gui-tin" class="contact-form">
+                    <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                    <input type="hidden" name="request_type" value="lien_he">
+                    <div class="field">
+                        <label for="ten">Họ và tên <span class="required">*</span></label>
+                        <input type="text" id="ten" name="ten" autocomplete="name" maxlength="100"
+                               placeholder="Ví dụ: Nguyễn Văn An"
+                               value="<?= old('ten', $_SESSION['account']['name'] ?? '') ?>" required>
                     </div>
+                    <div class="field">
+                        <label for="email">Email <span class="contact-optional">(không bắt buộc)</span></label>
+                        <input type="email" id="email" name="email" autocomplete="email" maxlength="150"
+                               placeholder="ban@example.com"
+                               value="<?= old('email', $_SESSION['account']['email'] ?? '') ?>">
+                        <small>Nếu cung cấp email, chúng tôi có thể phản hồi trực tiếp cho bạn.</small>
+                    </div>
+                    <div class="field">
+                        <label for="chu_de">Chủ đề <span class="required">*</span></label>
+                        <select id="chu_de" name="chu_de" required>
+                            <option value="">Chọn chủ đề cần hỗ trợ</option>
+                            <option value="dat_ve" <?= (($_POST['chu_de'] ?? '') === 'dat_ve') ? 'selected' : '' ?>>Hỗ trợ đặt vé</option>
+                            <option value="dich_vu" <?= (($_POST['chu_de'] ?? '') === 'dich_vu') ? 'selected' : '' ?>>Hỏi về dịch vụ</option>
+                            <option value="gop_y" <?= (($_POST['chu_de'] ?? '') === 'gop_y') ? 'selected' : '' ?>>Góp ý chất lượng phục vụ</option>
+                            <option value="khac" <?= (($_POST['chu_de'] ?? '') === 'khac') ? 'selected' : '' ?>>Khác</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="noi_dung">Nội dung <span class="required">*</span></label>
+                        <textarea id="noi_dung" name="noi_dung" rows="6" maxlength="5000"
+                                  placeholder="Hãy mô tả câu hỏi hoặc góp ý của bạn..." required><?= old('noi_dung') ?></textarea>
+                    </div>
+                    <button class="btn btn-y btn-lg contact-submit" type="submit">
+                        <?= icon('mail', 18) ?> <span>Gửi lời nhắn</span>
+                    </button>
                 </form>
             <?php endif; ?>
         </div>
