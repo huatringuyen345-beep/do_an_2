@@ -51,7 +51,7 @@ Backend khách hàng dùng `bootstrap.php` làm điểm khởi tạo chung; `dat
 
 1. Đặt project trong `C:\xampp\htdocs\Website_TaiNguyen`.
 2. Khởi động **Apache** và **MySQL** trong XAMPP.
-3. Tạo database bằng lệnh `php Website_Customer/backend/tools/install.php` từ thư mục gốc. Script chỉ nhập schema khởi tạo khi bảng `vai_tro` chưa tồn tại, sau đó áp dụng migration `database/migrations/008_recruitment_applications.sql`. Với database hiện có, sao lưu trước và chạy các migration còn thiếu theo thứ tự `001` đến `008`.
+3. Tạo database bằng lệnh `php Website_Customer/backend/tools/install.php` từ thư mục gốc. Script chỉ nhập schema khởi tạo khi bảng `vai_tro` chưa tồn tại, sau đó áp dụng migration `008_recruitment_applications.sql`, `009_admin_permissions_audit.sql` và `010_tour_content.sql`. Với database hiện có, sao lưu trước và chạy các migration còn thiếu theo thứ tự `001` đến `010`.
 4. Cấu hình các biến môi trường PHP/Apache theo `.env.example`. Ứng dụng đọc trực tiếp biến môi trường; `.env.example` là mẫu, không tự động được nạp.
 5. Mở trang khách hàng:
 

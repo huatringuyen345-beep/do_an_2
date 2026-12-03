@@ -882,7 +882,7 @@ textarea {
 .footer-bottom p { margin: 0; max-width: none; }
 
 /* ================= Responsive Queries ================= */
-@media (max-width: 1350px) {
+@media (max-width: 1550px) {
     .header-in { position: relative; gap: 12px; }
     .brand { flex: 0 0 auto; }
     .nav-toggle { display: block; flex: 0 0 auto; }
@@ -952,4 +952,45 @@ textarea {
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
     }
+}
+
+/* Shared brand polish across customer pages */
+html { scroll-padding-top: 88px; }
+.top-bar {
+    background: #101b32;
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+.top-bar-link:hover,
+.top-bar-item a:hover { color: #ffd5bd; }
+.site-header {
+    border-bottom-color: rgba(20, 33, 61, 0.08);
+    box-shadow: 0 5px 24px rgba(20, 33, 61, 0.045);
+}
+.header-in { min-height: 78px; }
+.brand-icon-box {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    box-shadow: 0 8px 18px rgba(242, 101, 34, 0.24);
+}
+.nav-links li a {
+    padding: 9px 12px;
+    font-weight: 600;
+}
+.nav-links li a.is-active {
+    color: #f26522;
+    background: #fff3ed;
+}
+.btn-book { box-shadow: 0 8px 18px rgba(242, 101, 34, 0.2); }
+.site-footer {
+    background: #101b32;
+    border-top: 4px solid #f26522;
+}
+@media (max-width: 1550px) {
+    .nav-links li a.is-active {
+        box-shadow: inset 3px 0 #f26522;
+    }
+}
+@media (min-width: 1551px) {
+    .header-in { max-width: 1600px; }
 }

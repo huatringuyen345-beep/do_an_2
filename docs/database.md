@@ -19,6 +19,8 @@ Các migration cần chạy theo thứ tự tên:
 
 Schema/migration tạo các nhóm dữ liệu tài khoản và vai trò; tuyến, xe, ghế và chuyến; đặt vé và thanh toán; lịch sử giao dịch; dịch vụ và vận đơn; liên hệ, nội dung công khai và hồ sơ ứng tuyển. Tuyến khách hàng, giá ghế/giường và giờ khởi hành được đọc trực tiếp từ SQL.
 
+Nội dung tour du lịch công khai được lưu trong bảng `tour_du_lich` do migration `010_tour_content.sql`. Trang chủ chỉ nạp và trình bày dữ liệu, không còn lưu mảng mô tả tour trong PHP. Khi chuyển sang trang đặt vé, hệ thống tìm tour theo slug hoặc slug tuyến để hiển thị khung giới thiệu và mô tả hành trình.
+
 - Migration `001` tạo `vai_tro` và `nguoi_dung`; mật khẩu tài khoản phải được băm bằng `password_hash()` trong ứng dụng hoặc seed.
 - Migration `006` bổ sung cột `gia_ve_giuong_nam`, cập nhật giá và thêm các tuyến/giờ khởi hành phục vụ khách hàng từ Bạc Liêu.
 - Migration `007` tạo `lich_su_thanh_toan` để ghi các lần thay đổi trạng thái thanh toán và hỗ trợ đối soát.

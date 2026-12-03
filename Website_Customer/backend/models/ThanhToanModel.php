@@ -51,11 +51,12 @@ class ThanhToanModel
             'UPDATE thanh_toan
              SET ma_giao_dich = ?, phuong_thuc = ?, so_tien = ?, trang_thai = ?, ghi_chu = ?, thoi_gian = NOW()
              WHERE ma_dat_ve_id = ?
+               AND trang_thai <> \'thanh_cong\'
              ORDER BY ma_thanh_toan DESC
              LIMIT 1'
         );
         $stmt->bind_param('ssdssi', $transactionCode, $method, $amount, $status, $note, $bookingId);
-        $success = $stmt->execute();
+        $success = $stmt->execute() && $stmt->affected_rows > 0;
         $stmt->close();
 
         return $success;

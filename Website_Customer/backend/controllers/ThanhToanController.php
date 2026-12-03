@@ -58,15 +58,19 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($action, ['conf
     $csrfToken = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : '';
     if (!hash_equals((string)($_SESSION['csrf_token'] ?? ''), $csrfToken)) {
         $paymentErrorMessage = 'Phiên làm việc đã hết hạn. Vui lòng tải lại trang và thử lại.';
+    } elseif (in_array($paymentData['trang_thai'], ['da_huy', 'hoan_tien', 'da_thanh_toan'], true) || ($paymentData['payment_status'] ?? '') === 'thanh_cong') {
+        $paymentErrorMessage = 'Đơn này đã được thanh toán hoặc không còn đủ điều kiện để giao dịch.';
     } else {
         try {
             $conn->begin_transaction();
             $paymentStatus = $action === 'confirm' ? 'thanh_cong' : 'that_bai';
-            $transactionCode = 'MOCK-' . strtoupper(substr(md5(uniqid((string)$orderCode, true)), 0, 10));
+            $transactionCode = 'MOCK-' . strtoupper(bin2hex(random_bytes(5)));
 
             if ($action === 'confirm') {
                 $newStatus = 'da_thanh_toan';
-                $bookingModel->capNhatTrangThaiDon((int)$paymentData['ma_dat_ve_id'], $newStatus);
+                if (!$bookingModel->capNhatTrangThaiDon((int)$paymentData['ma_dat_ve_id'], $newStatus)) {
+                    throw new RuntimeException('Không thể cập nhật trạng thái đơn mô phỏng.');
+                }
             }
 
             $storedPaymentMethod = $paymentModel->phuongThucLuu($selectedMethod);
@@ -74,14 +78,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($action, ['conf
                 ? 'Thanh toán mock thành công cho đơn ' . $orderCode
                 : 'Khách hàng hủy thanh toán mock cho đơn ' . $orderCode;
 
-            $paymentModel->capNhatThanhToan(
+            if (!$paymentModel->capNhatThanhToan(
                 (int)$paymentData['ma_dat_ve_id'],
                 $transactionCode,
                 $storedPaymentMethod,
                 (float)$paymentData['thanh_tien'],
                 $paymentStatus,
                 $note
-            );
+            )) {
+                throw new RuntimeException('Không tìm thấy giao dịch chờ thanh toán hoặc giao dịch đã hoàn tất.');
+            }
 
             $oldStatus = $paymentData['payment_status'] ?? 'cho_thanh_toan';
             $paymentModel->ghiLichSu(

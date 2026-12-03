@@ -10,6 +10,97 @@
     align-items: start;
 }
 
+.booking-tour-modal {
+    width: min(820px, calc(100% - 32px));
+    max-height: calc(100vh - 32px);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-lg);
+    overflow: auto;
+    background: #ffffff;
+    color: var(--color-text);
+    box-shadow: 0 28px 80px rgba(15, 23, 42, 0.38);
+}
+.booking-tour-modal::backdrop {
+    background: rgba(15, 23, 42, 0.68);
+    backdrop-filter: blur(3px);
+}
+.booking-tour-modal-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.96);
+    color: var(--brand-navy);
+    font-size: 1.75rem;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+}
+.booking-tour-modal-image {
+    width: 100%;
+    height: 260px;
+    display: block;
+    object-fit: cover;
+}
+.booking-tour-modal-body {
+    display: grid;
+    gap: 12px;
+    padding: 24px;
+}
+.booking-tour-modal-body h2 {
+    color: var(--brand-navy);
+    font-size: 1.42rem;
+}
+.booking-tour-modal-body > p {
+    color: var(--text-secondary);
+    line-height: 1.7;
+}
+.booking-tour-duration {
+    display: inline-block;
+    margin-bottom: 7px;
+    padding: 4px 10px;
+    border-radius: var(--radius-full);
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+.booking-tour-modal-body dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+}
+.booking-tour-modal-body dl div {
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-soft);
+}
+.booking-tour-modal-body dt {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+}
+.booking-tour-modal-body dd {
+    margin-top: 3px;
+    color: var(--color-text);
+    font-size: 0.88rem;
+}
+.booking-tour-modal-body .btn {
+    width: fit-content;
+    margin-top: 4px;
+}
+.booking-tour-note {
+    margin-top: 10px;
+    padding-left: 10px;
+    border-left: 3px solid var(--color-primary);
+    font-size: 0.86rem;
+}
+
 /* Step Section Card */
 .book-sec {
     background: #ffffff;
@@ -474,6 +565,9 @@
     .form-grid.cols3 { grid-template-columns: 1fr; }
     .book-sec { padding: 22px 18px; }
     .deck { min-width: 100%; }
+    .booking-tour-modal-image { height: 190px; }
+    .booking-tour-modal-body { padding: 20px 16px; }
+    .booking-tour-modal-body dl { grid-template-columns: 1fr; }
     .service-choice { flex-direction: column; align-items: flex-start; gap: 8px; }
     .service-choice em { align-self: flex-end; }
 }

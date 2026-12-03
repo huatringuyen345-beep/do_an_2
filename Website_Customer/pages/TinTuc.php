@@ -3,7 +3,15 @@ require_once __DIR__ . '/../backend/bootstrap.php';
 require_once __DIR__ . '/../backend/data/loader.php';
 
 $id    = isset($_GET['id']) ? (int)$_GET['id'] : 0;
-$item  = $id ? find_news($id) : null;
+$item = null;
+if ($id) {
+    foreach ($news as $newsItem) {
+        if ($newsItem['id'] === $id) {
+            $item = $newsItem;
+            break;
+        }
+    }
+}
 $selectedType  = $_GET['loai'] ?? 'all';
 if ($selectedType !== 'all' && !isset($news_types[$selectedType])) $selectedType = 'all';
 

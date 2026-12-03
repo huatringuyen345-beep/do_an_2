@@ -41,7 +41,7 @@ if (!$tables || $tables->num_rows === 0) {
     }
 }
 
-foreach (['008_recruitment_applications.sql', '009_admin_permissions_audit.sql'] as $migrationFile) {
+foreach (['008_recruitment_applications.sql', '009_admin_permissions_audit.sql', '010_tour_content.sql'] as $migrationFile) {
     $migrationPath = __DIR__ . '/../../../database/migrations/' . $migrationFile;
     $migration = file_get_contents($migrationPath);
     if ($migration === false) {

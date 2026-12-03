@@ -7,133 +7,6 @@ $promotions = array_slice(array_values(array_filter($news, function ($item) {
     return $item['loai'] === 'khuyen-mai';
 })), 0, 3);
 $routeDestinations = implode(', ', array_column($routes, 'ten'));
-$tourismGroups = [
-    [
-        'title' => 'Tuyến miền Tây Nam Bộ',
-        'priority' => 'Ưu tiên khai thác',
-        'routes' => [
-            [
-                'title' => 'Bạc Liêu – Sóc Trăng – Cần Thơ',
-                'image' => '../assets/images/destinations/can-tho.jpg',
-                'places' => 'Bến Ninh Kiều, chợ nổi Cái Răng.',
-                'vehicles' => '16, 29, 45 chỗ.',
-                'duration' => 'Tuyến 1–2 ngày.',
-                'route_slug' => 'can-tho',
-                'details' => 'Khởi hành từ Bạc Liêu, ghé Sóc Trăng rồi trải nghiệm Cần Thơ với chợ nổi Cái Răng, Bến Ninh Kiều và ẩm thực miền sông nước.',
-            ],
-            [
-                'title' => 'Bạc Liêu – Cà Mau – Đất Mũi',
-                'image' => '../assets/images/destinations/ca-mau.jpg',
-                'places' => 'Mũi Cà Mau, rừng U Minh, Hòn Đá Bạc.',
-                'vehicles' => '16, 29, 45 chỗ.',
-                'duration' => 'Tour 2 ngày 1 đêm.',
-                'route_slug' => 'ca-mau',
-                'details' => 'Hành trình khám phá cực Nam Việt Nam: Mũi Cà Mau, rừng U Minh Hạ, khu di tích Hòn Đá Bạc và không gian sinh thái vùng Đất Mũi.',
-            ],
-            [
-                'title' => 'Bạc Liêu – Cần Thơ – Long Xuyên – Châu Đốc',
-                'image' => '../assets/images/destinations/soc-trang.jpg',
-                'places' => 'Núi Sam, miếu Bà Chúa Xứ, rừng tràm Trà Sư.',
-                'vehicles' => '29, 45 chỗ.',
-                'duration' => 'Tour 3 ngày 2 đêm.',
-                'route_slug' => 'can-tho',
-                'details' => 'Từ Bạc Liêu nối tiếp Cần Thơ, Long Xuyên và Châu Đốc. Hành trình gồm Núi Sam, miếu Bà Chúa Xứ và rừng tràm Trà Sư.',
-            ],
-            [
-                'title' => 'Bạc Liêu – Rạch Giá – Hà Tiên',
-                'image' => '../assets/images/destinations/rach-gia.jpg',
-                'places' => 'Biển Mũi Nai, Thạch Động, các điểm ven biển.',
-                'vehicles' => '16, 29, 45 chỗ.',
-                'duration' => 'Tour 2–3 ngày.',
-                'route_slug' => 'rach-gia',
-                'details' => 'Phượt ven biển Hà Tiên và Rạch Giá với Mũi Nai, Thạch Động, thị trấn biển và các điểm check-in đặc trưng.',
-            ],
-        ],
-    ],
-    [
-        'title' => 'Tuyến Đông Nam Bộ',
-        'routes' => [
-            [
-                'title' => 'Bạc Liêu – TP. Hồ Chí Minh',
-                'image' => '../assets/images/destinations/tphcm.jpg',
-                'places' => 'Dinh Độc Lập, Nhà thờ Đức Bà, phố đi bộ Nguyễn Huệ.',
-                'vehicles' => 'Limousine, giường nằm, 29–45 chỗ.',
-                'route_slug' => 'tp-hcm',
-                'details' => 'Chuyến liên kết từ Bạc Liêu đến TP. Hồ Chí Minh, kết hợp tham quan Dinh Độc Lập, Nhà thờ Đức Bà và tuyến phố trung tâm.',
-            ],
-            [
-                'title' => 'Bạc Liêu – TP. Hồ Chí Minh – Vũng Tàu',
-                'image' => '../assets/images/destinations/vung-tau.jpg',
-                'places' => 'Bãi Sau, tượng Chúa Kitô, Hải đăng Vũng Tàu.',
-                'vehicles' => '16, 29, 45 chỗ.',
-                'duration' => 'Tour 2 ngày 1 đêm.',
-                'route_slug' => 'vung-tau',
-                'details' => 'Khởi hành từ Bạc Liêu qua TP. Hồ Chí Minh và nghỉ dưỡng tại Vũng Tàu với Bãi Sau, tượng Chúa Kitô và Hải đăng.',
-            ],
-            [
-                'title' => 'Bạc Liêu – TP. Hồ Chí Minh – Tây Ninh',
-                'image' => '../assets/images/destinations/binh-duong.jpg',
-                'places' => 'Núi Bà Đen, Tòa Thánh Tây Ninh.',
-                'vehicles' => '16, 29, 45 chỗ.',
-                'duration' => 'Tour 2–3 ngày.',
-                'route_slug' => 'binh-duong',
-                'details' => 'Hành trình nối Bạc Liêu với miền Đông qua TP. Hồ Chí Minh để tham quan Núi Bà Đen và Tòa Thánh Tây Ninh.',
-            ],
-        ],
-    ],
-    [
-        'title' => 'Tuyến du lịch biển và nghỉ dưỡng',
-        'routes' => [
-            [
-                'title' => 'Bạc Liêu – TP. Hồ Chí Minh – Phan Thiết – Mũi Né',
-                'image' => '../assets/images/destinations/vung-tau.jpg',
-                'places' => 'Đồi cát bay, Bàu Trắng, biển Mũi Né.',
-                'duration' => 'Tour 3 ngày 2 đêm.',
-                'route_slug' => 'vung-tau',
-                'details' => 'Liên kết xe khứ hồi từ Bạc Liêu đến Phan Thiết – Mũi Né để khám phá đồi cát bay, Bàu Trắng và không gian biển.',
-            ],
-            [
-                'title' => 'Bạc Liêu – TP. Hồ Chí Minh – Nha Trang',
-                'image' => '../assets/images/destinations/nha-trang.jpg',
-                'places' => 'VinWonders, Hòn Chồng, biển Nha Trang.',
-                'duration' => 'Tour 3–4 ngày.',
-                'route_slug' => 'nha-trang',
-                'details' => 'Tour biển Nha Trang khởi hành từ Bạc Liêu: VinWonders, Hòn Chồng, biển đảo và các điểm vui chơi nổi bật.',
-            ],
-            [
-                'title' => 'Bạc Liêu – TP. Hồ Chí Minh – Bảo Lộc – Đà Lạt',
-                'image' => '../assets/images/destinations/da-lat.jpg',
-                'places' => 'Hồ Xuân Hương, thung lũng, đồi chè, các vườn hoa.',
-                'duration' => 'Tour 3–4 ngày.',
-                'route_slug' => 'da-lat',
-                'details' => 'Hành trình nghỉ dưỡng Đà Lạt qua TP. Hồ Chí Minh: Hồ Xuân Hương, thung lũng, đồi chè và các vườn hoa.',
-            ],
-        ],
-    ],
-    [
-        'title' => 'Tuyến du lịch đảo',
-        'routes' => [
-            [
-                'title' => 'Bạc Liêu – Rạch Giá – Phú Quốc',
-                'image' => '../assets/images/destinations/rach-gia.jpg',
-                'places' => 'Bãi Sao, Grand World, Sunset Town.',
-                'duration' => 'Tour 3–4 ngày.',
-                'note' => 'Xe đưa khách đến cảng, sau đó chuyển sang tàu.',
-                'route_slug' => 'rach-gia',
-                'details' => 'Khởi hành từ Bạc Liêu đến Rạch Giá, xe đưa khách đến cảng để tiếp tục chuyến tàu ra đảo Phú Quốc.',
-            ],
-            [
-                'title' => 'Bạc Liêu – Sóc Trăng – Côn Đảo',
-                'image' => '../assets/images/destinations/soc-trang.jpg',
-                'places' => 'Nhà tù Côn Đảo, nghĩa trang Hàng Dương, bãi Đầm Trầu.',
-                'duration' => 'Tour 3 ngày 2 đêm.',
-                'note' => 'Cần kết hợp phương tiện tàu hoặc máy bay.',
-                'route_slug' => 'soc-trang',
-                'details' => 'Hành trình Bạc Liêu – Sóc Trăng – Côn Đảo gồm Nhà tù Côn Đảo, nghĩa trang Hàng Dương và bãi Đầm Trầu.',
-            ],
-        ],
-    ],
-];
 $routePhotos = [
     'soc-trang'  => '../assets/images/destinations/soc-trang.jpg',
     'binh-duong' => '../assets/images/destinations/binh-duong.jpg',
@@ -452,7 +325,8 @@ include __DIR__ . '/../includes/header.php';
                 <a class="section-header-link" href="LichTrinh.php">Xem toàn bộ lịch trình</a>
             </div>
 
-            <div class="route-tiles">
+            <?php $featuredSlug = count($routes) >= 5 ? 'tp-hcm' : ''; ?>
+            <div class="route-grid">
                 <?php foreach ($routes as $route): ?>
                     <?php
                     $prices = array_filter([$route['ghe'], $route['giuong']], function ($price) {
@@ -460,34 +334,35 @@ include __DIR__ . '/../includes/header.php';
                     });
                     $startingPrice = $prices ? min($prices) : 0;
                     $photo = $routePhotos[$route['slug']] ?? null;
-                    $times = array_slice($route['khoi_hanh'] ?? [], 0, 5);
+                    $isFeatured = $route['slug'] === $featuredSlug;
+                    $times = array_slice($route['khoi_hanh'] ?? [], 0, $isFeatured ? 7 : 4);
+                    $moreTimes = count($route['khoi_hanh'] ?? []) - count($times);
                     ?>
-                    <article class="route-tile">
-                        <a class="route-tile-photo" href="DatVe.php?tuyen=<?= e($route['slug']) ?>" tabindex="-1" aria-hidden="true">
+                    <article class="route-card<?= $isFeatured ? ' is-featured' : '' ?>">
+                        <a class="route-card-link" href="DatVe.php?tuyen=<?= e($route['slug']) ?>" aria-label="Đặt vé Bạc Liêu đi <?= e($route['ten']) ?>">
                             <?php if ($photo): ?>
-                                <img src="<?= e($photo) ?>" alt="" loading="lazy" decoding="async">
+                                <img class="route-card-img" src="<?= e($photo) ?>" alt="" loading="lazy" decoding="async">
                             <?php endif; ?>
-                            <span class="route-tile-meta"><?= (int)$route['km'] ?> km &middot; <?= e(duration($route['gio'])) ?></span>
+                            <span class="route-card-shade"></span>
+                            <span class="route-card-chip"><?= (int)$route['km'] ?> km &middot; <?= e(duration($route['gio'])) ?></span>
+                            <span class="route-card-content">
+                                <span class="route-card-from">Bạc Liêu đi</span>
+                                <h3><?= e($route['ten']) ?></h3>
+                                <?php if ($times): ?>
+                                    <span class="route-card-times" aria-label="Giờ khởi hành">
+                                        <?php foreach ($times as $t): ?><b><?= e(substr($t, 0, 5)) ?></b><?php endforeach; ?>
+                                        <?php if ($moreTimes > 0): ?><i>+<?= $moreTimes ?> chuyến</i><?php endif; ?>
+                                    </span>
+                                <?php endif; ?>
+                                <span class="route-card-foot">
+                                    <span class="route-card-price">
+                                        <small>Vé từ</small>
+                                        <strong><?= $startingPrice ? money($startingPrice) : 'Liên hệ' ?></strong>
+                                    </span>
+                                    <span class="route-card-cta">Đặt vé</span>
+                                </span>
+                            </span>
                         </a>
-                        <div class="route-tile-body">
-                            <h3>Bạc Liêu &#10140; <?= e($route['ten']) ?></h3>
-                            <?php if ($times): ?>
-                                <ul class="route-times" aria-label="Giờ khởi hành">
-                                    <?php foreach ($times as $t): ?><li><?= e(substr($t, 0, 5)) ?></li><?php endforeach; ?>
-                                    <?php if (count($route['khoi_hanh']) > count($times)): ?><li class="more">+<?= count($route['khoi_hanh']) - count($times) ?></li><?php endif; ?>
-                                </ul>
-                            <?php else: ?>
-                                <p class="route-times-empty">Giờ chạy chưa cập nhật</p>
-                            <?php endif; ?>
-                            <div class="route-tile-foot">
-                                <div class="route-price">
-                                    <small>Vé từ</small>
-                                    <strong><?= $startingPrice ? money($startingPrice) : 'Liên hệ' ?></strong>
-                                    <?php if ($route['giuong'] !== null): ?><em>Ghế &amp; giường nằm</em><?php else: ?><em>Ghế ngồi</em><?php endif; ?>
-                                </div>
-                                <a class="btn btn-primary" href="DatVe.php?tuyen=<?= e($route['slug']) ?>">Đặt vé</a>
-                            </div>
-                        </div>
                     </article>
                 <?php endforeach; ?>
             </div>
@@ -555,6 +430,7 @@ include __DIR__ . '/../includes/header.php';
                                             data-tour-places="<?= e($tour['places'] ?? '') ?>"
                                             data-tour-vehicles="<?= e($tour['vehicles'] ?? '') ?>"
                                             data-tour-details="<?= e($tour['details'] ?? '') ?>"
+                                            data-tour-slug="<?= e($tour['slug']) ?>"
                                             data-tour-route="<?= e($tour['route_slug']) ?>">
                                             <?= e($tour['title']) ?>
                                         </button>
@@ -574,8 +450,9 @@ include __DIR__ . '/../includes/header.php';
                                             data-tour-places="<?= e($tour['places'] ?? '') ?>"
                                             data-tour-vehicles="<?= e($tour['vehicles'] ?? '') ?>"
                                             data-tour-details="<?= e($tour['details'] ?? '') ?>"
+                                            data-tour-slug="<?= e($tour['slug']) ?>"
                                             data-tour-route="<?= e($tour['route_slug']) ?>">Xem chi tiết</button>
-                                        <a class="btn btn-primary btn-sm" href="DatVe.php?tuyen=<?= e($tour['route_slug']) ?>&tour=<?= urlencode($tour['title']) ?>">Đặt vé ngay</a>
+                                        <a class="btn btn-primary btn-sm" href="DatVe.php?tuyen=<?= e($tour['route_slug']) ?>&tour=<?= urlencode($tour['slug']) ?>">Đặt vé ngay</a>
                                     </div>
                                 </div>
                             </article>

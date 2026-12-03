@@ -400,6 +400,7 @@
                     var vehicles = button.getAttribute('data-tour-vehicles') || '';
                     var details = button.getAttribute('data-tour-details') || '';
                     var route = button.getAttribute('data-tour-route') || '';
+                    var tourSlug = button.getAttribute('data-tour-slug') || '';
 
                     document.getElementById('tourDetailTitle').textContent = title;
                     document.getElementById('tourDetailDescription').textContent = details;
@@ -414,7 +415,7 @@
                     detailImage.alt = 'Hình ảnh hành trình ' + title;
 
                     var bookingLink = document.getElementById('tourDetailBooking');
-                    bookingLink.href = 'DatVe.php?tuyen=' + encodeURIComponent(route) + '&tour=' + encodeURIComponent(title);
+                    bookingLink.href = 'DatVe.php?tuyen=' + encodeURIComponent(route) + '&tour=' + encodeURIComponent(tourSlug);
 
                     if (typeof tourDialog.showModal === 'function') tourDialog.showModal();
                     else tourDialog.setAttribute('open', '');
