@@ -1,10 +1,16 @@
 <?php
 /*
  * Quản lý dữ liệu vận tải nền: điểm dừng, tuyến đường, xe và sơ đồ ghế.
+ *
+ * Phân quyền theo từng phần: điểm dừng và tuyến cần quyền "tuyen"; xe và sơ đồ ghế cần quyền "xe".
+ * Mọi thao tác ghi đều được kiểm tra quyền ở máy chủ và lưu nhật ký (QT10).
  */
 
 require_once __DIR__ . '/../../_bootstrap.php';
 admin_require_staff();
+admin_require_permission(['xe', 'tuyen']);
+$canRoutes = admin_can('tuyen');
+$canVehicles = admin_can('xe');
 
 $error = '';
 $stopId = filter_var($_GET['edit_stop'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0;
@@ -16,6 +22,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     admin_verify_csrf();
     $action = admin_post_string('action', 30);
     try {
+        $needs = ['save_stop' => 'tuyen', 'save_route' => 'tuyen', 'save_vehicle' => 'xe', 'save_seat' => 'xe', 'delete_seat' => 'xe'][$action] ?? null;
+        if ($needs !== null) {
+            admin_require_permission($needs);
+        }
         if ($action === 'save_stop') {
             $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0;
             $name = admin_post_string('name', 120);
@@ -34,6 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $stmt->execute();
             $stmt->close();
+            admin_log($id ? 'stop.update' : 'stop.create', 'diem_dung', $id ?: $conn->insert_id, $name . ' · ' . $province);
             admin_flash('success', $id ? 'Đã cập nhật điểm dừng.' : 'Đã thêm điểm dừng.');
         } elseif ($action === 'save_route') {
             $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0;
@@ -75,6 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $stmt->execute();
             $stmt->close();
+            admin_log($id ? 'route.update' : 'route.create', 'tuyen_duong', $id ?: $conn->insert_id, $name . ' · giá ghế ' . admin_money($price));
             admin_flash('success', $id ? 'Đã cập nhật tuyến đường.' : 'Đã thêm tuyến đường.');
         } elseif ($action === 'save_vehicle') {
             $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0;
@@ -98,7 +110,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $stmt->execute();
             $stmt->close();
-            admin_flash('success', $id ? 'Đã cập nhật thông tin xe.' : 'Đã thêm xe vào đội xe.');
+            $vehicleLogId = $id ?: $conn->insert_id;
+            admin_log($id ? 'vehicle.update' : 'vehicle.create', 'xe', $vehicleLogId, $plate . ' · ' . $status);
+            $upcoming = $status === 'hoat_dong' ? 0 : (int) admin_scalar("SELECT COUNT(*) FROM chuyen_xe WHERE ma_xe = ? AND trang_thai IN ('mo_ban', 'het_cho') AND gio_khoi_hanh > NOW()", 'i', [$vehicleLogId]);
+            admin_flash($upcoming > 0 ? 'error' : 'success', $upcoming > 0
+                ? 'Đã lưu xe, nhưng xe còn ' . $upcoming . ' chuyến sắp chạy: hãy đổi xe cho các chuyến đó ở mục Chuyến xe.'
+                : ($id ? 'Đã cập nhật thông tin xe.' : 'Đã thêm xe vào đội xe.'));
         } elseif ($action === 'save_seat') {
             $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0;
             $carId = filter_var($_POST['car_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0;
@@ -124,6 +141,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $stmt->execute();
             $stmt->close();
+            admin_log($id ? 'seat.update' : 'seat.create', 'ghe_xe', $id ?: $conn->insert_id, 'Xe #' . $carId . ' · ghế ' . $seatNumber);
             admin_flash('success', $id ? 'Đã cập nhật ghế xe.' : 'Đã thêm ghế xe.');
         } elseif ($action === 'delete_seat') {
             $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -134,6 +152,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->bind_param('i', $id);
             $stmt->execute();
             $stmt->close();
+            admin_log('seat.delete', 'ghe_xe', $id);
             admin_flash('success', 'Đã xóa ghế chưa được sử dụng.');
         } else {
             throw new InvalidArgumentException('Thao tác không hợp lệ.');
@@ -188,9 +207,11 @@ require __DIR__ . '/../../../includes/header.php';
 <div class="page-intro"><div><h2>Danh mục vận hành</h2><p class="muted">Quản lý điểm dừng, tuyến đường, phương tiện và sơ đồ ghế.</p></div></div>
 <?php if ($error !== ''): ?><div class="notice notice-error" role="alert"><?= admin_e($error) ?></div><?php endif; ?>
 <nav class="section-tabs" aria-label="Các danh mục đội xe">
-    <a href="#stops">Điểm dừng</a><a href="#routes">Tuyến đường</a><a href="#vehicles">Xe</a><a href="#seats">Ghế xe</a>
+    <?php if ($canRoutes): ?><a href="#stops">Điểm dừng</a><a href="#routes">Tuyến đường</a><?php endif; ?>
+    <?php if ($canVehicles): ?><a href="#vehicles">Xe</a><a href="#seats">Ghế xe</a><?php endif; ?>
 </nav>
 
+<?php if ($canRoutes): ?>
 <section class="card" id="stops">
     <div class="card-head"><h2><?= $editStop ? 'Sửa điểm dừng' : 'Thêm điểm dừng' ?></h2><?php if ($editStop): ?><a class="button button-light button-small" href="fleet.php#stops">Hủy sửa</a><?php endif; ?></div>
     <form method="post" action="fleet.php#stops" class="stack-form">
@@ -231,6 +252,9 @@ require __DIR__ . '/../../../includes/header.php';
     </tbody></table></div>
 </section>
 
+<?php endif; ?>
+
+<?php if ($canVehicles): ?>
 <section class="card" id="vehicles">
     <div class="card-head"><h2><?= $editVehicle ? 'Sửa thông tin xe' : 'Thêm xe' ?></h2><?php if ($editVehicle): ?><a class="button button-light button-small" href="fleet.php#vehicles">Hủy sửa</a><?php endif; ?></div>
     <form method="post" action="fleet.php#vehicles" class="stack-form">
@@ -263,4 +287,5 @@ require __DIR__ . '/../../../includes/header.php';
         <?php foreach ($seats as $seat): ?><tr><td><strong><?= admin_e($seat['bien_so']) ?></strong> · <?= admin_e($seat['ten_xe'] ?: 'Xe #' . $seat['ma_xe']) ?></td><td><?= admin_e($seat['so_ghe']) ?></td><td><?= (int) $seat['tang'] ?></td><td class="inline-form"><a class="button button-light button-small" href="fleet.php?edit_seat=<?= (int) $seat['ma_ghe'] ?>#seats">Sửa</a><form method="post" action="fleet.php#seats" onsubmit="return confirm('Xóa ghế này? Ghế đã nằm trong vé sẽ không thể xóa.');"><input type="hidden" name="csrf_token" value="<?= admin_e(admin_csrf_token()) ?>"><input type="hidden" name="action" value="delete_seat"><input type="hidden" name="id" value="<?= (int) $seat['ma_ghe'] ?>"><button class="button button-danger button-small" type="submit">Xóa</button></form></td></tr><?php endforeach; ?>
     </tbody></table></div>
 </section>
+<?php endif; ?>
 <?php require __DIR__ . '/../../../includes/footer.php'; ?>

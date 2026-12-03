@@ -24,7 +24,7 @@
         <div>
             <h2 class="footer-h">Tuyến Xe Chính</h2>
             <ul class="footer-list">
-                <?php foreach ($routes as $r): ?>
+                <?php foreach ($routes ?? [] as $r): ?>
                     <li><a href="DatVe.php?tuyen=<?= e($r['slug']) ?>">Xe Bạc Liêu đi <?= e($r['ten']) ?></a></li>
                 <?php endforeach; ?>
             </ul>

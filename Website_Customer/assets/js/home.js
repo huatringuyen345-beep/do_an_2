@@ -6,6 +6,8 @@
     var state = {
         fromCity: 'Bạc Liêu',
         toCity: '',
+        tripMode: 'oneway',
+        returnDate: '',
         departDate: [
             today.getFullYear(),
             String(today.getMonth() + 1).padStart(2, '0'),
@@ -47,6 +49,10 @@
         params.set('tuyen', route.slug);
         params.set('ngay', state.departDate);
         params.set('sl', String(state.passengers));
+        if (state.tripMode === 'roundtrip') {
+            params.set('chieu', 'di');
+            params.set('ve', state.returnDate);
+        }
         window.location.href = 'DatVe.php?' + params.toString();
     }
 
@@ -121,6 +127,12 @@
                 state.departDate = departInput.value;
                 var dateLabel = document.getElementById('departDateVal');
                 if (dateLabel) dateLabel.textContent = departInput.value.split('-').reverse().join('/');
+                var returnInput = document.getElementById('returnDateInput');
+                if (returnInput) {
+                    returnInput.min = state.departDate;
+                    if (!returnInput.value || returnInput.value < state.departDate) returnInput.value = state.departDate;
+                    state.returnDate = returnInput.value;
+                }
             });
             var departBox = document.getElementById('fieldBoxDepart');
             if (departBox) {
@@ -152,13 +164,83 @@
 
         document.querySelectorAll('.search-tab-btn').forEach(function (button) {
             button.addEventListener('click', function () {
+                document.querySelectorAll('.search-tab-btn').forEach(function (item) { item.classList.remove('active'); });
                 if (button.dataset.tab === 'parcel') {
                     window.location.href = 'DatDichVu.php?service=van_chuyen_hang';
                 } else if (button.dataset.tab === 'rent') {
                     window.location.href = 'LienHe.php';
+                } else {
+                    button.classList.add('active');
                 }
             });
         });
+
+        var returnBox = document.getElementById('returnDateBox');
+        var returnInput = document.getElementById('returnDateInput');
+        var returnValue = document.getElementById('returnDateVal');
+        if (returnInput) {
+            returnInput.min = state.departDate;
+            returnInput.value = state.departDate;
+            state.returnDate = state.departDate;
+        }
+        document.querySelectorAll('input[name="tripMode"]').forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                state.tripMode = radio.value;
+                var roundtrip = radio.value === 'roundtrip';
+                if (returnBox) {
+                    returnBox.style.opacity = roundtrip ? '1' : '0.5';
+                    returnBox.style.pointerEvents = roundtrip ? 'auto' : 'none';
+                }
+            });
+        });
+        if (returnBox && returnInput) {
+            var openReturnPicker = function () {
+                var checkedMode = document.querySelector('input[name="tripMode"]:checked');
+                if (!checkedMode || checkedMode.value !== 'roundtrip') {
+                    showToast('Chọn “Khứ hồi” trước khi chọn ngày về.', 'error');
+                    return;
+                }
+                if (typeof returnInput.showPicker === 'function') returnInput.showPicker();
+                else returnInput.focus();
+            };
+            returnBox.addEventListener('click', openReturnPicker);
+            returnBox.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    openReturnPicker();
+                }
+            });
+            returnInput.addEventListener('change', function () {
+                if (!returnInput.value || returnInput.value < state.departDate) {
+                    returnInput.value = state.departDate;
+                }
+                state.returnDate = returnInput.value;
+                if (returnValue) returnValue.textContent = returnInput.value.split('-').reverse().join('/');
+            });
+        }
+
+        var passengerField = document.getElementById('passengersField');
+        var passengerValue = document.getElementById('passengersVal');
+        var openPassengerPicker = function () {
+            var answer = window.prompt('Nhập số khách (1 - 10):', String(state.passengers));
+            if (answer === null) return;
+            var count = parseInt(answer, 10);
+            if (!Number.isInteger(count) || count < 1 || count > 10) {
+                showToast('Số khách phải từ 1 đến 10.', 'error');
+                return;
+            }
+            state.passengers = count;
+            if (passengerValue) passengerValue.textContent = count + ' khách';
+        };
+        if (passengerField) {
+            passengerField.addEventListener('click', openPassengerPicker);
+            passengerField.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    openPassengerPicker();
+                }
+            });
+        }
 
         var searchButton = document.getElementById('btnMainSearch');
         if (searchButton) {
@@ -268,5 +350,87 @@
 
         var defaultRoute = routes.find(function (route) { return route.slug === 'tp-hcm'; }) || routes[0];
         if (defaultRoute) renderTripsForRoute(defaultRoute);
+    });
+})();
+
+/* ===== Làm mới trang chủ: tab nhóm tour + nhãn thứ của ngày đi ===== */
+(function () {
+    'use strict';
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var tabs = document.querySelectorAll('.tour-tab');
+        var panels = document.querySelectorAll('.tour-group');
+        if (tabs.length && panels.length) {
+            var showGroup = function (index) {
+                tabs.forEach(function (tab) {
+                    var active = tab.getAttribute('data-tour-group') === index;
+                    tab.classList.toggle('is-active', active);
+                    tab.setAttribute('aria-selected', active ? 'true' : 'false');
+                });
+                panels.forEach(function (panel) {
+                    panel.hidden = panel.getAttribute('data-tour-panel') !== index;
+                });
+            };
+            tabs.forEach(function (tab) {
+                tab.addEventListener('click', function () { showGroup(tab.getAttribute('data-tour-group')); });
+            });
+            showGroup('0');
+        }
+
+        var input = document.getElementById('departDateInput');
+        var sub = document.getElementById('departDateSub');
+        if (input && sub) {
+            var names = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+            input.addEventListener('change', function () {
+                var parts = input.value.split('-');
+                if (parts.length !== 3) return;
+                var date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+                sub.textContent = names[date.getDay()] + ', ' + parts.reverse().join('/');
+            });
+        }
+
+        var tourDialog = document.getElementById('tourDetailDialog');
+        if (tourDialog) {
+            document.querySelectorAll('[data-tour-detail]').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    var title = button.getAttribute('data-tour-title') || '';
+                    var image = button.getAttribute('data-tour-image') || '';
+                    var duration = button.getAttribute('data-tour-duration') || '';
+                    var places = button.getAttribute('data-tour-places') || '';
+                    var vehicles = button.getAttribute('data-tour-vehicles') || '';
+                    var details = button.getAttribute('data-tour-details') || '';
+                    var route = button.getAttribute('data-tour-route') || '';
+
+                    document.getElementById('tourDetailTitle').textContent = title;
+                    document.getElementById('tourDetailDescription').textContent = details;
+                    document.getElementById('tourDetailPlaces').textContent = places;
+                    document.getElementById('tourDetailVehicles').textContent = vehicles;
+                    document.getElementById('tourDetailDuration').textContent = duration;
+                    document.getElementById('tourDetailDuration').hidden = !duration;
+                    document.getElementById('tourDetailVehiclesRow').hidden = !vehicles;
+
+                    var detailImage = document.getElementById('tourDetailImage');
+                    detailImage.src = image;
+                    detailImage.alt = 'Hình ảnh hành trình ' + title;
+
+                    var bookingLink = document.getElementById('tourDetailBooking');
+                    bookingLink.href = 'DatVe.php?tuyen=' + encodeURIComponent(route) + '&tour=' + encodeURIComponent(title);
+
+                    if (typeof tourDialog.showModal === 'function') tourDialog.showModal();
+                    else tourDialog.setAttribute('open', '');
+                });
+            });
+
+            var closeDialog = function () {
+                if (typeof tourDialog.close === 'function') tourDialog.close();
+                else tourDialog.removeAttribute('open');
+            };
+            document.querySelectorAll('[data-tour-dialog-close]').forEach(function (button) {
+                button.addEventListener('click', closeDialog);
+            });
+            tourDialog.addEventListener('click', function (event) {
+                if (event.target === tourDialog) closeDialog();
+            });
+        }
     });
 })();

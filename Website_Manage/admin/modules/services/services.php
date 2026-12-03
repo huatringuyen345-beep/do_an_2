@@ -6,6 +6,7 @@
 
 require_once __DIR__ . '/../../_bootstrap.php';
 admin_require_staff();
+admin_require_permission('dich_vu');
 
 $serviceStatuses = ['cho_xu_ly', 'da_xac_nhan', 'dang_thuc_hien', 'hoan_thanh', 'da_huy'];
 $parcelStatuses = ['cho_lay_hang', 'da_nhan_hang', 'dang_van_chuyen', 'da_den_noi', 'da_giao', 'that_bai', 'da_huy'];
@@ -27,6 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->bind_param('si', $status, $orderId);
             $stmt->execute();
             $stmt->close();
+            admin_log('service.status', 'dat_dich_vu', $orderId, 'Trạng thái → ' . $status);
             admin_flash('success', 'Đã cập nhật trạng thái đơn dịch vụ.');
         } elseif ($action === 'update_parcel' && admin_valid_enum($status, $parcelStatuses)) {
             $stmt = $conn->prepare('UPDATE chi_tiet_hang SET trang_thai_van_don = ? WHERE ma_dat_dich_vu_id = ?');
@@ -42,6 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmt->close();
                 admin_flash($hasParcel ? 'success' : 'error', $hasParcel ? 'Trạng thái vận đơn không thay đổi.' : 'Đơn này chưa có chi tiết hàng hóa để cập nhật.');
             } else {
+                admin_log('service.parcel', 'dat_dich_vu', $orderId, 'Vận đơn → ' . $status);
                 admin_flash('success', 'Đã cập nhật trạng thái vận đơn.');
             }
         } else {

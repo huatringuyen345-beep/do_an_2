@@ -5,6 +5,7 @@
 
 require_once __DIR__ . '/../../_bootstrap.php';
 admin_require_staff();
+admin_require_permission('lien_he');
 
 $contactStatuses = ['moi', 'dang_xu_ly', 'da_phan_hoi', 'dong'];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -31,6 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $statement->bind_param('ssisi', $newStatus, $replyContent, $staffId, $responseAt, $contactId);
         $statement->execute();
         $statement->close();
+        admin_log('contact.update', 'lien_he', $contactId, 'Trạng thái → ' . $newStatus);
         admin_flash('success', 'Đã lưu trạng thái và nội dung xử lý liên hệ.');
     } catch (mysqli_sql_exception $databaseError) {
         error_log('Admin contact update failed: ' . $databaseError->getMessage());

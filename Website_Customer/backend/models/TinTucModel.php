@@ -13,7 +13,7 @@ class TinTucModel
     {
         $stmt = $this->conn->prepare(
             "SELECT ma_tin_tuc, loai_tin, DATE_FORMAT(COALESCE(ngay_dang, ngay_tao), '%Y-%m-%d') AS ngay,
-                    ngay_ket_thuc, tieu_de, tom_tat, noi_dung
+                    ngay_ket_thuc, tieu_de, tom_tat, noi_dung, hinh_anh
              FROM tin_tuc
              WHERE trang_thai = 'da_dang'
                AND (ngay_ket_thuc IS NULL OR ngay_ket_thuc >= CURDATE())
@@ -38,6 +38,7 @@ class TinTucModel
                 'tieu_de' => $row['tieu_de'],
                 'tom_tat' => $row['tom_tat'] ?? '',
                 'noi_dung' => $paragraphs,
+                'hinh_anh' => $row['hinh_anh'] ?? null,
             ];
         }
         $stmt->close();

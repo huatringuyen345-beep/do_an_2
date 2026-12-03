@@ -1,6 +1,8 @@
 <?php
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
+    $loginArea = (string) (($_GET['area'] ?? $_POST['area'] ?? ''));
+    session_name($loginArea === 'staff' ? 'TN_STAFF_SESSION' : 'TN_CUSTOMER_SESSION');
     session_set_cookie_params([
         'httponly' => true,
         'samesite' => 'Lax',

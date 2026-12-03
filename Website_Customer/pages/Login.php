@@ -8,6 +8,10 @@
 require_once __DIR__ . '/../backend/bootstrap.php';
 
 $isStaffLogin = (($_GET['area'] ?? $_POST['area'] ?? '') === 'staff');
+if ($isStaffLogin) {
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
+}
 $postLoginRedirect = customer_auth_next($_POST['next'] ?? $_GET['next'] ?? '');
 $currentForm = $_POST['action'] ?? $_GET['mode'] ?? 'login';
 if (!in_array($currentForm, ['login', 'register'], true) || $isStaffLogin) {
@@ -106,7 +110,7 @@ $pageDesc = $isStaffLogin
                             <label for="loginEmail">Email</label>
                             <div class="auth-input-wrap">
                                 <span class="field-icon"><?= icon('mail', 19) ?></span>
-                                <input type="email" id="loginEmail" name="email" class="auth-input" placeholder="<?= $isStaffLogin ? 'Email nhân viên' : 'tenban@example.com' ?>" autocomplete="username" maxlength="150" required value="<?= old('email') ?>">
+                                <input type="email" id="loginEmail" name="email" class="auth-input" placeholder="admin@example.com" autocomplete="username" maxlength="150" required value="<?= old('email') ?>">
                             </div>
                         </div>
 
@@ -134,6 +138,11 @@ $pageDesc = $isStaffLogin
                         <div class="demo-accounts">
                             <strong>Tài khoản dùng thử</strong>
                             <p>Tạo tài khoản khách hàng tại đây. Tài khoản nhân viên và quản trị cần được cấp riêng trên môi trường local.</p>
+                        </div>
+                    <?php else: ?>
+                        <div class="demo-accounts">
+                            <strong>Tài khoản quản trị mẫu</strong>
+                            <p>Email: <strong>admin@example.com</strong><br>Mật khẩu: <strong>12345678</strong></p>
                         </div>
                     <?php endif; ?>
                 </section>

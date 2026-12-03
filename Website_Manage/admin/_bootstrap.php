@@ -12,6 +12,7 @@ declare(strict_types=1);
  */
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_name('TN_STAFF_SESSION');
     session_set_cookie_params([
         'httponly' => true,
         'samesite' => 'Lax',
@@ -26,6 +27,8 @@ if (!isset($conn) || !($conn instanceof mysqli)) {
     http_response_code(503);
     exit('Không thể kết nối cơ sở dữ liệu. Vui lòng kiểm tra MySQL và cấu hình kết nối.');
 }
+
+require_once __DIR__ . '/_helpers.php';
 
 /** Escape giá trị trước khi đưa vào HTML để tránh chèn markup không an toàn. */
 function admin_e($value): string
@@ -85,6 +88,8 @@ function admin_verify_csrf(): void
 /**
  * Yêu cầu phiên đăng nhập hợp lệ và xác minh lại trạng thái/vai trò từ database.
  * Chỉ tài khoản đang hoạt động có vai trò admin (1) hoặc nhân viên (2) được vào.
+ * Quyền theo từng chức năng được kiểm tra riêng bằng admin_require_permission()
+ * (xem _helpers.php); nhân viên chỉ dùng được các chức năng admin đã cấp.
  */
 function admin_require_staff(): void
 {
@@ -182,6 +187,7 @@ function admin_status_label(string $status): string
         'da_den_noi' => 'Đã đến nơi',
         'da_giao' => 'Đã giao',
         'that_bai' => 'Thất bại',
+        'tam_khoa' => 'Đã khóa',
     ];
 
     return $labels[$status] ?? $status;
@@ -196,7 +202,7 @@ function admin_status_class(string $status): string
     if (in_array($status, ['cho_xac_nhan', 'cho_xu_ly', 'moi', 'giu_cho', 'cho_lay_hang', 'bao_tri', 'tam_ngung', 'cho_thanh_toan'], true)) {
         return 'status status-warn';
     }
-    if (in_array($status, ['da_thanh_toan', 'da_xac_nhan', 'hoan_thanh', 'da_giao', 'da_phan_hoi', 'hoat_dong'], true)) {
+    if (in_array($status, ['da_thanh_toan', 'thanh_cong', 'da_xac_nhan', 'hoan_thanh', 'da_giao', 'da_phan_hoi', 'hoat_dong'], true)) {
         return 'status status-success';
     }
 

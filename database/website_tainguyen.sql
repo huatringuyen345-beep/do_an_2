@@ -444,7 +444,7 @@ CREATE TABLE `nguoi_dung` (
 --
 
 INSERT INTO `nguoi_dung` (`ma_nguoi_dung`, `ma_vai_tro`, `ho_ten`, `email`, `so_dien_thoai`, `mat_khau`, `dia_chi`, `trang_thai`, `ngay_tao`) VALUES
-(1, 1, 'Demo Admin', 'admin@example.com', '0900000000', '$2y$10$EZmE9W.tRPuME/OnpShVHeyphVCWtRUK2i4jhUR2wnk0ULz4rdXm6', NULL, 'hoat_dong', '2026-10-24 12:21:00'),
+(1, 1, 'Demo Admin', 'admin@example.com', '0900000000', '$2y$10$aW3qB8EFYBNqnM8/uSdSw.Z06si/btVrU.nHLKxvjkC61gMt5k4d2', NULL, 'hoat_dong', '2026-10-24 12:21:00'),
 (2, 1, 'Châu Văn Tài', 'tai.admin@example.com', '0912111222', '$2y$10$abcdef1234567890abcdef', 'Quận 1, TP Hồ Chí Minh', 'hoat_dong', '2026-10-24 12:21:00'),
 (3, 2, 'Ngô Nhật Duy', 'duy.nhanvien@example.com', '0922333444', '$2y$10$abcdef1234567890abcdef', 'Bình Thủy, Cần Thơ', 'hoat_dong', '2026-10-24 12:21:00'),
 (4, 2, 'Nguyễn Hữu Đạt', 'dat.nhanvien@example.com', '0933444555', '$2y$10$abcdef1234567890abcdef', 'Thành phố Cà Mau, Cà Mau', 'hoat_dong', '2026-10-24 12:21:00'),
@@ -538,6 +538,55 @@ INSERT INTO `tin_tuc` (`ma_tin_tuc`, `ma_nguoi_dang`, `tieu_de`, `slug`, `tom_ta
 (5, 1, 'Tuyển lái xe và nhân viên phòng vé', 'tuyen-lai-xe-nhan-vien-phong-ve', 'Tài Nguyên đang cần bổ sung nhân sự cho các tuyến đi TP. Hồ Chí Minh và Đà Lạt.', '<p>Công ty đang tuyển lái xe khách hạng D và nhân viên phòng vé làm việc tại Bạc Liêu. Xem chi tiết vị trí và nộp hồ sơ tại trang Tuyển dụng.</p>', NULL, 'thong_bao', 'da_dang', 0, '2026-09-20 08:00:00', NULL, '2026-10-25 06:42:01'),
 (6, 1, 'Ưu đãi cước gửi hàng cho khách thường xuyên', 'uu-dai-cuoc-gui-hang', 'Giảm cước cho khách gửi hàng từ 4 lần mỗi tháng trên cùng một tuyến.', '<p>Khách hàng gửi hàng thường xuyên trên cùng một tuyến được áp dụng bảng cước ưu đãi riêng. Vui lòng liên hệ phòng điều hành để đăng ký và nhận bảng giá.</p>', NULL, 'khuyen_mai', 'da_dang', 0, '2026-09-12 08:00:00', NULL, '2026-10-25 06:42:01'),
 (7, 1, 'Hướng dẫn đặt vé online trong 3 bước', 'huong-dan-dat-ve-online', 'Chọn chuyến, chọn chỗ, điền thông tin. Không cần tạo tài khoản.', '<p>Vào trang Đặt vé, chọn tuyến, ngày đi và giờ khởi hành. Chọn chỗ ngồi hoặc giường trên sơ đồ xe, sau đó điền họ tên và số điện thoại. Chọn hình thức thanh toán và xác nhận. Mã vé sẽ hiển thị ngay trên màn hình.</p>', NULL, 'su_kien', 'da_dang', 0, '2026-08-30 08:00:00', NULL, '2026-10-25 06:42:01');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `quyen_nguoi_dung`
+--
+
+CREATE TABLE `quyen_nguoi_dung` (
+  `ma_nguoi_dung` int(10) UNSIGNED NOT NULL,
+  `ma_quyen` varchar(50) NOT NULL,
+  `ma_nguoi_cap` int(10) UNSIGNED DEFAULT NULL,
+  `ngay_cap` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`ma_nguoi_dung`,`ma_quyen`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Table structure for table `ho_so_tai_xe`
+--
+
+CREATE TABLE `ho_so_tai_xe` (
+  `ma_nguoi_dung` int(10) UNSIGNED NOT NULL,
+  `so_giay_phep` varchar(30) DEFAULT NULL,
+  `hang_giay_phep` varchar(10) DEFAULT NULL,
+  `han_giay_phep` date DEFAULT NULL,
+  `ghi_chu` varchar(255) DEFAULT NULL,
+  `ngay_cap_nhat` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`ma_nguoi_dung`),
+  UNIQUE KEY `uk_ho_so_tai_xe_so_giay_phep` (`so_giay_phep`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Table structure for table `nhat_ky_hoat_dong`
+--
+
+CREATE TABLE `nhat_ky_hoat_dong` (
+  `ma_nhat_ky` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ma_nguoi_dung` int(10) UNSIGNED DEFAULT NULL,
+  `ten_nguoi_dung` varchar(100) DEFAULT NULL,
+  `hanh_dong` varchar(100) NOT NULL,
+  `doi_tuong` varchar(100) DEFAULT NULL,
+  `ma_doi_tuong` varchar(100) DEFAULT NULL,
+  `chi_tiet` text DEFAULT NULL,
+  `dia_chi_ip` varchar(45) DEFAULT NULL,
+  `thoi_gian` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`ma_nhat_ky`),
+  KEY `idx_nhat_ky_nguoi_dung` (`ma_nguoi_dung`),
+  KEY `idx_nhat_ky_hanh_dong` (`hanh_dong`),
+  KEY `idx_nhat_ky_thoi_gian` (`thoi_gian`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 

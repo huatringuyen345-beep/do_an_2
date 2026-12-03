@@ -60,7 +60,7 @@ if ($requestMethod === 'POST') {
             session_regenerate_id(true);
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
             $_SESSION['account_flash'] = ['success' => 'Bạn đã đăng xuất tài khoản an toàn thành công.'];
-            header('Location: Index.php', true, 303);
+            header('Location: ' . ($isStaffLogin ? 'Login.php?area=staff' : 'Index.php'), true, 303);
             exit;
         } else {
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -68,7 +68,7 @@ if ($requestMethod === 'POST') {
         }
     } elseif ($action === 'login') {
         $currentForm = 'login';
-        $enteredEmail = trim(is_string($_POST['email'] ?? null) ? $_POST['email'] : '');
+        $enteredEmail = mb_strtolower(trim(is_string($_POST['email'] ?? null) ? $_POST['email'] : ''), 'UTF-8');
         $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
 
         if ($enteredEmail === '' || !filter_var($enteredEmail, FILTER_VALIDATE_EMAIL)) {
@@ -128,7 +128,7 @@ if ($requestMethod === 'POST') {
                 $_SESSION['account_flash'] = ['success' => 'Đăng nhập thành công! Chào mừng ' . $foundUser['ho_ten'] . ' quay trở lại.'];
                 if (!headers_sent()) {
                     session_regenerate_id(true);
-                    $redirectTarget = $isStaff ? '../../Website_Manage/admin/modules/bookings/bookings.php' : $postLoginRedirect;
+                    $redirectTarget = $isStaff ? '../../Website_Manage/admin/index.php' : $postLoginRedirect;
                     header('Location: ' . $redirectTarget, true, 303);
                     exit;
                 }

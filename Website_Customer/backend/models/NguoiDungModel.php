@@ -15,7 +15,8 @@ class NguoiDungModel
             "SELECT nd.ma_nguoi_dung, nd.ho_ten, nd.email, nd.so_dien_thoai, nd.dia_chi, nd.mat_khau, nd.trang_thai, vt.ten_vai_tro
              FROM nguoi_dung nd
              INNER JOIN vai_tro vt ON vt.ma_vai_tro = nd.ma_vai_tro
-             WHERE nd.email = ? AND vt.ten_vai_tro IN ('quan_tri', 'nhan_vien', 'khach_hang')
+             WHERE nd.email = ?
+               AND vt.ten_vai_tro IN ('quan_tri', 'nhan_vien', 'khach_hang')
              LIMIT 1"
         );
         $stmt->bind_param('s', $email);

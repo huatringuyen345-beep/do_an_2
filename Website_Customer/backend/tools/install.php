@@ -41,19 +41,21 @@ if (!$tables || $tables->num_rows === 0) {
     }
 }
 
-$migrationPath = __DIR__ . '/../../../database/migrations/008_recruitment_applications.sql';
-$migration = file_get_contents($migrationPath);
-if ($migration === false) {
-    throw new RuntimeException('Could not read recruitment applications migration.');
-}
-$connection->multi_query($migration);
-while ($connection->more_results() && $connection->next_result()) {
-    if ($result = $connection->store_result()) {
-        $result->free();
+foreach (['008_recruitment_applications.sql', '009_admin_permissions_audit.sql'] as $migrationFile) {
+    $migrationPath = __DIR__ . '/../../../database/migrations/' . $migrationFile;
+    $migration = file_get_contents($migrationPath);
+    if ($migration === false) {
+        throw new RuntimeException('Could not read migration: ' . $migrationFile);
     }
-}
-if ($connection->errno) {
-    throw new RuntimeException('Database migration failed: ' . $connection->error);
+    $connection->multi_query($migration);
+    while ($connection->more_results() && $connection->next_result()) {
+        if ($result = $connection->store_result()) {
+            $result->free();
+        }
+    }
+    if ($connection->errno) {
+        throw new RuntimeException('Database migration failed: ' . $migrationFile . ' - ' . $connection->error);
+    }
 }
 
 echo "Database installed and migrations applied.\n";

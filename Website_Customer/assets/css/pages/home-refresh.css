@@ -1,0 +1,520 @@
+/* ==========================================================
+   Trang chủ khách hàng - bản làm mới (nạp sau home.css)
+   Ảnh bìa Mũi Cà Mau, thẻ tuyến có ảnh, tour theo nhóm, FAQ, CTA
+   ========================================================== */
+
+/* ---------- Ảnh bìa ---------- */
+.hero-section.hero-photo {
+    background: #14213d;
+    padding: 92px 0 112px;
+    isolation: isolate;
+}
+.hero-photo-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 55%;
+    z-index: -2;
+}
+.hero-photo-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+        linear-gradient(90deg, rgba(10, 20, 44, 0.86) 0%, rgba(10, 20, 44, 0.62) 42%, rgba(10, 20, 44, 0.08) 100%),
+        linear-gradient(0deg, rgba(10, 20, 44, 0.55) 0%, rgba(10, 20, 44, 0) 38%);
+}
+.hero-photo .hero-banner-content {
+    text-align: left;
+    max-width: 640px;
+    margin: 0 0 44px;
+}
+.hero-photo .hero-title {
+    font-size: clamp(2.1rem, 4.6vw, 3.25rem);
+    line-height: 1.18;
+    text-shadow: 0 2px 18px rgba(8, 16, 36, 0.35);
+}
+.hero-photo .hero-subtitle {
+    margin: 0;
+    max-width: 520px;
+    color: #e8eef9;
+}
+.hero-photo .booking-search-card {
+    margin-top: 0;
+}
+.hero-photo-credit {
+    position: absolute;
+    top: 22px;
+    right: 24px;
+    z-index: 3;
+    padding: 7px 14px;
+    border-radius: var(--radius-full);
+    background: rgba(10, 20, 44, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    backdrop-filter: blur(8px);
+    color: #ffffff;
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+.hero-photo-credit:hover { background: rgba(10, 20, 44, 0.7); }
+
+/* ---------- Tiêu đề phần ---------- */
+.section-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+}
+.section-header-link {
+    color: var(--vexere-blue);
+    font-weight: 700;
+    font-size: 0.92rem;
+    border-bottom: 1.5px solid currentColor;
+    padding-bottom: 1px;
+}
+.section-header-link:hover { color: var(--vexere-blue-hover); }
+
+/* ---------- Cam kết: một dải, không chia thẻ ---------- */
+.features-strip { background: #ffffff; }
+.features-strip .feature-card {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    transform: none;
+}
+.features-strip .feature-card + .feature-card { border-left: 1px solid var(--border-color); }
+@media (max-width: 900px) {
+    .features-strip .feature-card + .feature-card { border-left: 0; }
+}
+
+/* ---------- Tuyến phổ biến ---------- */
+.routes-section { background: var(--bg-page); padding: 64px 0; }
+.route-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 24px;
+}
+.route-tile {
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.route-tile:hover { box-shadow: var(--shadow-lg); border-color: var(--border-hover); }
+.route-tile-photo {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 10;
+    background: linear-gradient(135deg, #1e3a8a, #0d5cb6);
+    overflow: hidden;
+}
+.route-tile-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+}
+.route-tile:hover .route-tile-photo img { transform: scale(1.04); }
+.route-tile-meta {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    padding: 4px 11px;
+    border-radius: var(--radius-full);
+    background: rgba(10, 20, 44, 0.72);
+    color: #ffffff;
+    font-size: 0.82rem;
+    font-weight: 600;
+    backdrop-filter: blur(6px);
+}
+.route-tile-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 20px 20px;
+    flex: 1;
+}
+.route-tile-body h3 {
+    font-family: var(--font-heading);
+    font-size: 1.12rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--brand-navy);
+}
+.route-times {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.route-times li {
+    padding: 3px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--vexere-blue-soft);
+    color: var(--vexere-blue);
+    font-size: 0.86rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+.route-times li.more { background: var(--bg-page); color: var(--text-muted); }
+.route-times-empty { color: var(--text-muted); font-size: 0.9rem; }
+.route-tile-foot {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-color);
+}
+.route-price { display: flex; flex-direction: column; line-height: 1.25; }
+.route-price small { color: var(--text-muted); font-size: 0.8rem; }
+.route-price strong { font-family: var(--font-heading); font-size: 1.4rem; color: var(--futa-orange); }
+.route-price em { font-style: normal; color: var(--text-muted); font-size: 0.8rem; }
+
+/* ---------- Cách đặt vé ---------- */
+.how-section { background: #ffffff; padding: 64px 0; }
+.how-steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 28px;
+    counter-reset: step;
+}
+.how-steps li {
+    position: relative;
+    padding: 4px 0 0 64px;
+    counter-increment: step;
+}
+.how-steps li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--brand-navy);
+    color: #ffffff;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 1.1rem;
+}
+.how-steps h3 {
+    font-family: var(--font-heading);
+    font-size: 1.08rem;
+    color: var(--brand-navy);
+    margin-bottom: 6px;
+}
+.how-steps p { color: var(--text-secondary); line-height: 1.65; max-width: 34ch; }
+
+/* ---------- Tour du lịch ---------- */
+.tourism-section { background: var(--bg-page); padding: 64px 0; }
+.tour-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 28px;
+}
+.tour-tab {
+    padding: 9px 18px;
+    border-radius: var(--radius-full);
+    border: 1.5px solid var(--border-color);
+    background: #ffffff;
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: var(--transition);
+}
+.tour-tab:hover { border-color: var(--vexere-blue); color: var(--vexere-blue); }
+.tour-tab.is-active {
+    background: var(--brand-navy);
+    border-color: var(--brand-navy);
+    color: #ffffff;
+}
+.tour-tab:focus-visible,
+.faq-item summary:focus-visible { outline: 3px solid rgba(13, 92, 182, 0.45); outline-offset: 2px; }
+.tour-tabs { display: none; }
+.js .tour-tabs { display: flex; }
+.js .tour-group[hidden] { display: none; }
+.tour-group + .tour-group { margin-top: 40px; }
+.js .tour-group + .tour-group { margin-top: 0; }
+.tour-group-title {
+    font-family: var(--font-heading);
+    font-size: 1.2rem;
+    color: var(--brand-navy);
+    margin-bottom: 16px;
+}
+.js .tour-group-title { display: none; }
+.tour-group-flag {
+    margin-left: 8px;
+    padding: 2px 10px;
+    border-radius: var(--radius-full);
+    background: var(--futa-orange-soft);
+    color: var(--futa-orange);
+    font-size: 0.8rem;
+    font-weight: 700;
+    vertical-align: middle;
+}
+.tour-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 22px;
+}
+.tour-card {
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+}
+.tour-media {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: #dbe5f5;
+}
+.tour-media img { width: 100%; height: 100%; object-fit: cover; }
+.tour-chip {
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    padding: 4px 11px;
+    border-radius: var(--radius-full);
+    background: rgba(255, 255, 255, 0.94);
+    color: var(--brand-navy);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+.tour-body { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px 20px; flex: 1; }
+.tour-body h4 {
+    font-family: var(--font-heading);
+    font-size: 1.04rem;
+    line-height: 1.35;
+    color: var(--brand-navy);
+}
+.tour-title-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.tour-title-button:hover { color: var(--vexere-blue); }
+.tour-facts { display: grid; gap: 8px; }
+.tour-facts dt { font-size: 0.78rem; color: var(--text-muted); }
+.tour-facts dd { font-size: 0.92rem; color: var(--text-primary); line-height: 1.5; }
+.tour-note {
+    padding: 8px 12px;
+    border-left: 3px solid var(--futa-orange);
+    background: var(--futa-orange-soft);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    font-size: 0.86rem;
+    color: var(--text-secondary);
+}
+.tour-link {
+    color: var(--vexere-blue);
+    font-weight: 700;
+    font-size: 0.92rem;
+}
+.tour-link:hover { text-decoration: underline; }
+.tour-detail-button {
+    padding: 8px 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+.tour-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 4px;
+}
+.tour-dialog {
+    width: min(760px, calc(100% - 32px));
+    max-height: calc(100vh - 32px);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-lg);
+    overflow: auto;
+    color: var(--text-primary);
+    box-shadow: 0 24px 70px rgba(15, 23, 42, 0.35);
+}
+.tour-dialog::backdrop { background: rgba(15, 23, 42, 0.68); }
+.tour-dialog-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.94);
+    color: var(--brand-navy);
+    font-size: 1.75rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.tour-dialog-image {
+    width: 100%;
+    height: 260px;
+    object-fit: cover;
+    display: block;
+}
+.tour-dialog-body { display: grid; gap: 12px; padding: 24px; }
+.tour-dialog-body h3 {
+    font-family: var(--font-heading);
+    font-size: 1.45rem;
+    color: var(--brand-navy);
+}
+.tour-dialog-body > p { line-height: 1.7; color: var(--text-secondary); }
+.tour-dialog-duration {
+    width: fit-content;
+    padding: 4px 10px;
+    border-radius: var(--radius-full);
+    background: var(--futa-orange-soft);
+    color: var(--futa-orange);
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+.tour-dialog-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tour-dialog-facts div { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--bg-page); }
+.tour-dialog-facts dt { color: var(--text-muted); font-size: 0.78rem; }
+.tour-dialog-facts dd { margin-top: 4px; line-height: 1.5; }
+.tour-dialog-body .btn { width: fit-content; margin-top: 4px; }
+
+/* ---------- Ưu đãi ---------- */
+.promos-section { background: #ffffff; padding: 64px 0; }
+.offer-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 22px;
+}
+.offer-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 22px;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(160deg, #14213d 0%, #1e3a8a 100%);
+    color: #ffffff;
+}
+.offer-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.offer-badge {
+    padding: 3px 11px;
+    border-radius: var(--radius-full);
+    background: var(--futa-orange);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+.offer-top time { font-size: 0.84rem; color: #c7d4ee; }
+.offer-card h3 { font-family: var(--font-heading); font-size: 1.15rem; line-height: 1.4; }
+.offer-card p { color: #d6e0f5; font-size: 0.93rem; line-height: 1.6; }
+.offer-link { margin-top: auto; padding-top: 6px; font-weight: 700; color: #ffd2b8; }
+.offer-link:hover { color: #ffffff; text-decoration: underline; }
+
+/* ---------- Dịch vụ ---------- */
+.service-section { background: var(--bg-page); padding: 64px 0; }
+.service-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 22px;
+}
+.service-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 18px;
+    align-items: start;
+    padding: 24px;
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+}
+.service-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: var(--radius-md);
+    display: grid;
+    place-items: center;
+    background: var(--futa-orange-soft);
+    color: var(--futa-orange);
+}
+.service-text h3 { font-family: var(--font-heading); font-size: 1.12rem; color: var(--brand-navy); margin-bottom: 6px; }
+.service-text p { color: var(--text-secondary); font-size: 0.93rem; line-height: 1.6; }
+.service-text .price-highlight { margin-top: 8px; font-weight: 700; color: var(--futa-orange); }
+.service-card .btn { grid-column: 2; justify-self: start; margin-top: 10px; }
+
+/* ---------- Câu hỏi thường gặp ---------- */
+.faq-section { background: #ffffff; padding: 64px 0; }
+.faq-wrap { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr); gap: 48px; align-items: start; }
+.faq-intro .section-header-desc { margin: 8px 0 18px; }
+.faq-intro .section-header-link { display: inline-block; }
+.faq-list { border-top: 1px solid var(--border-color); }
+.faq-item { border-bottom: 1px solid var(--border-color); }
+.faq-item summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 18px 36px 18px 0;
+    position: relative;
+    font-weight: 700;
+    color: var(--brand-navy);
+    line-height: 1.5;
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after {
+    content: "+";
+    position: absolute;
+    right: 4px;
+    top: 14px;
+    font-size: 1.5rem;
+    font-weight: 400;
+    color: var(--futa-orange);
+}
+.faq-item[open] summary::after { content: "\2212"; }
+.faq-item p { padding: 0 36px 20px 0; color: var(--text-secondary); line-height: 1.7; max-width: 70ch; }
+
+/* ---------- Liên hệ nhanh ---------- */
+.cta-band { background: var(--brand-navy); color: #ffffff; padding: 44px 0; }
+.cta-in { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.cta-band h2 { font-family: var(--font-heading); font-size: clamp(1.3rem, 2.6vw, 1.7rem); line-height: 1.3; }
+.cta-band p { color: #c7d4ee; margin-top: 6px; }
+.cta-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn-ghost-light { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: #ffffff; }
+.btn-ghost-light:hover { background: rgba(255, 255, 255, 0.12); border-color: #ffffff; }
+
+/* ---------- Màn hình nhỏ ---------- */
+@media (max-width: 900px) {
+    .how-steps { grid-template-columns: 1fr; }
+    .faq-wrap { grid-template-columns: 1fr; gap: 24px; }
+}
+@media (max-width: 720px) {
+    .hero-section.hero-photo { padding: 64px 0 96px; }
+    .hero-photo-scrim {
+        background: linear-gradient(0deg, rgba(10, 20, 44, 0.86) 0%, rgba(10, 20, 44, 0.55) 60%, rgba(10, 20, 44, 0.35) 100%);
+    }
+    .hero-photo-credit { display: none; }
+    .routes-section, .how-section, .tourism-section, .promos-section, .service-section, .faq-section { padding: 44px 0; }
+    .tour-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; }
+    .tour-tab { white-space: nowrap; }
+    .service-card { grid-template-columns: 1fr; }
+    .service-card .btn { grid-column: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .route-tile-photo img { transition: none; }
+    .route-tile:hover .route-tile-photo img { transform: none; }
+}

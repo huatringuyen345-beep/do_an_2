@@ -59,6 +59,9 @@ $roleNames = [
     <?php if (isset($pageStyles[$cur])): ?>
     <link rel="stylesheet" href="../assets/css/<?= e($pageStyles[$cur]) ?>">
     <?php endif; ?>
+    <?php foreach (($extraStyles ?? []) as $extraCss): ?>
+    <link rel="stylesheet" href="<?= e($extraCss) ?>">
+    <?php endforeach; ?>
     <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>

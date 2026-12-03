@@ -13,12 +13,19 @@ $ticketPrice = (float)($currentRouteInfo[$selectedType] ?? 0);
 $typeName = $selectedType === 'ghe' ? 'Ghế ngồi' : 'Giường nằm';
 $displayedRoute = route_label($currentRouteInfo, $travelDirection);
 $displayedDate = date('d/m/Y', strtotime($travelDate));
+$tourName = isset($_GET['tour']) && is_string($_GET['tour']) ? trim($_GET['tour']) : '';
+$tourName = substr($tourName, 0, 160);
 ?>
 
 <section class="page-head">
     <div class="wrap">
-        <h1>Đặt vé trực tuyến</h1>
-        <p>Chọn tuyến xe, giờ khởi hành, sơ đồ chỗ ngồi mong muốn và nhận xác nhận nhanh chóng từ đội ngũ Tài Nguyên.</p>
+        <?php if ($tourName): ?>
+            <h1>Đặt vé tour <?= e($tourName) ?></h1>
+            <p>Hành trình khởi hành từ Bạc Liêu. Chọn ngày, giờ xe, chỗ ngồi hoặc giường nằm và điểm đón phù hợp.</p>
+        <?php else: ?>
+            <h1>Đặt vé trực tuyến</h1>
+            <p>Chọn tuyến xe, giờ khởi hành, sơ đồ chỗ ngồi mong muốn và nhận xác nhận nhanh chóng từ đội ngũ Tài Nguyên.</p>
+        <?php endif; ?>
     </div>
 </section>
 

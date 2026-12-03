@@ -7,6 +7,147 @@ $promotions = array_slice(array_values(array_filter($news, function ($item) {
     return $item['loai'] === 'khuyen-mai';
 })), 0, 3);
 $routeDestinations = implode(', ', array_column($routes, 'ten'));
+$tourismGroups = [
+    [
+        'title' => 'Tuyến miền Tây Nam Bộ',
+        'priority' => 'Ưu tiên khai thác',
+        'routes' => [
+            [
+                'title' => 'Bạc Liêu – Sóc Trăng – Cần Thơ',
+                'image' => '../assets/images/destinations/can-tho.jpg',
+                'places' => 'Bến Ninh Kiều, chợ nổi Cái Răng.',
+                'vehicles' => '16, 29, 45 chỗ.',
+                'duration' => 'Tuyến 1–2 ngày.',
+                'route_slug' => 'can-tho',
+                'details' => 'Khởi hành từ Bạc Liêu, ghé Sóc Trăng rồi trải nghiệm Cần Thơ với chợ nổi Cái Răng, Bến Ninh Kiều và ẩm thực miền sông nước.',
+            ],
+            [
+                'title' => 'Bạc Liêu – Cà Mau – Đất Mũi',
+                'image' => '../assets/images/destinations/ca-mau.jpg',
+                'places' => 'Mũi Cà Mau, rừng U Minh, Hòn Đá Bạc.',
+                'vehicles' => '16, 29, 45 chỗ.',
+                'duration' => 'Tour 2 ngày 1 đêm.',
+                'route_slug' => 'ca-mau',
+                'details' => 'Hành trình khám phá cực Nam Việt Nam: Mũi Cà Mau, rừng U Minh Hạ, khu di tích Hòn Đá Bạc và không gian sinh thái vùng Đất Mũi.',
+            ],
+            [
+                'title' => 'Bạc Liêu – Cần Thơ – Long Xuyên – Châu Đốc',
+                'image' => '../assets/images/destinations/soc-trang.jpg',
+                'places' => 'Núi Sam, miếu Bà Chúa Xứ, rừng tràm Trà Sư.',
+                'vehicles' => '29, 45 chỗ.',
+                'duration' => 'Tour 3 ngày 2 đêm.',
+                'route_slug' => 'can-tho',
+                'details' => 'Từ Bạc Liêu nối tiếp Cần Thơ, Long Xuyên và Châu Đốc. Hành trình gồm Núi Sam, miếu Bà Chúa Xứ và rừng tràm Trà Sư.',
+            ],
+            [
+                'title' => 'Bạc Liêu – Rạch Giá – Hà Tiên',
+                'image' => '../assets/images/destinations/rach-gia.jpg',
+                'places' => 'Biển Mũi Nai, Thạch Động, các điểm ven biển.',
+                'vehicles' => '16, 29, 45 chỗ.',
+                'duration' => 'Tour 2–3 ngày.',
+                'route_slug' => 'rach-gia',
+                'details' => 'Phượt ven biển Hà Tiên và Rạch Giá với Mũi Nai, Thạch Động, thị trấn biển và các điểm check-in đặc trưng.',
+            ],
+        ],
+    ],
+    [
+        'title' => 'Tuyến Đông Nam Bộ',
+        'routes' => [
+            [
+                'title' => 'Bạc Liêu – TP. Hồ Chí Minh',
+                'image' => '../assets/images/destinations/tphcm.jpg',
+                'places' => 'Dinh Độc Lập, Nhà thờ Đức Bà, phố đi bộ Nguyễn Huệ.',
+                'vehicles' => 'Limousine, giường nằm, 29–45 chỗ.',
+                'route_slug' => 'tp-hcm',
+                'details' => 'Chuyến liên kết từ Bạc Liêu đến TP. Hồ Chí Minh, kết hợp tham quan Dinh Độc Lập, Nhà thờ Đức Bà và tuyến phố trung tâm.',
+            ],
+            [
+                'title' => 'Bạc Liêu – TP. Hồ Chí Minh – Vũng Tàu',
+                'image' => '../assets/images/destinations/vung-tau.jpg',
+                'places' => 'Bãi Sau, tượng Chúa Kitô, Hải đăng Vũng Tàu.',
+                'vehicles' => '16, 29, 45 chỗ.',
+                'duration' => 'Tour 2 ngày 1 đêm.',
+                'route_slug' => 'vung-tau',
+                'details' => 'Khởi hành từ Bạc Liêu qua TP. Hồ Chí Minh và nghỉ dưỡng tại Vũng Tàu với Bãi Sau, tượng Chúa Kitô và Hải đăng.',
+            ],
+            [
+                'title' => 'Bạc Liêu – TP. Hồ Chí Minh – Tây Ninh',
+                'image' => '../assets/images/destinations/binh-duong.jpg',
+                'places' => 'Núi Bà Đen, Tòa Thánh Tây Ninh.',
+                'vehicles' => '16, 29, 45 chỗ.',
+                'duration' => 'Tour 2–3 ngày.',
+                'route_slug' => 'binh-duong',
+                'details' => 'Hành trình nối Bạc Liêu với miền Đông qua TP. Hồ Chí Minh để tham quan Núi Bà Đen và Tòa Thánh Tây Ninh.',
+            ],
+        ],
+    ],
+    [
+        'title' => 'Tuyến du lịch biển và nghỉ dưỡng',
+        'routes' => [
+            [
+                'title' => 'Bạc Liêu – TP. Hồ Chí Minh – Phan Thiết – Mũi Né',
+                'image' => '../assets/images/destinations/vung-tau.jpg',
+                'places' => 'Đồi cát bay, Bàu Trắng, biển Mũi Né.',
+                'duration' => 'Tour 3 ngày 2 đêm.',
+                'route_slug' => 'vung-tau',
+                'details' => 'Liên kết xe khứ hồi từ Bạc Liêu đến Phan Thiết – Mũi Né để khám phá đồi cát bay, Bàu Trắng và không gian biển.',
+            ],
+            [
+                'title' => 'Bạc Liêu – TP. Hồ Chí Minh – Nha Trang',
+                'image' => '../assets/images/destinations/nha-trang.jpg',
+                'places' => 'VinWonders, Hòn Chồng, biển Nha Trang.',
+                'duration' => 'Tour 3–4 ngày.',
+                'route_slug' => 'nha-trang',
+                'details' => 'Tour biển Nha Trang khởi hành từ Bạc Liêu: VinWonders, Hòn Chồng, biển đảo và các điểm vui chơi nổi bật.',
+            ],
+            [
+                'title' => 'Bạc Liêu – TP. Hồ Chí Minh – Bảo Lộc – Đà Lạt',
+                'image' => '../assets/images/destinations/da-lat.jpg',
+                'places' => 'Hồ Xuân Hương, thung lũng, đồi chè, các vườn hoa.',
+                'duration' => 'Tour 3–4 ngày.',
+                'route_slug' => 'da-lat',
+                'details' => 'Hành trình nghỉ dưỡng Đà Lạt qua TP. Hồ Chí Minh: Hồ Xuân Hương, thung lũng, đồi chè và các vườn hoa.',
+            ],
+        ],
+    ],
+    [
+        'title' => 'Tuyến du lịch đảo',
+        'routes' => [
+            [
+                'title' => 'Bạc Liêu – Rạch Giá – Phú Quốc',
+                'image' => '../assets/images/destinations/rach-gia.jpg',
+                'places' => 'Bãi Sao, Grand World, Sunset Town.',
+                'duration' => 'Tour 3–4 ngày.',
+                'note' => 'Xe đưa khách đến cảng, sau đó chuyển sang tàu.',
+                'route_slug' => 'rach-gia',
+                'details' => 'Khởi hành từ Bạc Liêu đến Rạch Giá, xe đưa khách đến cảng để tiếp tục chuyến tàu ra đảo Phú Quốc.',
+            ],
+            [
+                'title' => 'Bạc Liêu – Sóc Trăng – Côn Đảo',
+                'image' => '../assets/images/destinations/soc-trang.jpg',
+                'places' => 'Nhà tù Côn Đảo, nghĩa trang Hàng Dương, bãi Đầm Trầu.',
+                'duration' => 'Tour 3 ngày 2 đêm.',
+                'note' => 'Cần kết hợp phương tiện tàu hoặc máy bay.',
+                'route_slug' => 'soc-trang',
+                'details' => 'Hành trình Bạc Liêu – Sóc Trăng – Côn Đảo gồm Nhà tù Côn Đảo, nghĩa trang Hàng Dương và bãi Đầm Trầu.',
+            ],
+        ],
+    ],
+];
+$routePhotos = [
+    'soc-trang'  => '../assets/images/destinations/soc-trang.jpg',
+    'binh-duong' => '../assets/images/destinations/binh-duong.jpg',
+    'vung-tau'   => '../assets/images/destinations/vung-tau.jpg',
+    'da-lat'     => '../assets/images/destinations/da-lat.jpg',
+    'nha-trang'  => '../assets/images/destinations/nha-trang.jpg',
+    'ca-mau'     => '../assets/images/destinations/ca-mau.jpg',
+    'can-tho'    => '../assets/images/destinations/can-tho.jpg',
+    'rach-gia'   => '../assets/images/destinations/rach-gia.jpg',
+    'tp-hcm'     => '../assets/images/destinations/tphcm.jpg',
+];
+$weekdayNames = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+$todayLabel = $weekdayNames[(int)date('w')] . ', ' . date('d/m/Y');
+$extraStyles = ['../assets/css/pages/home-refresh.css'];
 $pageTitle = 'Trang chủ | Đặt vé xe khách trực tuyến Bạc Liêu';
 $pageDesc = 'Đặt vé xe khách từ Bạc Liêu đi ' . $routeDestinations . ' trực tuyến. Xem lịch trình và giá vé được cập nhật từ hệ thống.';
 $homeRoutesJson = json_encode(array_map(function ($route) {
@@ -25,17 +166,25 @@ $extraScripts = ['../assets/js/home.js'];
 include __DIR__ . '/../includes/header.php';
 ?>
 
-    <!-- ================= HERO & BOOKING SEARCH BOX ================= -->
-    <section class="hero-section">
-        <div class="hero-bg-shapes"></div>
+    <!-- ================= HERO (ẢNH BÌA) & BOOKING SEARCH BOX ================= -->
+    <section class="hero-section hero-photo">
+        <img class="hero-photo-img"
+             src="../assets/images/hero/mui-ca-mau-1920.jpg"
+             srcset="../assets/images/hero/mui-ca-mau-960.jpg 960w, ../assets/images/hero/mui-ca-mau-1920.jpg 1920w"
+             sizes="100vw"
+             width="1920" height="960"
+             alt="Biểu tượng Mũi Cà Mau lúc hoàng hôn"
+             fetchpriority="high">
+        <div class="hero-photo-scrim"></div>
+        <a class="hero-photo-credit" href="#tour-du-lich">Mũi Cà Mau &middot; xem tour Bạc Liêu &ndash; Đất Mũi</a>
         <div class="container">
             <div class="hero-banner-content">
                 <div class="hero-badge-futa">
                     <span class="dot"></span>
-                    <span>Tài Nguyên Bus Lines — Chất Lượng Là Danh Dự</span>
+                    <span><?= e($company['slogan']) ?></span>
                 </div>
-                <h1 class="hero-title">Đồng Hành An Toàn Trên Mọi Chặng Đường</h1>
-                <p class="hero-subtitle">Đặt vé trực tuyến tiện lợi như Vexere, dịch vụ chu đáo chuẩn Futa Phương Trang. Đội xe Limousine đời mới đón trả tận nhà miễn phí tại Bạc Liêu.</p>
+                <h1 class="hero-title">Đặt vé xe từ Bạc Liêu, đi đúng giờ và đúng chỗ ngồi</h1>
+                <p class="hero-subtitle">Chọn chuyến, chọn ghế hoặc giường ngay trên web. Xe trung chuyển đón miễn phí trong nội ô Bạc Liêu.</p>
             </div>
 
             <!-- ================= THE HYBRID BOOKING SEARCH CARD ================= -->
@@ -108,7 +257,7 @@ include __DIR__ . '/../includes/header.php';
                             <span>Ngày đi</span>
                         </label>
                         <div class="field-val" id="departDateVal">Hôm nay</div>
-                        <div class="field-sub">Thứ 3, 17/11/2026</div>
+                        <div class="field-sub" id="departDateSub"><?= e($todayLabel) ?></div>
                         <input type="date" id="departDateInput" style="position:absolute; opacity:0; pointer-events:none; width:0; height:0;">
                     </div>
 
@@ -120,12 +269,13 @@ include __DIR__ . '/../includes/header.php';
                         </label>
                         <div class="field-val" id="returnDateVal">+ Thêm ngày về</div>
                         <div class="field-sub">Chọn ngày khứ hồi</div>
+                        <input type="date" id="returnDateInput" style="position:absolute; opacity:0; pointer-events:none; width:0; height:0;">
                     </div>
 
                     <div class="search-divider"></div>
 
                     <!-- Số lượng vé -->
-                    <div class="search-field-box">
+                    <div class="search-field-box" id="passengersField" role="button" tabindex="0" title="Chọn số khách">
                         <label>
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
                             <span>Số khách</span>
@@ -291,53 +441,52 @@ include __DIR__ . '/../includes/header.php';
         </div>
     </section>
 
-    <!-- ================= TUYẾN ĐƯỜNG PHỔ BIẾN (VEXERE + FUTA CARDS) ================= -->
-    <section class="routes-section" id="tuyen-duong" style="background:#ffffff;">
+    <!-- ================= TUYẾN ĐƯỜNG PHỔ BIẾN ================= -->
+    <section class="routes-section" id="tuyen-duong">
         <div class="container">
             <div class="section-header">
                 <div>
-                    <h2 class="section-header-title">Tuyến Đường Phổ Biến Của Tài Nguyên</h2>
-                    <p class="section-header-desc">Khởi hành hàng ngày từ TP. Bạc Liêu với nhiều chuyến liên tục sáng - chiều - đêm.</p>
+                    <h2 class="section-header-title">Tuyến đường phổ biến của Tài Nguyên</h2>
+                    <p class="section-header-desc">Khởi hành hằng ngày từ TP. Bạc Liêu, nhiều chuyến từ sáng đến tối.</p>
                 </div>
+                <a class="section-header-link" href="LichTrinh.php">Xem toàn bộ lịch trình</a>
             </div>
 
-            <div class="routes-cards-grid">
+            <div class="route-tiles">
                 <?php foreach ($routes as $route): ?>
                     <?php
                     $prices = array_filter([$route['ghe'], $route['giuong']], function ($price) {
                         return $price !== null && $price > 0;
                     });
                     $startingPrice = $prices ? min($prices) : 0;
+                    $photo = $routePhotos[$route['slug']] ?? null;
+                    $times = array_slice($route['khoi_hanh'] ?? [], 0, 5);
                     ?>
-                    <article class="route-display-card">
-                        <div class="route-card-content">
-                            <div class="route-header-info">
-                                <h3>Bạc Liêu ➔ <?= e($route['ten']) ?></h3>
-                                <span><?= (int)$route['km'] ?> km · <?= e(duration($route['gio'])) ?></span>
+                    <article class="route-tile">
+                        <a class="route-tile-photo" href="DatVe.php?tuyen=<?= e($route['slug']) ?>" tabindex="-1" aria-hidden="true">
+                            <?php if ($photo): ?>
+                                <img src="<?= e($photo) ?>" alt="" loading="lazy" decoding="async">
+                            <?php endif; ?>
+                            <span class="route-tile-meta"><?= (int)$route['km'] ?> km &middot; <?= e(duration($route['gio'])) ?></span>
+                        </a>
+                        <div class="route-tile-body">
+                            <h3>Bạc Liêu &#10140; <?= e($route['ten']) ?></h3>
+                            <?php if ($times): ?>
+                                <ul class="route-times" aria-label="Giờ khởi hành">
+                                    <?php foreach ($times as $t): ?><li><?= e(substr($t, 0, 5)) ?></li><?php endforeach; ?>
+                                    <?php if (count($route['khoi_hanh']) > count($times)): ?><li class="more">+<?= count($route['khoi_hanh']) - count($times) ?></li><?php endif; ?>
+                                </ul>
+                            <?php else: ?>
+                                <p class="route-times-empty">Giờ chạy chưa cập nhật</p>
+                            <?php endif; ?>
+                            <div class="route-tile-foot">
+                                <div class="route-price">
+                                    <small>Vé từ</small>
+                                    <strong><?= $startingPrice ? money($startingPrice) : 'Liên hệ' ?></strong>
+                                    <?php if ($route['giuong'] !== null): ?><em>Ghế &amp; giường nằm</em><?php else: ?><em>Ghế ngồi</em><?php endif; ?>
+                                </div>
+                                <a class="btn btn-primary" href="DatVe.php?tuyen=<?= e($route['slug']) ?>">Đặt vé</a>
                             </div>
-                            <div class="route-specs-list">
-                                <div class="route-spec-item">
-                                    <span>Giờ chạy:</span>
-                                    <strong><?= $route['khoi_hanh'] ? e(implode(', ', array_slice($route['khoi_hanh'], 0, 8))) : 'Chưa cập nhật' ?></strong>
-                                </div>
-                                <div class="route-spec-item">
-                                    <span>Ghế ngồi:</span>
-                                    <strong><?= $route['ghe'] ? money($route['ghe']) : 'Chưa cập nhật' ?></strong>
-                                </div>
-                                <?php if ($route['giuong'] !== null): ?>
-                                <div class="route-spec-item">
-                                    <span>Giường nằm:</span>
-                                    <strong><?= money($route['giuong']) ?></strong>
-                                </div>
-                                <?php endif; ?>
-                                <div class="route-spec-item">
-                                    <span>Giá vé chỉ từ:</span>
-                                    <span class="price-highlight"><?= money($startingPrice) ?></span>
-                                </div>
-                            </div>
-                            <a class="btn btn-primary btn-block" href="DatVe.php?tuyen=<?= e($route['slug']) ?>">
-                                Đặt vé đi <?= e($route['ten']) ?>
-                            </a>
                         </div>
                     </article>
                 <?php endforeach; ?>
@@ -345,35 +494,135 @@ include __DIR__ . '/../includes/header.php';
         </div>
     </section>
 
-    <!-- ================= PROMOTIONS & VOUCHERS ================= -->
+    <!-- ================= CÁCH ĐẶT VÉ ================= -->
+    <section class="how-section" id="cach-dat-ve">
+        <div class="container">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-header-title">Đặt vé trong ba bước</h2>
+                    <p class="section-header-desc">Không cần ra bến, không cần gọi điện nếu bạn đã biết chuyến muốn đi.</p>
+                </div>
+            </div>
+            <ol class="how-steps">
+                <li>
+                    <h3>Chọn tuyến và giờ chạy</h3>
+                    <p>Nhập điểm đến và ngày đi ở khung tìm kiếm phía trên, rồi chọn chuyến phù hợp.</p>
+                </li>
+                <li>
+                    <h3>Chọn chỗ và điểm đón</h3>
+                    <p>Bấm vào ghế hoặc giường còn trống trên sơ đồ xe, nhập điểm đón và thông tin liên hệ.</p>
+                </li>
+                <li>
+                    <h3>Thanh toán và nhận mã vé</h3>
+                    <p>Chọn phương thức thanh toán. Mã vé lưu trong mục &ldquo;Vé xe của tôi&rdquo; để tra cứu bất cứ lúc nào.</p>
+                </li>
+            </ol>
+        </div>
+    </section>
+
+    <!-- ================= TOUR DU LỊCH KHỞI HÀNH TỪ BẠC LIÊU ================= -->
+    <section class="tourism-section" id="tour-du-lich">
+        <div class="container">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-header-title">Tour du lịch khởi hành từ Bạc Liêu</h2>
+                    <p class="section-header-desc">Hành trình miền Tây, Đông Nam Bộ, biển đảo và thuê xe riêng cho đoàn.</p>
+                </div>
+            </div>
+
+            <div class="tour-tabs" role="tablist" aria-label="Nhóm hành trình">
+                <?php foreach ($tourismGroups as $gi => $group): ?>
+                    <button type="button" class="tour-tab<?= $gi === 0 ? ' is-active' : '' ?>" role="tab" aria-selected="<?= $gi === 0 ? 'true' : 'false' ?>" data-tour-group="<?= (int)$gi ?>"><?= e($group['title']) ?></button>
+                <?php endforeach; ?>
+            </div>
+
+            <?php foreach ($tourismGroups as $gi => $group): ?>
+                <div class="tour-group" data-tour-panel="<?= (int)$gi ?>" role="tabpanel" aria-label="<?= e($group['title']) ?>">
+                    <h3 class="tour-group-title"><?= e($group['title']) ?><?php if (!empty($group['priority'])): ?> <span class="tour-group-flag"><?= e($group['priority']) ?></span><?php endif; ?></h3>
+                    <div class="tour-grid">
+                        <?php foreach ($group['routes'] as $tour): ?>
+                            <article class="tour-card">
+                                <div class="tour-media">
+                                    <img src="<?= e($tour['image']) ?>" alt="Hình ảnh điểm đến trong hành trình <?= e($tour['title']) ?>" loading="lazy" decoding="async">
+                                    <?php if (!empty($tour['duration'])): ?><span class="tour-chip"><?= e(rtrim($tour['duration'], '.')) ?></span><?php endif; ?>
+                                </div>
+                                <div class="tour-body">
+                                    <h4>
+                                        <button type="button" class="tour-title-button" data-tour-detail
+                                            data-tour-title="<?= e($tour['title']) ?>"
+                                            data-tour-image="<?= e($tour['image']) ?>"
+                                            data-tour-duration="<?= e($tour['duration'] ?? '') ?>"
+                                            data-tour-places="<?= e($tour['places'] ?? '') ?>"
+                                            data-tour-vehicles="<?= e($tour['vehicles'] ?? '') ?>"
+                                            data-tour-details="<?= e($tour['details'] ?? '') ?>"
+                                            data-tour-route="<?= e($tour['route_slug']) ?>">
+                                            <?= e($tour['title']) ?>
+                                        </button>
+                                    </h4>
+                                    <dl class="tour-facts">
+                                        <div><dt>Điểm tham quan</dt><dd><?= e($tour['places']) ?></dd></div>
+                                        <?php if (!empty($tour['vehicles'])): ?>
+                                            <div><dt>Loại xe</dt><dd><?= e($tour['vehicles']) ?></dd></div>
+                                        <?php endif; ?>
+                                    </dl>
+                                    <?php if (!empty($tour['note'])): ?><p class="tour-note"><?= e($tour['note']) ?></p><?php endif; ?>
+                                    <div class="tour-actions">
+                                        <button type="button" class="tour-link tour-detail-button" data-tour-detail
+                                            data-tour-title="<?= e($tour['title']) ?>"
+                                            data-tour-image="<?= e($tour['image']) ?>"
+                                            data-tour-duration="<?= e($tour['duration'] ?? '') ?>"
+                                            data-tour-places="<?= e($tour['places'] ?? '') ?>"
+                                            data-tour-vehicles="<?= e($tour['vehicles'] ?? '') ?>"
+                                            data-tour-details="<?= e($tour['details'] ?? '') ?>"
+                                            data-tour-route="<?= e($tour['route_slug']) ?>">Xem chi tiết</button>
+                                        <a class="btn btn-primary btn-sm" href="DatVe.php?tuyen=<?= e($tour['route_slug']) ?>&tour=<?= urlencode($tour['title']) ?>">Đặt vé ngay</a>
+                                    </div>
+                                </div>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+
+            <dialog class="tour-dialog" id="tourDetailDialog" aria-labelledby="tourDetailTitle">
+                <button type="button" class="tour-dialog-close" data-tour-dialog-close aria-label="Đóng">&times;</button>
+                <img class="tour-dialog-image" id="tourDetailImage" src="" alt="">
+                <div class="tour-dialog-body">
+                    <span class="tour-dialog-duration" id="tourDetailDuration"></span>
+                    <h3 id="tourDetailTitle"></h3>
+                    <p id="tourDetailDescription"></p>
+                    <dl class="tour-dialog-facts">
+                        <div><dt>Điểm tham quan</dt><dd id="tourDetailPlaces"></dd></div>
+                        <div id="tourDetailVehiclesRow"><dt>Loại xe</dt><dd id="tourDetailVehicles"></dd></div>
+                    </dl>
+                    <a class="btn btn-primary" id="tourDetailBooking" href="DatVe.php">Đặt vé ngay</a>
+                </div>
+            </dialog>
+        </div>
+    </section>
+
+    <!-- ================= ƯU ĐÃI & KHUYẾN MÃI ================= -->
     <section class="promos-section" id="khuyen-mai">
         <div class="container">
             <div class="section-header">
                 <div>
-                    <h2 class="section-header-title">Ưu Đãi & Khuyến Mãi Nóng</h2>
+                    <h2 class="section-header-title">Ưu đãi và khuyến mãi</h2>
                     <p class="section-header-desc">Tiết kiệm hơn khi đặt vé xe Tài Nguyên trực tuyến.</p>
                 </div>
+                <a class="section-header-link" href="TinTuc.php?loai=khuyen-mai">Xem tất cả ưu đãi</a>
             </div>
 
-            <div class="promo-cards-grid">
+            <div class="offer-grid">
                 <?php if ($promotions): ?>
                     <?php foreach ($promotions as $promotion): ?>
-                    <article class="promo-card">
-                        <div class="promo-img-box">
-                            <span class="promo-badge-tag"><?= e($news_types[$promotion['loai']] ?? 'Khuyến mãi') ?></span>
-                            <div style="padding:24px;color:#ffffff;height:100%;display:flex;flex-direction:column;justify-content:center;">
-                                <h3 style="font-size:1.4rem;font-weight:800;"><?= e($promotion['tieu_de']) ?></h3>
-                                <p style="font-size:0.9rem;opacity:0.9;"><?= e($promotion['tom_tat']) ?></p>
-                            </div>
+                    <article class="offer-card">
+                        <div class="offer-top">
+                            <span class="offer-badge"><?= e($news_types[$promotion['loai']] ?? 'Khuyến mãi') ?></span>
+                            <time datetime="<?= e(date('Y-m-d', strtotime($promotion['ngay']))) ?>"><?= date('d/m/Y', strtotime($promotion['ngay'])) ?></time>
                         </div>
-                        <div class="promo-card-body">
-                            <h4><?= e($promotion['tieu_de']) ?></h4>
-                            <p><?= e($promotion['tom_tat']) ?></p>
-                            <div class="promo-card-footer">
-                                <span><?= date('d/m/Y', strtotime($promotion['ngay'])) ?></span>
-                                <a class="promo-code-pill" href="TinTuc.php?id=<?= (int)$promotion['id'] ?>">Xem chi tiết</a>
-                            </div>
-                        </div>
+                        <h3><?= e($promotion['tieu_de']) ?></h3>
+                        <p><?= e($promotion['tom_tat']) ?></p>
+                        <a class="offer-link" href="TinTuc.php?id=<?= (int)$promotion['id'] ?>">Xem chi tiết</a>
                     </article>
                     <?php endforeach; ?>
                 <?php else: ?>
@@ -384,32 +633,65 @@ include __DIR__ . '/../includes/header.php';
     </section>
 
     <!-- ================= DỊCH VỤ TÀI NGUYÊN EXPRESS ================= -->
-    <section class="section" id="dich-vu" style="padding:56px 0; background:#ffffff;">
+    <section class="service-section" id="dich-vu">
         <div class="container">
             <div class="section-header">
                 <div>
-                    <h2 class="section-header-title">Hệ Sinh Thái Dịch Vụ Nhà Xe Tài Nguyên</h2>
-                    <p class="section-header-desc">Giải pháp vận tải toàn diện đáp ứng mọi nhu cầu đi lại và gửi đồ của bạn.</p>
+                    <h2 class="section-header-title">Dịch vụ của nhà xe Tài Nguyên</h2>
+                    <p class="section-header-desc">Đi lại, trung chuyển và gửi hàng trong cùng một nơi.</p>
                 </div>
             </div>
 
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:24px;">
+            <div class="service-grid">
                 <?php foreach ($services as $service): ?>
-                <article style="background:var(--bg-page); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:32px 24px; text-align:center;">
-                    <div style="width:64px; height:64px; border-radius:50%; background:var(--futa-orange-soft); color:var(--futa-orange); display:flex; align-items:center; justify-content:center; margin:0 auto 18px;">
-                        <?= $service['loai'] === 'trung_chuyen' ? icon('car', 32) : icon('box', 32) ?>
+                <article class="service-card">
+                    <div class="service-icon"><?= $service['loai'] === 'trung_chuyen' ? icon('car', 28) : icon('box', 28) ?></div>
+                    <div class="service-text">
+                        <h3><?= e($service['ten']) ?></h3>
+                        <p><?= e($service['mota']) ?></p>
+                        <?php if ($service['gia'] > 0): ?><p class="price-highlight">Từ <?= money($service['gia']) ?></p><?php endif; ?>
                     </div>
-                    <h3 style="font-size:1.25rem; font-weight:700; color:var(--brand-navy); margin-bottom:10px;"><?= e($service['ten']) ?></h3>
-                    <p style="color:var(--text-muted); font-size:0.92rem; line-height:1.6; margin-bottom:12px;"><?= e($service['mota']) ?></p>
-                    <?php if ($service['gia'] > 0): ?>
-                        <p class="price-highlight">Từ <?= money($service['gia']) ?></p>
-                    <?php endif; ?>
-                    <a href="DatDichVu.php?service=<?= e($service['loai']) ?>" class="btn btn-outline-orange btn-block">Đặt dịch vụ</a>
+                    <a href="DatDichVu.php?service=<?= e($service['loai']) ?>" class="btn btn-outline-orange">Đặt dịch vụ</a>
                 </article>
                 <?php endforeach; ?>
                 <?php if (!$services): ?>
                     <p class="empty">Hiện chưa có dịch vụ nào được mở.</p>
                 <?php endif; ?>
+            </div>
+        </div>
+    </section>
+
+    <?php if (!empty($faqs)): ?>
+    <!-- ================= CÂU HỎI THƯỜNG GẶP ================= -->
+    <section class="faq-section" id="cau-hoi">
+        <div class="container faq-wrap">
+            <div class="faq-intro">
+                <h2 class="section-header-title">Câu hỏi thường gặp</h2>
+                <p class="section-header-desc">Những điều hành khách hay hỏi trước khi đặt vé.</p>
+                <a class="section-header-link" href="HoTro.php#cau-hoi">Xem thêm trong trang Hỗ trợ</a>
+            </div>
+            <div class="faq-list">
+                <?php foreach (array_slice($faqs, 0, 5) as $f): ?>
+                    <details class="faq-item">
+                        <summary><?= e($f['q']) ?></summary>
+                        <p><?= e($f['a']) ?></p>
+                    </details>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </section>
+    <?php endif; ?>
+
+    <!-- ================= LIÊN HỆ NHANH ================= -->
+    <section class="cta-band">
+        <div class="container cta-in">
+            <div>
+                <h2>Cần tư vấn chuyến đi hoặc thuê xe cho đoàn?</h2>
+                <p>Tổng đài trả lời <?= e($company['gio_mo']) ?>.</p>
+            </div>
+            <div class="cta-actions">
+                <a class="btn btn-primary btn-lg" href="tel:<?= preg_replace('/\D/', '', $company['hotline']) ?>">Gọi <?= e($company['hotline']) ?></a>
+                <a class="btn btn-ghost-light btn-lg" href="LienHe.php">Gửi yêu cầu</a>
             </div>
         </div>
     </section>

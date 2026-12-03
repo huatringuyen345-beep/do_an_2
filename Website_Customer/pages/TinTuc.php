@@ -29,6 +29,9 @@ include __DIR__ . '/../includes/header.php';
                 <span class="date"><?= date('d/m/Y', strtotime($item['ngay'])) ?></span>
             </p>
             <h2><?= e($item['tieu_de']) ?></h2>
+            <?php if (!empty($item['hinh_anh'])): ?>
+                <img src="../../<?= e($item['hinh_anh']) ?>" alt="<?= e($item['tieu_de']) ?>" style="width:100%;max-height:420px;object-fit:cover;border-radius:12px;margin:16px 0">
+            <?php endif; ?>
             <?php foreach ($item['noi_dung'] as $para): ?>
                 <p><?= e($para) ?></p>
             <?php endforeach; ?>
