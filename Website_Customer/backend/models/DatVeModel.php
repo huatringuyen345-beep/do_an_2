@@ -13,6 +13,61 @@ class DatVeModel
         $this->conn = $conn;
     }
 
+    public function layDanhSachChuyenMoBan(string $routeSlug, string $travelDate): array
+    {
+        $dateStart = $travelDate . ' 00:00:00';
+        $dateEnd = date('Y-m-d 00:00:00', strtotime($travelDate . ' +1 day'));
+        $stmt = $this->conn->prepare(
+            "SELECT cx.ma_chuyen, TIME_FORMAT(cx.gio_khoi_hanh, '%H:%i') AS gio_khoi_hanh,
+                    cx.gia_ve, lx.ten_loai_xe, lx.so_ghe AS suc_chua,
+                    CASE
+                        WHEN LOWER(lx.ten_loai_xe) LIKE '%ghế%' OR LOWER(lx.ten_loai_xe) LIKE '%limousine%' THEN 'ghe'
+                        WHEN LOWER(lx.ten_loai_xe) LIKE '%giường%' OR LOWER(lx.ten_loai_xe) LIKE '%phòng%' THEN 'giuong'
+                        ELSE ''
+                    END AS loai,
+                    lx.so_ghe - COUNT(ct.ma_chi_tiet_ve) AS so_ghe_con_trong
+             FROM chuyen_xe cx
+             INNER JOIN tuyen_duong td ON td.ma_tuyen = cx.ma_tuyen
+             INNER JOIN xe x ON x.ma_xe = cx.ma_xe
+             INNER JOIN loai_xe lx ON lx.ma_loai_xe = x.ma_loai_xe
+             LEFT JOIN chi_tiet_ve ct
+                ON ct.ma_chuyen = cx.ma_chuyen
+               AND ct.trang_thai IN ('giu_cho', 'da_xac_nhan')
+             WHERE td.slug = ?
+               AND cx.trang_thai = 'mo_ban'
+               AND cx.gio_khoi_hanh >= ?
+               AND cx.gio_khoi_hanh < ?
+               AND cx.gio_khoi_hanh > CURRENT_TIMESTAMP
+               AND (
+                    LOWER(lx.ten_loai_xe) LIKE '%ghế%'
+                    OR LOWER(lx.ten_loai_xe) LIKE '%limousine%'
+                    OR LOWER(lx.ten_loai_xe) LIKE '%giường%'
+                    OR LOWER(lx.ten_loai_xe) LIKE '%phòng%'
+               )
+             GROUP BY cx.ma_chuyen, cx.gio_khoi_hanh, cx.gia_ve, lx.ten_loai_xe, lx.so_ghe
+             HAVING COUNT(ct.ma_chi_tiet_ve) < lx.so_ghe
+             ORDER BY cx.gio_khoi_hanh, cx.ma_chuyen"
+        );
+        $stmt->bind_param('sss', $routeSlug, $dateStart, $dateEnd);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $trips = [];
+        while ($row = $result->fetch_assoc()) {
+            $trips[] = [
+                'ma_chuyen' => (int)$row['ma_chuyen'],
+                'gio' => $row['gio_khoi_hanh'],
+                'gia_ve' => (float)$row['gia_ve'],
+                'ten_loai_xe' => $row['ten_loai_xe'],
+                'loai' => $row['loai'],
+                'suc_chua' => (int)$row['suc_chua'],
+                'so_ghe_con_trong' => max(0, (int)$row['so_ghe_con_trong']),
+            ];
+        }
+        $stmt->close();
+
+        return $trips;
+    }
+
     /**
      * Tao mot don dat ve moi
      */
@@ -37,59 +92,61 @@ class DatVeModel
         return $id;
     }
 
-    public function layThongTinChoNgoi(string $routeSlug, string $travelDate, string $requestedDepartureTime, string $selectedType): array
+    public function layThongTinChoNgoi(
+        string $routeSlug,
+        string $travelDate,
+        string $requestedDepartureTime,
+        string $selectedType,
+        ?int $tripId = null
+    ): array
     {
         $departureTime = $travelDate . ' ' . $requestedDepartureTime . ':00';
+        $dateStart = $travelDate . ' 00:00:00';
+        $dateEnd = date('Y-m-d 00:00:00', strtotime($travelDate . ' +1 day'));
+        $tripFilter = $tripId === null
+            ? ' AND cx.gio_khoi_hanh = ?'
+            : ' AND cx.ma_chuyen = ? AND cx.gio_khoi_hanh >= ? AND cx.gio_khoi_hanh < ?';
         $stmt = $this->conn->prepare(
             "SELECT cx.ma_chuyen, cx.trang_thai, lx.so_ghe AS suc_chua
              FROM chuyen_xe cx
              INNER JOIN tuyen_duong td ON td.ma_tuyen = cx.ma_tuyen
              INNER JOIN xe x ON x.ma_xe = cx.ma_xe
              INNER JOIN loai_xe lx ON lx.ma_loai_xe = x.ma_loai_xe
-             WHERE td.slug = ? AND cx.gio_khoi_hanh = ?
+             WHERE td.slug = ?
+               AND cx.trang_thai IN ('mo_ban', 'het_cho')
+               AND cx.gio_khoi_hanh > CURRENT_TIMESTAMP
                AND ((? = 'ghe' AND (LOWER(lx.ten_loai_xe) LIKE '%ghế%' OR LOWER(lx.ten_loai_xe) LIKE '%limousine%'))
-                    OR (? = 'giuong' AND (LOWER(lx.ten_loai_xe) LIKE '%giường%' OR LOWER(lx.ten_loai_xe) LIKE '%phòng%')))
+                    OR (? = 'giuong' AND (LOWER(lx.ten_loai_xe) LIKE '%giường%' OR LOWER(lx.ten_loai_xe) LIKE '%phòng%')))" . $tripFilter . "
              ORDER BY cx.ma_chuyen
              LIMIT 1"
         );
-        $stmt->bind_param('ssss', $routeSlug, $departureTime, $selectedType, $selectedType);
+        if ($tripId === null) {
+            $stmt->bind_param('ssss', $routeSlug, $selectedType, $selectedType, $departureTime);
+        } else {
+            $stmt->bind_param('ssisss', $routeSlug, $selectedType, $selectedType, $tripId, $dateStart, $dateEnd);
+        }
         $stmt->execute();
         $trip = $stmt->get_result()->fetch_assoc();
         $stmt->close();
 
-        if ($trip) {
-            $tripId = (int)$trip['ma_chuyen'];
-            $capacity = (int)$trip['suc_chua'];
-            $status = $trip['trang_thai'];
-            $taken = $this->layMaGheDaDat($tripId);
-        } else {
-            $vehicleStmt = $this->conn->prepare(
-                "SELECT lx.so_ghe AS suc_chua
-                 FROM xe x
-                 INNER JOIN loai_xe lx ON lx.ma_loai_xe = x.ma_loai_xe
-                 WHERE x.trang_thai = 'hoat_dong'
-                   AND ((? = 'ghe' AND (LOWER(lx.ten_loai_xe) LIKE '%ghế%' OR LOWER(lx.ten_loai_xe) LIKE '%limousine%'))
-                        OR (? = 'giuong' AND (LOWER(lx.ten_loai_xe) LIKE '%giường%' OR LOWER(lx.ten_loai_xe) LIKE '%phòng%')))
-                 ORDER BY x.ma_xe
-                 LIMIT 1"
-            );
-            $vehicleStmt->bind_param('ss', $selectedType, $selectedType);
-            $vehicleStmt->execute();
-            $vehicle = $vehicleStmt->get_result()->fetch_assoc();
-            $vehicleStmt->close();
-            if (!$vehicle) {
-                throw new RuntimeException('Không tìm thấy xe phù hợp để xác định sức chứa.');
-            }
-
-            $tripId = null;
-            $capacity = (int)$vehicle['suc_chua'];
-            $status = 'mo_ban';
-            $taken = [];
+        if (!$trip) {
+            return [
+                'ma_chuyen' => null,
+                'trang_thai' => 'chua_len_lich',
+                'suc_chua' => 0,
+                'so_ghe_da_dat' => 0,
+                'so_ghe_con_trong' => 0,
+                'ghe_da_dat' => [],
+            ];
         }
+
+        $tripId = (int)$trip['ma_chuyen'];
+        $capacity = (int)$trip['suc_chua'];
+        $taken = $this->layMaGheDaDat($tripId);
 
         return [
             'ma_chuyen' => $tripId,
-            'trang_thai' => $status,
+            'trang_thai' => $trip['trang_thai'],
             'suc_chua' => $capacity,
             'so_ghe_da_dat' => count($taken),
             'so_ghe_con_trong' => max(0, $capacity - count($taken)),
@@ -135,7 +192,7 @@ class DatVeModel
         if (!$trip) {
             throw new RuntimeException('Không tìm thấy chuyến xe.');
         }
-        if (!in_array($trip['trang_thai'], ['mo_ban', 'het_cho'], true)) {
+        if ($trip['trang_thai'] !== 'mo_ban') {
             throw new DomainException('Chuyến xe không còn mở bán.');
         }
 
@@ -193,65 +250,49 @@ class DatVeModel
         }
     }
 
-    public function taoHoacLayChuyen(string $routeSlug, string $travelDate, string $requestedDepartureTime, string $selectedType, float $ticketPrice): int
+    public function timChuyenDatVe(
+        int $tripId,
+        string $routeSlug,
+        string $travelDate,
+        string $expectedDepartureTime,
+        string $selectedType
+    ): ?array
     {
-        $departureTime = $travelDate . ' ' . $requestedDepartureTime . ':00';
-
+        $dateStart = $travelDate . ' 00:00:00';
+        $dateEnd = date('Y-m-d 00:00:00', strtotime($travelDate . ' +1 day'));
         $stmt = $this->conn->prepare(
-            "SELECT cx.ma_chuyen, cx.trang_thai
+            "SELECT cx.ma_chuyen, cx.gio_khoi_hanh, cx.gia_ve, cx.trang_thai
              FROM chuyen_xe cx
              INNER JOIN tuyen_duong td ON td.ma_tuyen = cx.ma_tuyen
              INNER JOIN xe x ON x.ma_xe = cx.ma_xe
              INNER JOIN loai_xe lx ON lx.ma_loai_xe = x.ma_loai_xe
-             WHERE td.slug = ? AND cx.gio_khoi_hanh = ?
+             WHERE cx.ma_chuyen = ?
+               AND td.slug = ?
+               AND cx.gio_khoi_hanh >= ?
+               AND cx.gio_khoi_hanh < ?
+               AND cx.gio_khoi_hanh > CURRENT_TIMESTAMP
+               AND cx.trang_thai = 'mo_ban'
+               AND TIME_FORMAT(cx.gio_khoi_hanh, '%H:%i') = ?
                AND ((? = 'ghe' AND (LOWER(lx.ten_loai_xe) LIKE '%ghế%' OR LOWER(lx.ten_loai_xe) LIKE '%limousine%'))
                     OR (? = 'giuong' AND (LOWER(lx.ten_loai_xe) LIKE '%giường%' OR LOWER(lx.ten_loai_xe) LIKE '%phòng%')))
-             ORDER BY cx.ma_chuyen
-             LIMIT 1"
+             LIMIT 1
+             FOR UPDATE"
         );
-        $stmt->bind_param('ssss', $routeSlug, $departureTime, $selectedType, $selectedType);
+        $stmt->bind_param(
+            'issssss',
+            $tripId,
+            $routeSlug,
+            $dateStart,
+            $dateEnd,
+            $expectedDepartureTime,
+            $selectedType,
+            $selectedType
+        );
         $stmt->execute();
         $trip = $stmt->get_result()->fetch_assoc();
         $stmt->close();
-        if ($trip) {
-            if (!in_array($trip['trang_thai'], ['mo_ban', 'het_cho'], true)) {
-                throw new DomainException('Chuyến xe không còn mở bán.');
-            }
-            return (int) $trip['ma_chuyen'];
-        }
 
-        $stmt = $this->conn->prepare(
-            "SELECT td.ma_tuyen, x.ma_xe
-             FROM tuyen_duong td
-             JOIN xe x ON x.trang_thai = 'hoat_dong'
-             JOIN loai_xe lx ON lx.ma_loai_xe = x.ma_loai_xe
-             WHERE td.slug = ?
-               AND ((? = 'ghe' AND (LOWER(lx.ten_loai_xe) LIKE '%ghế%' OR LOWER(lx.ten_loai_xe) LIKE '%limousine%'))
-                    OR (? = 'giuong' AND (LOWER(lx.ten_loai_xe) LIKE '%giường%' OR LOWER(lx.ten_loai_xe) LIKE '%phòng%')))
-             ORDER BY x.ma_xe
-             LIMIT 1"
-        );
-        $stmt->bind_param('sss', $routeSlug, $selectedType, $selectedType);
-        $stmt->execute();
-        $fleet = $stmt->get_result()->fetch_assoc();
-        $stmt->close();
-
-        if (!$fleet) {
-            throw new RuntimeException('Không tìm thấy phương tiện phù hợp cho tuyến này.');
-        }
-
-        $arrival = date('Y-m-d H:i:s', strtotime($departureTime) + 6 * 3600);
-        $status = 'mo_ban';
-        $stmt = $this->conn->prepare(
-            "INSERT INTO chuyen_xe (ma_tuyen, ma_xe, gio_khoi_hanh, gio_den_du_kien, gia_ve, trang_thai)
-             VALUES (?, ?, ?, ?, ?, ?)"
-        );
-        $stmt->bind_param('iissds', $fleet['ma_tuyen'], $fleet['ma_xe'], $departureTime, $arrival, $ticketPrice, $status);
-        $stmt->execute();
-        $tripId = (int) $this->conn->insert_id;
-        $stmt->close();
-
-        return $tripId;
+        return $trip ?: null;
     }
 
     public function layHoacTaoMaGhe(int $tripId, string $seatCode): int
@@ -325,18 +366,18 @@ class DatVeModel
     }
 
     /**
-     * Lay lich su dat ve cua khach hang (theo ma_nguoi_dung hoac email)
+     * Lay lich su dat ve theo ma nguoi dung.
      */
-    public function layLichSuTheoUser(int $userId, string $email = ''): array
+    public function layLichSuTheoUser(int $userId): array
     {
         $stmt = $this->conn->prepare(
             'SELECT ma_dat_ve_id, ma_dat_ve, ten_khach_hang, sdt_khach_hang, email_khach_hang,
                     tong_tien, thanh_tien, trang_thai, ghi_chu, ngay_dat
              FROM dat_ve
-             WHERE ma_nguoi_dung = ? OR (email_khach_hang = ? AND email_khach_hang <> "")
+             WHERE ma_nguoi_dung = ?
              ORDER BY ngay_dat DESC, ma_dat_ve_id DESC'
         );
-        $stmt->bind_param('is', $userId, $email);
+        $stmt->bind_param('i', $userId);
         $stmt->execute();
         $result = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
         $stmt->close();

@@ -16,10 +16,16 @@ Các migration cần chạy theo thứ tự tên:
 6. `006_customer_routes.sql`
 7. `007_payment_flow.sql`
 8. `008_recruitment_applications.sql`
+9. `009_admin_permissions_audit.sql`
+10. `010_tour_content.sql`
+11. `011_tour_descriptions.sql`
+12. `012_service_banners.sql`
 
-Schema/migration tạo các nhóm dữ liệu tài khoản và vai trò; tuyến, xe, ghế và chuyến; đặt vé và thanh toán; lịch sử giao dịch; dịch vụ và vận đơn; liên hệ, nội dung công khai và hồ sơ ứng tuyển. Tuyến khách hàng, giá ghế/giường và giờ khởi hành được đọc trực tiếp từ SQL.
+Schema/migration tạo các nhóm dữ liệu tài khoản và vai trò; tuyến, xe, ghế và chuyến; đặt vé và thanh toán; lịch sử giao dịch; dịch vụ và vận đơn; liên hệ, nội dung công khai và hồ sơ ứng tuyển. Trang chủ và trang đặt vé chỉ hiển thị chuyến theo ngày được nhân viên tạo trong `chuyen_xe`, đang mở bán và còn chỗ; giá đặt vé lấy từ chính chuyến đó.
 
 Nội dung tour du lịch công khai được lưu trong bảng `tour_du_lich` do migration `010_tour_content.sql`. Trang chủ chỉ nạp và trình bày dữ liệu, không còn lưu mảng mô tả tour trong PHP. Khi chuyển sang trang đặt vé, hệ thống tìm tour theo slug hoặc slug tuyến để hiển thị khung giới thiệu và mô tả hành trình.
+
+Banner của trang Dịch vụ được lưu trong bảng `dich_vu_banner` do migration `012_service_banners.sql`. Nhân viên có quyền quản lý nội dung website có thể thêm, sửa, sắp xếp, ẩn hoặc xóa banner trong mục **Nội dung → Banner trang Dịch vụ**.
 
 - Migration `001` tạo `vai_tro` và `nguoi_dung`; mật khẩu tài khoản phải được băm bằng `password_hash()` trong ứng dụng hoặc seed.
 - Migration `006` bổ sung cột `gia_ve_giuong_nam`, cập nhật giá và thêm các tuyến/giờ khởi hành phục vụ khách hàng từ Bạc Liêu.
@@ -47,13 +53,14 @@ Lệnh tạo database mới khuyến nghị:
 php Website_Customer/backend/tools/install.php
 ```
 
-Trên database mới, installer nhập schema khởi tạo `database/website_tainguyen.sql` rồi áp dụng migration `008_recruitment_applications.sql`. Installer không chạy tự động các migration `001-007` vì chúng là quy trình nâng cấp cho database đã dùng schema khởi tạo.
+Installer nhập schema khởi tạo `database/website_tainguyen.sql` nếu chưa có bảng `vai_tro`, sau đó áp dụng các migration `008-012`. Các migration đã chạy được ghi trong `schema_migrations`. Nếu database cũ chưa có bảng theo dõi này, installer ghi nhận các migration tương ứng với những bảng đã tồn tại làm baseline để không chạy lại các seed/cập nhật nội dung tour hoặc khôi phục banner đã bị xóa.
 
 ## Cài đặt an toàn
 
 - Sao lưu trước khi chạy SQL trên database có dữ liệu.
 - Schema khởi tạo là dành cho database mới; không import lặp lại.
-- Chạy migrations `001-008` theo thứ tự trên database mới; không chạy lại migration đã áp dụng.
+- Với database trống, chạy các migration `001-012` theo thứ tự hoặc dùng installer; không chạy lại migration đã áp dụng.
+- Sao lưu trước khi dùng installer trên database hiện có. Installer không tự phát hiện mọi trường hợp schema bị chỉnh sửa một phần.
 - Chỉ chạy migration `006` trên database chưa có cột `gia_ve_giuong_nam`; kiểm tra schema trước khi chạy.
 - Migration `007` yêu cầu bảng `dat_ve` đã tồn tại. Migration `008` yêu cầu bảng `tuyen_dung` đã tồn tại.
 - Không commit thông tin xác thực thật.

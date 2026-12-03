@@ -50,12 +50,18 @@ $requestMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 // - đổi mật khẩu
 if ($requestMethod === 'POST') {
     $action = is_string($_POST['action'] ?? null) ? trim($_POST['action']) : '';
-    $securityCode = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : '';
 
-    if (!hash_equals($_SESSION['csrf_token'], $securityCode)) {
+    if (!csrf_verify($_POST['csrf_token'] ?? null)) {
         $errors[] = 'Phiên làm việc đã hết hạn hoặc mã bảo mật không khớp. Vui lòng thử lại.';
     } elseif ($action === 'logout') {
-        unset($_SESSION['account']);
+        unset(
+            $_SESSION['account'],
+            $_SESSION['my_bookings'],
+            $_SESSION['booking_result'],
+            $_SESSION['service_booking_flash'],
+            $_SESSION['recruitment_flash'],
+            $_SESSION['contact_flash']
+        );
         if (!headers_sent()) {
             session_regenerate_id(true);
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -116,6 +122,13 @@ if ($requestMethod === 'POST') {
             } elseif ($isStaffLogin && !$isStaff) {
                 $errors[] = 'Tài khoản này không có quyền truy cập khu vực nhân viên.';
             } else {
+                unset(
+                    $_SESSION['my_bookings'],
+                    $_SESSION['booking_result'],
+                    $_SESSION['service_booking_flash'],
+                    $_SESSION['recruitment_flash'],
+                    $_SESSION['contact_flash']
+                );
                 $_SESSION['account'] = [
                     'id'      => (int)$foundUser['ma_nguoi_dung'],
                     'name'    => $foundUser['ho_ten'],
@@ -180,6 +193,13 @@ if ($requestMethod === 'POST') {
                             $passwordHash
                         );
 
+                        unset(
+                            $_SESSION['my_bookings'],
+                            $_SESSION['booking_result'],
+                            $_SESSION['service_booking_flash'],
+                            $_SESSION['recruitment_flash'],
+                            $_SESSION['contact_flash']
+                        );
                         $_SESSION['account'] = [
                             'id'      => $newUserId,
                             'name'    => $personFullName,

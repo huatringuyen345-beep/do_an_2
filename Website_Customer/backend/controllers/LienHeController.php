@@ -9,6 +9,15 @@ require_once __DIR__ . '/../models/LienHeModel.php';
 $errors = [];
 $wasSubmitted = false;
 $requestType = 'lien_he';
+$contactFlash = $_SESSION['contact_flash'] ?? null;
+unset($_SESSION['contact_flash']);
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' && is_array($contactFlash)) {
+    $currentPage = basename((string)($_SERVER['SCRIPT_NAME'] ?? ''));
+    if (($contactFlash['page'] ?? '') === $currentPage) {
+        $wasSubmitted = true;
+        $requestType = (string)($contactFlash['request_type'] ?? 'lien_he');
+    }
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $readPost = static function (string $key): string {
@@ -97,7 +106,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $contactTitle,
                     $contactMessage
                 )) {
-                    $wasSubmitted = true;
+                    $redirectPage = $requestType === 'huy_ve' ? 'HoTro.php' : 'LienHe.php';
+                    $_SESSION['contact_flash'] = [
+                        'page' => $redirectPage,
+                        'request_type' => $requestType,
+                    ];
+                    header('Location: ' . $redirectPage . ($requestType === 'huy_ve' ? '#yeu-cau-huy' : '#gui-tin'), true, 303);
+                    exit;
                 } else {
                     $errors[] = 'Hệ thống chưa thể gửi yêu cầu lúc này. Vui lòng thử lại sau.';
                 }

@@ -23,7 +23,7 @@ if (in_array($_SESSION['account']['role'] ?? '', ['quan_tri', 'nhan_vien'], true
     exit;
 }
 if (!empty($_SESSION['account']['id']) && !$isStaffLogin) {
-    header('Location: TaiKhoan.php', true, 302);
+    header('Location: Index.php', true, 302);
     exit;
 }
 

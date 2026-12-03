@@ -38,6 +38,7 @@ $navGroups = [
     ],
     'NỘI DUNG' => [
         ['news', 'Tin tức & thông báo', 'modules/content/news.php', 'noi_dung', '✦'],
+        ['service-banners', 'Banner trang Dịch vụ', 'modules/content/service-banners.php', 'noi_dung', '▧'],
     ],
     'BÁO CÁO' => [
         ['reports', 'Thống kê doanh thu', 'modules/reports/reports.php', 'thong_ke', '▥'],
@@ -62,7 +63,7 @@ $homeLink = admin_url(admin_home_path());
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= admin_e($pageTitle) ?> | Tài Nguyên</title>
-    <link rel="stylesheet" href="<?= admin_e(admin_asset_url('css/admin.css')) ?>">
+    <link rel="stylesheet" href="<?= admin_e(admin_asset_url('css/admin.css')) ?>?v=<?= (int) filemtime(__DIR__ . '/../assets/css/admin.css') ?>">
 </head>
 <body>
 <div class="admin-shell">

@@ -4,10 +4,7 @@
     var routes = Array.isArray(window.TAI_NGUYEN_ROUTES) ? window.TAI_NGUYEN_ROUTES : [];
     var today = new Date();
     var state = {
-        fromCity: 'Bạc Liêu',
         toCity: '',
-        tripMode: 'oneway',
-        returnDate: '',
         departDate: [
             today.getFullYear(),
             String(today.getMonth() + 1).padStart(2, '0'),
@@ -15,6 +12,8 @@
         ].join('-'),
         passengers: 1
     };
+    var selectedRoute = null;
+    var tripRequestId = 0;
 
     function formatMoney(amount) {
         return Number(amount).toLocaleString('vi-VN') + 'đ';
@@ -33,26 +32,22 @@
     }
 
     function findRouteByName(name) {
-        var normalized = name.toLowerCase();
+        var normalized = String(name || '').toLowerCase();
         return routes.find(function (route) {
             return route.name.toLowerCase().indexOf(normalized) !== -1;
         });
     }
 
-    function findRouteByCityName(name) {
-        return findRouteByName(name);
-    }
-
-    function goToBooking(route) {
+    function goToBooking(route, trip) {
         if (!route) return;
         var params = new URLSearchParams();
         params.set('tuyen', route.slug);
         params.set('ngay', state.departDate);
         params.set('sl', String(state.passengers));
-        if (route.selectedDeparture) params.set('gio', route.selectedDeparture);
-        if (state.tripMode === 'roundtrip') {
-            params.set('chieu', 'di');
-            params.set('ve', state.returnDate);
+        if (trip) {
+            params.set('trip_id', String(trip.ma_chuyen));
+            params.set('gio', trip.gio);
+            params.set('loai', trip.loai);
         }
         window.location.href = 'DatVe.php?' + params.toString();
     }
@@ -71,44 +66,94 @@
         if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
+    function applyTimeFilters() {
+        var container = document.getElementById('tripsListContainer');
+        var count = document.getElementById('resultsCountNumber');
+        if (!container) return;
+        var selected = Array.from(document.querySelectorAll('input[name="filterTime"]:checked')).map(function (input) {
+            return input.value;
+        });
+        var shown = 0;
+        Array.from(container.querySelectorAll('.trip-card')).forEach(function (card) {
+            var time = (card.dataset.departure || '00:00').substring(0, 5);
+            var hour = parseInt(time.substring(0, 2), 10);
+            var matches = !selected.length
+                || (selected.indexOf('early') !== -1 && hour < 6)
+                || (selected.indexOf('morning') !== -1 && hour >= 6 && hour < 12)
+                || (selected.indexOf('afternoon') !== -1 && hour >= 12 && hour < 18)
+                || (selected.indexOf('night') !== -1 && hour >= 18);
+            card.hidden = !matches;
+            if (matches) shown++;
+        });
+        if (count) count.textContent = String(shown);
+    }
+
     function renderTripsForRoute(route) {
         var container = document.getElementById('tripsListContainer');
         var count = document.getElementById('resultsCountNumber');
         var routeHeader = document.getElementById('resultsRouteHeader');
         if (!container || !route) return;
 
-        routeHeader.textContent = 'Bạc Liêu ➔ ' + route.name;
-        count.textContent = String(route.departures.length);
-        container.innerHTML = '';
+        selectedRoute = route;
+        var currentRequestId = ++tripRequestId;
+        if (routeHeader) routeHeader.textContent = 'Bạc Liêu ➔ ' + route.name;
+        if (count) count.textContent = '0';
+        container.setAttribute('aria-busy', 'true');
+        container.innerHTML = '<p class="empty">Đang tải lịch chuyến đã được lên lịch...</p>';
 
-        if (!route.departures.length) {
-            container.innerHTML = '<div style="padding:32px;text-align:center;background:#fff;border:1px dashed #cbd5e1;border-radius:12px;">Chưa có giờ khởi hành trong cơ sở dữ liệu cho tuyến này.</div>';
-            return;
-        }
+        var params = new URLSearchParams({ route: route.slug, date: state.departDate });
+        fetch('ChuyenXe.php?' + params.toString(), {
+            headers: { Accept: 'application/json' }
+        }).then(function (response) {
+            if (!response.ok) throw new Error('Trip schedule request failed.');
+            return response.json();
+        }).then(function (payload) {
+            if (currentRequestId !== tripRequestId) return;
+            if (!Array.isArray(payload.trips)) throw new Error('Trip schedule response is invalid.');
+            container.innerHTML = '';
+            if (!payload.trips.length) {
+                container.setAttribute('aria-busy', 'false');
+                container.innerHTML = '<div class="empty" role="status">Chưa có chuyến được lên lịch còn chỗ cho ngày này. Hãy chọn ngày khác hoặc liên hệ <a href="HoTro.php">bộ phận hỗ trợ</a>.</div>';
+                if (count) count.textContent = '0';
+                return;
+            }
 
-        route.departures.forEach(function (departure) {
-            var time = departure.substring(0, 5);
-            var card = document.createElement('article');
-            card.className = 'trip-card';
-            card.dataset.departure = departure;
-            card.dataset.route = route.slug;
-            card.innerHTML =
-                '<div class="trip-card-main">' +
-                    '<div class="trip-info-left">' +
-                        '<span class="trip-bus-type-tag">Ghế ngồi / Giường nằm</span>' +
-                        '<div class="trip-timeline">' +
-                            '<div class="timeline-point"><span class="time">' + escapeHtml(time) + '</span><span class="place">Bạc Liêu</span></div>' +
-                            '<div class="timeline-duration-indicator"><span>' + escapeHtml(route.duration) + '</span><div class="timeline-bar"></div><span style="font-size:.75rem;color:#10b981">✓ Chạy thẳng</span></div>' +
-                            '<div class="timeline-point" style="text-align:right"><span class="time">Theo lịch thực tế</span><span class="place">' + escapeHtml(route.name) + '</span></div>' +
+            payload.trips.forEach(function (trip) {
+                var time = String(trip.gio || '').substring(0, 5);
+                var bookingParams = new URLSearchParams({
+                    tuyen: route.slug,
+                    ngay: state.departDate,
+                    sl: String(state.passengers),
+                    trip_id: String(trip.ma_chuyen),
+                    gio: time,
+                    loai: trip.loai
+                });
+                var card = document.createElement('article');
+                card.className = 'trip-card';
+                card.dataset.departure = time;
+                card.dataset.route = route.slug;
+                card.dataset.price = String(trip.gia_ve);
+                card.innerHTML =
+                    '<div class="trip-card-main">' +
+                        '<div class="trip-info-left">' +
+                            '<span class="trip-bus-type-tag">' + escapeHtml(trip.ten_loai_xe) + '</span>' +
+                            '<div class="trip-timeline">' +
+                                '<div class="timeline-point"><span class="time">' + escapeHtml(time) + '</span><span class="place">Bạc Liêu</span></div>' +
+                                '<div class="timeline-duration-indicator"><span>' + escapeHtml(route.duration) + '</span><div class="timeline-bar"></div><span style="font-size:.75rem;color:#10b981">✓ Chạy thẳng</span></div>' +
+                                '<div class="timeline-point" style="text-align:right"><span class="time">Còn ' + Number(trip.so_ghe_con_trong) + ' chỗ</span><span class="place">' + escapeHtml(route.name) + '</span></div>' +
+                            '</div>' +
                         '</div>' +
-                    '</div>' +
-                    '<div class="trip-action-right"><span class="trip-seat-availability">Giá từ ' + formatMoney(route.seatPrice) + '</span><button type="button" class="btn btn-primary btn-block btn-select-trip">Chọn chuyến</button></div>' +
-                '</div>';
-            card.querySelector('.btn-select-trip').addEventListener('click', function () {
-                route.selectedDeparture = time;
-                goToBooking(route);
+                        '<div class="trip-action-right"><span class="trip-seat-availability">' + formatMoney(trip.gia_ve) + ' / vé</span><a class="btn btn-primary btn-block btn-select-trip" href="DatVe.php?' + escapeHtml(bookingParams.toString()) + '">Chọn chuyến</a></div>' +
+                    '</div>';
+                container.appendChild(card);
             });
-            container.appendChild(card);
+            container.setAttribute('aria-busy', 'false');
+            applyTimeFilters();
+        }).catch(function () {
+            if (currentRequestId !== tripRequestId) return;
+            container.setAttribute('aria-busy', 'false');
+            container.innerHTML = '<p class="empty" role="alert">Không tải được lịch chuyến. Vui lòng thử lại sau.</p>';
+            if (count) count.textContent = '0';
         });
     }
 
@@ -131,12 +176,7 @@
                 state.departDate = departInput.value;
                 var dateLabel = document.getElementById('departDateVal');
                 if (dateLabel) dateLabel.textContent = departInput.value.split('-').reverse().join('/');
-                var returnInput = document.getElementById('returnDateInput');
-                if (returnInput) {
-                    returnInput.min = state.departDate;
-                    if (!returnInput.value || returnInput.value < state.departDate) returnInput.value = state.departDate;
-                    state.returnDate = returnInput.value;
-                }
+                if (selectedRoute) renderTripsForRoute(selectedRoute);
             });
             var departBox = document.getElementById('fieldBoxDepart');
             if (departBox) {
@@ -156,16 +196,6 @@
         var selectedCity = document.getElementById('toCityVal');
         if (selectedCity) state.toCity = selectedCity.textContent.trim();
 
-        var swapButton = document.getElementById('btnSwapLocations');
-        if (swapButton) {
-            swapButton.addEventListener('click', function () {
-                var route = findRouteByCityName(state.toCity);
-                var params = new URLSearchParams({ chieu: 've' });
-                if (route) params.set('tuyen', route.slug);
-                window.location.href = 'DatVe.php?' + params.toString();
-            });
-        }
-
         document.querySelectorAll('.search-tab-btn').forEach(function (button) {
             button.addEventListener('click', function () {
                 document.querySelectorAll('.search-tab-btn').forEach(function (item) { item.classList.remove('active'); });
@@ -178,50 +208,6 @@
                 }
             });
         });
-
-        var returnBox = document.getElementById('returnDateBox');
-        var returnInput = document.getElementById('returnDateInput');
-        var returnValue = document.getElementById('returnDateVal');
-        if (returnInput) {
-            returnInput.min = state.departDate;
-            returnInput.value = state.departDate;
-            state.returnDate = state.departDate;
-        }
-        document.querySelectorAll('input[name="tripMode"]').forEach(function (radio) {
-            radio.addEventListener('change', function () {
-                state.tripMode = radio.value;
-                var roundtrip = radio.value === 'roundtrip';
-                if (returnBox) {
-                    returnBox.style.opacity = roundtrip ? '1' : '0.5';
-                    returnBox.style.pointerEvents = roundtrip ? 'auto' : 'none';
-                }
-            });
-        });
-        if (returnBox && returnInput) {
-            var openReturnPicker = function () {
-                var checkedMode = document.querySelector('input[name="tripMode"]:checked');
-                if (!checkedMode || checkedMode.value !== 'roundtrip') {
-                    showToast('Chọn “Khứ hồi” trước khi chọn ngày về.', 'error');
-                    return;
-                }
-                if (typeof returnInput.showPicker === 'function') returnInput.showPicker();
-                else returnInput.focus();
-            };
-            returnBox.addEventListener('click', openReturnPicker);
-            returnBox.addEventListener('keydown', function (event) {
-                if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    openReturnPicker();
-                }
-            });
-            returnInput.addEventListener('change', function () {
-                if (!returnInput.value || returnInput.value < state.departDate) {
-                    returnInput.value = state.departDate;
-                }
-                state.returnDate = returnInput.value;
-                if (returnValue) returnValue.textContent = returnInput.value.split('-').reverse().join('/');
-            });
-        }
 
         var passengerField = document.getElementById('passengersField');
         var passengerValue = document.getElementById('passengersVal');
@@ -249,7 +235,7 @@
         var searchButton = document.getElementById('btnMainSearch');
         if (searchButton) {
             searchButton.addEventListener('click', function () {
-                var route = findRouteByCityName(state.toCity);
+                var route = findRouteByName(state.toCity);
                 if (route) {
                     goToBooking(route);
                 } else {
@@ -314,7 +300,9 @@
                 if (!container) return;
                 var cards = Array.from(container.querySelectorAll('.trip-card'));
                 cards.sort(function (a, b) {
-                    return (chip.dataset.sort === 'price-asc') ? 0 : (a.dataset.departure || '').localeCompare(b.dataset.departure || '');
+                    return chip.dataset.sort === 'price-asc'
+                        ? Number(a.dataset.price || 0) - Number(b.dataset.price || 0)
+                        : (a.dataset.departure || '').localeCompare(b.dataset.departure || '');
                 });
                 cards.forEach(function (card) { container.appendChild(card); });
             });
@@ -331,23 +319,7 @@
 
         document.querySelectorAll('input[name="filterTime"]').forEach(function (checkbox) {
             checkbox.addEventListener('change', function () {
-                var container = document.getElementById('tripsListContainer');
-                var selected = Array.from(document.querySelectorAll('input[name="filterTime"]:checked')).map(function (input) { return input.value; });
-                if (!container) return;
-                var shown = 0;
-                Array.from(container.querySelectorAll('.trip-card')).forEach(function (card) {
-                    var time = (card.dataset.departure || '00:00').substring(0, 5);
-                    var hour = parseInt(time.substring(0, 2), 10);
-                    var match = !selected.length ||
-                        (selected.indexOf('early') !== -1 && hour < 6) ||
-                        (selected.indexOf('morning') !== -1 && hour >= 6 && hour < 12) ||
-                        (selected.indexOf('afternoon') !== -1 && hour >= 12 && hour < 18) ||
-                        (selected.indexOf('night') !== -1 && hour >= 18);
-                    card.hidden = !match;
-                    if (match) shown++;
-                });
-                var count = document.getElementById('resultsCountNumber');
-                if (count) count.textContent = String(shown);
+                applyTimeFilters();
             });
         });
 
@@ -460,8 +432,10 @@
 
         var tourDialog = document.getElementById('tourDetailDialog');
         if (tourDialog) {
+            var dialogScrollPosition = 0;
             document.querySelectorAll('[data-tour-detail]').forEach(function (button) {
                 button.addEventListener('click', function () {
+                    dialogScrollPosition = window.scrollY;
                     var title = button.getAttribute('data-tour-title') || '';
                     var image = button.getAttribute('data-tour-image') || '';
                     var duration = button.getAttribute('data-tour-duration') || '';
@@ -493,8 +467,17 @@
 
             var closeDialog = function () {
                 if (typeof tourDialog.close === 'function') tourDialog.close();
-                else tourDialog.removeAttribute('open');
+                else {
+                    tourDialog.removeAttribute('open');
+                    window.scrollTo(0, dialogScrollPosition);
+                }
             };
+            tourDialog.addEventListener('close', function () {
+                var scrollPosition = dialogScrollPosition;
+                window.requestAnimationFrame(function () {
+                    window.scrollTo(0, scrollPosition);
+                });
+            });
             document.querySelectorAll('[data-tour-dialog-close]').forEach(function (button) {
                 button.addEventListener('click', closeDialog);
             });

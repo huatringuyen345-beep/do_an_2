@@ -51,7 +51,7 @@ Backend khách hàng dùng `bootstrap.php` làm điểm khởi tạo chung; `dat
 
 1. Đặt project trong `C:\xampp\htdocs\Website_TaiNguyen`.
 2. Khởi động **Apache** và **MySQL** trong XAMPP.
-3. Tạo database bằng lệnh `php Website_Customer/backend/tools/install.php` từ thư mục gốc. Script chỉ nhập schema khởi tạo khi bảng `vai_tro` chưa tồn tại, sau đó áp dụng migration `008_recruitment_applications.sql`, `009_admin_permissions_audit.sql` và `010_tour_content.sql`. Với database hiện có, sao lưu trước và chạy các migration còn thiếu theo thứ tự `001` đến `010`.
+3. Tạo database bằng lệnh `php Website_Customer/backend/tools/install.php` từ thư mục gốc. Script chỉ nhập schema khởi tạo khi bảng `vai_tro` chưa tồn tại, sau đó áp dụng và ghi nhận migration `008` đến `012` trong `schema_migrations`. Với database hiện có, sao lưu trước khi chạy installer; các bảng migration đã có được ghi nhận làm baseline để tránh chạy lại seed/cập nhật dữ liệu.
 4. Cấu hình các biến môi trường PHP/Apache theo `.env.example`. Ứng dụng đọc trực tiếp biến môi trường; `.env.example` là mẫu, không tự động được nạp.
 5. Mở trang khách hàng:
 
@@ -61,7 +61,7 @@ Backend khách hàng dùng `bootstrap.php` làm điểm khởi tạo chung; `dat
 
    `http://localhost/Website_TaiNguyen/Website_Customer/pages/Login.php?area=staff`
 
-Database connection không tự import schema khi có request web. Không import lại schema hoặc chạy lại migration trên database đang có dữ liệu. Sao lưu database trước khi thay đổi.
+Database connection không tự import schema khi có request web. Không import lại schema hoặc chạy lại migration thủ công trên database đang có dữ liệu. Sao lưu database trước khi thay đổi.
 Tài khoản quản trị demo chỉ dùng local; đổi mật khẩu ngay sau lần đăng nhập đầu và không dùng trên môi trường công khai.
 
 ## Tài liệu

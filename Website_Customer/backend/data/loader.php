@@ -8,6 +8,7 @@ require_once __DIR__ . '/../models/TinTucModel.php';
 require_once __DIR__ . '/../models/TuyenDungModel.php';
 require_once __DIR__ . '/../models/HoiDapModel.php';
 require_once __DIR__ . '/../models/TourDuLichModel.php';
+require_once __DIR__ . '/../models/DichVuBannerModel.php';
 
 if (!isset($conn) || !($conn instanceof mysqli)) {
     throw new RuntimeException('Không thể tải dữ liệu vì chưa kết nối được cơ sở dữ liệu.');
@@ -19,6 +20,7 @@ $news = [];
 $jobs = [];
 $faqs = [];
 $services = [];
+$serviceBanners = [];
 $tourismGroups = [];
 $news_types = [
     'tin-tuc' => 'Tin tức',
@@ -40,12 +42,14 @@ try {
     $recruitmentModel = new TuyenDungModel($conn);
     $faqModel = new HoiDapModel($conn);
     $tourModel = new TourDuLichModel($conn);
+    $serviceBannerModel = new DichVuBannerModel($conn);
 
     $payments = $paymentModel->layPhuongThuc();
     $news = $newsModel->layDanhSach();
     $jobs = $recruitmentModel->layDanhSach();
     $faqs = $faqModel->layDanhSach();
     $tourismGroups = $tourModel->layTatCa();
+    $serviceBanners = $serviceBannerModel->layDanhSachHienThi();
 
     foreach ($serviceModel->layDanhSachDichVuHoatDong() as $row) {
         $services[] = [

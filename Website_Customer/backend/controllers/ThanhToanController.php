@@ -47,16 +47,14 @@ if ($paymentData === null) {
 }
 
 $currentUserId = (int)($_SESSION['account']['id'] ?? 0);
-$currentEmail = (string)($_SESSION['account']['email'] ?? '');
-if ((int)$paymentData['ma_nguoi_dung'] !== $currentUserId && $paymentData['email_khach_hang'] !== $currentEmail) {
+if ($currentUserId < 1 || (int)$paymentData['ma_nguoi_dung'] !== $currentUserId) {
     $_SESSION['account_flash'] = ['error' => 'Bạn không có quyền xử lý giao dịch của đơn này.'];
     header('Location: ../../pages/TaiKhoan.php?tab=ve', true, 303);
     exit;
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($action, ['confirm', 'cancel'], true) && $bookingModel !== null && $paymentModel !== null) {
-    $csrfToken = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : '';
-    if (!hash_equals((string)($_SESSION['csrf_token'] ?? ''), $csrfToken)) {
+    if (!csrf_verify($_POST['csrf_token'] ?? null)) {
         $paymentErrorMessage = 'Phiên làm việc đã hết hạn. Vui lòng tải lại trang và thử lại.';
     } elseif (in_array($paymentData['trang_thai'], ['da_huy', 'hoan_tien', 'da_thanh_toan'], true) || ($paymentData['payment_status'] ?? '') === 'thanh_cong') {
         $paymentErrorMessage = 'Đơn này đã được thanh toán hoặc không còn đủ điều kiện để giao dịch.';

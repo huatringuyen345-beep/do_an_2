@@ -12,7 +12,7 @@ function csrf_token(): string
 function csrf_verify($token): bool
 {
     return is_string($token)
-        && isset($_SESSION['csrf_token'])
+        && is_string($_SESSION['csrf_token'] ?? null)
         && hash_equals($_SESSION['csrf_token'], $token);
 }
 

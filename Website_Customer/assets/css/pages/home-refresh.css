@@ -390,7 +390,12 @@
     padding-top: 4px;
 }
 .tour-dialog {
-    width: min(760px, calc(100% - 32px));
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    margin: 0;
+    width: min(760px, calc(100vw - 32px));
     max-height: calc(100vh - 32px);
     padding: 0;
     border: 0;
@@ -1060,7 +1065,7 @@
 @media (max-width: 1100px) {
     .hero-section.hero-photo { min-height: 0; }
     .hero-photo .hero-title { font-size: clamp(2.45rem, 6vw, 3.8rem); }
-    .search-inputs-grid { grid-template-columns: 1fr auto 1fr 1fr 1fr; }
+    .search-inputs-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr) auto; }
     .search-divider { display: none; }
     .btn-search-action { grid-column: 1 / -1; }
 }
@@ -1080,12 +1085,11 @@
     .search-tabs::-webkit-scrollbar { display: none; }
     .search-tab-btn { flex: 0 0 auto; font-size: 0.82rem; }
     .search-inputs-grid {
-        grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         grid-template-areas:
-            "from swap to"
-            "depart depart passengers"
-            "return return passengers"
-            "search search search";
+            "from to"
+            "depart passengers"
+            "search search";
         gap: 6px;
         padding: 8px;
     }
@@ -1094,10 +1098,8 @@
     .search-field-box .field-sub { font-size: 0.72rem; }
     .search-divider { display: none; }
     #fieldBoxFrom { grid-area: from; }
-    #btnSwapLocations { grid-area: swap; }
     #fieldBoxTo { grid-area: to; }
     #fieldBoxDepart { grid-area: depart; }
-    #returnDateBox { grid-area: return; }
     #passengersField { grid-area: passengers; }
     .btn-search-action { grid-area: search; }
     .quick-tags-row { align-items: flex-start; }
@@ -1115,7 +1117,6 @@
     .faq-section { padding-top: 48px; padding-bottom: 48px; }
 }
 @media (max-width: 420px) {
-    .btn-swap-locations { width: 36px; height: 36px; }
     .search-field-box label { font-size: 0.66rem; }
     .search-field-box .field-val { font-size: 0.88rem; }
     .search-field-box .field-sub { font-size: 0.67rem; }

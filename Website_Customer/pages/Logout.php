@@ -13,12 +13,19 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $csrfToken = $_POST['csrf_token'] ?? '';
-if (!is_string($csrfToken) || !hash_equals($_SESSION['csrf_token'], $csrfToken)) {
+if (!csrf_verify($csrfToken)) {
     http_response_code(403);
     exit('Phiên làm việc không hợp lệ hoặc đã hết hạn. Vui lòng tải lại trang.');
 }
 
-unset($_SESSION['account']);
+unset(
+    $_SESSION['account'],
+    $_SESSION['my_bookings'],
+    $_SESSION['booking_result'],
+    $_SESSION['service_booking_flash'],
+    $_SESSION['recruitment_flash'],
+    $_SESSION['contact_flash']
+);
 session_regenerate_id(true);
 $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 $_SESSION['account_flash'] = ['success' => 'Bạn đã đăng xuất tài khoản an toàn thành công!'];

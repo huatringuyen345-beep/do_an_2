@@ -25,7 +25,7 @@ const ADMIN_PERMISSIONS = [
     'nhan_vien' => 'Quản lý hồ sơ tài xế',
     'dich_vu' => 'Quản lý đơn dịch vụ',
     'lien_he' => 'Xử lý liên hệ khách hàng',
-    'noi_dung' => 'Đăng tin, thông báo và cập nhật bài viết',
+    'noi_dung' => 'Quản lý nội dung website (tin tức, banner)',
 ];
 
 /** Quyền tạm dùng khi chưa chạy migration 009 (giữ hành vi cũ của nhân viên). */

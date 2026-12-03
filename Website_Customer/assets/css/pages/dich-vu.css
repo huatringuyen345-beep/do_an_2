@@ -3,24 +3,31 @@
    ========================================================== */
 
 .service-banner-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
-    padding: 32px 0 8px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px;
+    width: min(100%, 900px);
+    margin: 0 auto;
+    padding: 24px 0 8px;
 }
 .service-banner-panel {
     display: block;
+    flex: 0 1 320px;
+    max-width: 100%;
     min-width: 0;
     overflow: hidden;
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: #eaf2ff;
-    box-shadow: var(--shadow-md);
+    border-radius: var(--radius-md);
+    background: #ffffff;
+    box-shadow: var(--shadow-sm);
     transition: transform 0.22s ease, box-shadow 0.22s ease;
+    color: var(--color-text);
+    text-decoration: none;
 }
 .service-banner-panel:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14);
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
 }
 .service-banner-panel:focus-visible {
     outline: 3px solid rgba(13, 92, 182, 0.48);
@@ -32,11 +39,28 @@
     aspect-ratio: 16 / 9;
     object-fit: cover;
 }
+.service-banner-title {
+    display: block;
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.4;
+}
 
-@media (max-width: 720px) {
+@media (max-width: 600px) {
     .service-banner-grid {
-        grid-template-columns: 1fr;
-        padding-top: 20px;
+        width: min(100%, 360px);
+        padding-top: 18px;
+    }
+
+    .service-block .btn {
+        max-width: 100%;
+        white-space: normal;
+    }
+
+    .service-block .btn span {
+        min-width: 0;
+        overflow-wrap: anywhere;
     }
 }
 

@@ -41,21 +41,76 @@ if (!$tables || $tables->num_rows === 0) {
     }
 }
 
-foreach (['008_recruitment_applications.sql', '009_admin_permissions_audit.sql', '010_tour_content.sql'] as $migrationFile) {
+$existingTables = [];
+$tableResult = $connection->query('SHOW TABLES');
+while ($tableRow = $tableResult->fetch_row()) {
+    $existingTables[$tableRow[0]] = true;
+}
+$tableResult->free();
+
+$connection->query(
+    "CREATE TABLE IF NOT EXISTS `schema_migrations` (
+        `migration` varchar(191) NOT NULL,
+        `applied_at` timestamp NOT NULL DEFAULT current_timestamp(),
+        PRIMARY KEY (`migration`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+);
+
+$migrationBaselines = [
+    '008_recruitment_applications.sql' => 'ho_so_ung_tuyen',
+    '009_admin_permissions_audit.sql' => 'quyen_nguoi_dung',
+    '010_tour_content.sql' => 'tour_du_lich',
+];
+
+foreach ([
+    '008_recruitment_applications.sql',
+    '009_admin_permissions_audit.sql',
+    '010_tour_content.sql',
+    '011_tour_descriptions.sql',
+    '012_service_banners.sql',
+] as $migrationFile) {
     $migrationPath = __DIR__ . '/../../../database/migrations/' . $migrationFile;
     $migration = file_get_contents($migrationPath);
     if ($migration === false) {
         throw new RuntimeException('Could not read migration: ' . $migrationFile);
     }
+
+    $check = $connection->prepare('SELECT 1 FROM schema_migrations WHERE migration = ?');
+    $check->bind_param('s', $migrationFile);
+    $check->execute();
+    $alreadyApplied = $check->get_result()->num_rows > 0;
+    $check->close();
+    if ($alreadyApplied) {
+        continue;
+    }
+
+    $baselineTable = $migrationBaselines[$migrationFile] ?? null;
+    if ($baselineTable !== null && isset($existingTables[$baselineTable])) {
+        $record = $connection->prepare('INSERT INTO schema_migrations (migration) VALUES (?)');
+        $record->bind_param('s', $migrationFile);
+        $record->execute();
+        $record->close();
+        echo 'Recorded existing migration baseline: ' . $migrationFile . "\n";
+        continue;
+    }
+
     $connection->multi_query($migration);
-    while ($connection->more_results() && $connection->next_result()) {
+    do {
         if ($result = $connection->store_result()) {
             $result->free();
         }
-    }
+        if (!$connection->more_results()) {
+            break;
+        }
+    } while ($connection->next_result());
     if ($connection->errno) {
         throw new RuntimeException('Database migration failed: ' . $migrationFile . ' - ' . $connection->error);
     }
+
+    $record = $connection->prepare('INSERT INTO schema_migrations (migration) VALUES (?)');
+    $record->bind_param('s', $migrationFile);
+    $record->execute();
+    $record->close();
 }
 
 echo "Database installed and migrations applied.\n";

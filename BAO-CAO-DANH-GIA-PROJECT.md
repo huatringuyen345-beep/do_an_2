@@ -4,7 +4,7 @@
 
 **Mục đích:** Tóm tắt những phần đã triển khai, phân loại theo quản trị viên, nhân viên và khách hàng; chỉ rõ phần nào đang dùng cơ sở dữ liệu, phần nào chỉ là giao diện/dữ liệu mẫu và các hạng mục cần hoàn thiện.
 
-> Đánh giá dựa trên mã nguồn và schema hiện có. Chưa chạy website với một cơ sở dữ liệu đang hoạt động, nên không khẳng định cấu hình môi trường hiện tại đã chạy được. Dữ liệu tuyến, giá, giờ chạy và nội dung mẫu cần được doanh nghiệp xác minh trước khi dùng thật.
+> Đã chạy PHP lint trên 77 file, smoke test trang chủ và API lịch chuyến (HTTP 200), đồng thời kiểm tra trạng thái rỗng trên trình duyệt. Chưa kiểm thử thao tác ghi đặt vé/dịch vụ hoặc CRUD bằng phiên nhân viên. Dữ liệu tuyến, giá, giờ chạy và nội dung mẫu vẫn cần được doanh nghiệp xác minh trước khi dùng thật.
 
 ## 1. Kết luận chung
 
@@ -18,11 +18,11 @@ Project hiện có nền tảng website PHP tương đối đầy đủ cho demo
 
 Tuy vậy, các luồng cốt lõi chưa khép kín:
 
-1. **Đặt vé từ website chưa đặt chỗ trên một chuyến xe cụ thể.** Danh sách tuyến, giá cơ bản và giờ khởi hành phía khách hàng được đọc từ CSDL, nhưng chưa lấy chuyến chạy theo ngày từ `chuyen_xe`; sơ đồ ghế vẫn được tạo cố định ở giao diện. Yêu cầu chỉ ghi vào bảng `dat_ve`, thông tin ghế/chuyến được gói trong ghi chú. Chưa tạo `chi_tiet_ve`/`thanh_toan` cho yêu cầu mới và chưa kiểm tra ghế còn trống.
-2. **Khách hàng chưa gửi đơn dịch vụ, nhưng hồ sơ ứng tuyển đã được lưu CSDL.** Trang dịch vụ là nội dung giới thiệu/ước tính. Form tuyển dụng kiểm tra dữ liệu, kiểm tra vị trí đang mở và lưu hồ sơ vào bảng `ho_so_ung_tuyen` qua migration `008_recruitment_applications.sql`.
+1. **Đặt vé đã gắn với chuyến cụ thể.** Trang chủ và trang đặt vé lấy chuyến mở bán, chưa khởi hành và còn chỗ từ `chuyen_xe`; giá và ghế lấy từ chuyến/xe tương ứng. Khách không còn tự tạo chuyến ngoài lịch nhân viên. Chưa có cơ chế tự hết hạn giữ ghế hoặc cổng thanh toán bên ngoài.
+2. **Đặt dịch vụ và ứng tuyển đã lưu CSDL.** Form dịch vụ tạo đơn `dat_dich_vu` và chi tiết hàng hóa khi phù hợp; form tuyển dụng lưu hồ sơ trong `ho_so_ung_tuyen`. Các form thành công chuyển hướng sau POST để tránh gửi lặp khi tải lại.
 3. **Quản trị nội dung công khai còn thiếu.** Tuyến được đọc từ CSDL; tin tức, FAQ và vị trí tuyển dụng cũng được nạp từ CSDL ở phía khách hàng. Tuy nhiên, chưa thấy trang quản trị để cập nhật các nội dung này; một số nội dung như dịch vụ và thông tin công ty vẫn khai báo tĩnh.
 4. **Admin và nhân viên dùng chung quyền thao tác.** Tài khoản cả hai vai trò vào cùng khu quản lý, chưa có phân quyền chi tiết theo nghiệp vụ.
-5. **Còn vấn đề triển khai trước production:** một số form thiếu CSRF, phản hồi liên hệ có thể báo thành công dù ghi thất bại, cấu hình thông tin kết nối/hotline còn là mẫu, và cần kiểm thử các luồng với database thật.
+5. **Còn vấn đề trước production:** chưa kiểm thử ghi đặt vé/dịch vụ trong môi trường nghiệp vụ, chưa tích hợp cổng thanh toán/hoàn tiền, cấu hình thông tin kết nối/hotline còn cần xác nhận và dữ liệu mẫu cần được thay thế.
 
 ## 2. Quản trị viên (admin)
 
@@ -43,7 +43,7 @@ Tuy vậy, các luồng cốt lõi chưa khép kín:
 
 - **Quản lý người dùng và phân quyền:** chưa thấy giao diện tạo/sửa/khóa tài khoản, cấp vai trò, đặt lại mật khẩu nhân viên/tài xế hoặc phân quyền theo từng chức năng. Hướng dẫn hiện mô tả cấp tài khoản qua database.
 - **Tách quyền admin với nhân viên:** hiện cả `quan_tri` và `nhan_vien` đều vượt qua cùng điều kiện truy cập và thấy cùng menu. Nhân viên có thể truy cập các màn hình tuyến/đội xe/chuyến xe như admin; chưa có quy tắc “admin-only”.
-- **Quản trị nội dung website:** chưa thấy màn hình CRUD cho tin tức, khuyến mãi, FAQ, vị trí tuyển dụng, dịch vụ và thông tin công ty. Phía khách hàng đã đọc tin tức, FAQ và vị trí tuyển dụng từ CSDL, nhưng chưa có giao diện quản trị các nội dung đó; dịch vụ và thông tin công ty vẫn có nội dung tĩnh.
+- **Quản trị nội dung website:** đã có CRUD banner trang Dịch vụ; các nội dung như tin tức, FAQ, vị trí tuyển dụng, thông tin công ty và phần mô tả dịch vụ vẫn cần được rà soát về khả năng quản trị tập trung.
 - **Thanh toán/đối soát:** trang quản lý đặt vé có thể hiển thị giao dịch đã tồn tại, nhưng chưa thấy luồng tạo giao dịch thanh toán từ yêu cầu đặt vé của khách, đối soát với ngân hàng/cổng thanh toán hoặc hoàn tiền tự động.
 - **Báo cáo vận hành:** chưa thấy báo cáo doanh thu, số vé theo tuyến/thời gian, công nợ, tỷ lệ hủy, hiệu suất xe/tài xế hoặc xuất Excel/CSV.
 - **Nhật ký kiểm toán:** chưa thấy lịch sử ai sửa trạng thái nào, thời điểm nào, giá trị trước/sau; thông tin người xử lý hiện có ở liên hệ nhưng chưa phải audit log tổng quát.
@@ -77,23 +77,20 @@ Tuy vậy, các luồng cốt lõi chưa khép kín:
 
 - **Trang thông tin công khai:** trang chủ, giới thiệu, lịch trình, dịch vụ, tin tức, hỗ trợ, liên hệ và tuyển dụng.
 - **Tài khoản khách hàng:** đăng ký, đăng nhập, đăng xuất; mật khẩu được băm; có thể cập nhật họ tên/số điện thoại/địa chỉ và đổi mật khẩu.
-- **Đặt vé ở mức gửi yêu cầu:** chọn tuyến, chiều đi/về, ngày, giờ, loại xe, số lượng/chỗ mong muốn, thông tin khách, phương thức thanh toán dự kiến và địa chỉ đón trung chuyển; có kiểm tra dữ liệu cơ bản.
-- **Lịch sử vé:** trang tài khoản đọc các đơn có liên kết tài khoản hoặc email khách hàng từ bảng `dat_ve`.
-- **Liên hệ:** biểu mẫu kiểm tra tên, điện thoại, email và nội dung; có thể ghi vào bảng `lien_he`.
+- **Đặt vé theo chuyến đã lập:** chọn tuyến/ngày/chuyến mở bán, ghế hoặc giường còn trống, thông tin khách và phương thức thanh toán; hệ thống lưu đơn, vé chi tiết, ghế và bản ghi thanh toán trong transaction. Chiều về/khứ hồi tạm ẩn và server từ chối yêu cầu chiều về cho đến khi có lịch tuyến ngược chính xác.
+- **Lịch sử vé:** trang tài khoản chỉ đọc đơn gắn với mã người dùng đăng nhập; không ghép vé bằng email hoặc dữ liệu session của tài khoản khác.
+- **Dịch vụ, liên hệ và tuyển dụng:** form đặt dịch vụ, yêu cầu hủy/xem xét hoàn tiền, liên hệ và ứng tuyển ghi vào CSDL; các form thành công dùng PRG và chống CSRF ở các luồng đã xác minh.
 - Có nội dung hướng dẫn về thanh toán, chính sách; tin tức, FAQ và vị trí tuyển dụng được nạp từ CSDL. Một số nội dung giới thiệu/dịch vụ vẫn tĩnh hoặc mẫu và chưa có giao diện quản trị nội dung.
 
 ### Còn thiếu / cần làm
 
-- **Chọn chuyến có dữ liệu thực:** trang đặt vé cần lấy chuyến theo ngày từ `chuyen_xe`, tuyến/giờ từ CSDL, và chỉ hiển thị chuyến mở bán.
-- **Sơ đồ ghế và giữ ghế thực tế:** tải ghế theo xe, hiển thị ghế đã giữ/đã bán, kiểm tra lại ở server khi đặt và ngăn hai người lấy cùng ghế.
-- **Lưu đầy đủ vé:** khi đặt cần tạo đơn và chi tiết vé gắn với chuyến, ghế, điểm đón/trả, giá tại thời điểm đặt; hiện chỉ có dòng đơn `dat_ve` và ghi chú văn bản.
+- **Lịch chuyến theo ngày:** chỉ hiển thị chuyến do nhân viên lập và còn chỗ. Cần tạo lịch tương lai qua khu quản lý; dữ liệu mẫu hiện không có chuyến mở bán cho ngày smoke test.
+- **Giữ ghế:** hiện ghế được kiểm tra lại và khóa trong transaction khi đặt; vẫn cần quyết định thời hạn giữ ghế và xử lý tự động đơn chưa thanh toán.
 - **Theo dõi/cập nhật đặt chỗ:** cần màn hình trạng thái đáng tin cậy, mã vé, thông tin chuyến/ghế có cấu trúc, lịch sử trạng thái; cân nhắc chức năng hủy/đổi theo chính sách.
 - **Thanh toán trực tuyến hoặc hướng dẫn thanh toán hoàn chỉnh:** hiện phương thức chỉ là lựa chọn dự kiến; chưa tạo bản ghi thanh toán hoặc kết nối cổng. Cần thông báo rõ đơn đang chờ xác nhận và không thể hiện như vé đã thanh toán.
-- **Đặt dịch vụ:** chưa có form đặt gửi hàng/trung chuyển để tạo `dat_dich_vu` và `chi_tiet_hang`, theo dõi mã vận đơn hoặc xem lịch sử dịch vụ.
-- **Gửi hồ sơ ứng tuyển:** form đã lưu hồ sơ vào bảng `ho_so_ung_tuyen` sau khi kiểm tra vị trí đang mở; chưa có giao diện quản lý hồ sơ, bộ lọc, phân công xử lý hoặc lịch sử trạng thái.
+- **Theo dõi dịch vụ/ứng tuyển:** form tạo dữ liệu nhưng cần kiểm thử luồng quản trị, thông báo cho khách và lịch sử cập nhật.
 - **Tin nhắn hỗ trợ:** khách chưa gửi được phản hồi tiếp theo hoặc xem trạng thái/nội dung trả lời từ trang tài khoản.
-- **CSRF và chống gửi lặp:** cần token CSRF cho form đặt vé, liên hệ và ứng tuyển; thêm cơ chế chống gửi lặp khi người dùng tải lại trang hoặc nhấn gửi nhiều lần.
-- **Thông tin cá nhân:** cần kiểm tra quyền riêng tư và quy tắc tra cứu vé bằng email; tránh để việc dùng cùng email làm lộ thông tin đơn của người khác.
+- **Thông tin cá nhân:** tiếp tục rà soát quyền sở hữu ở các thao tác thanh toán/dịch vụ và dữ liệu lưu trong session.
 
 ## 5. Đánh giá cơ sở dữ liệu và mức độ tích hợp
 
@@ -112,33 +109,31 @@ Các migration định nghĩa được những nhóm dữ liệu chính:
 ### Những điểm chưa đồng bộ với luồng khách
 
 - Khu quản lý dùng CSDL cho chuyến/xe/đơn; phía khách cũng nạp danh sách tuyến, giá cơ bản và giờ khởi hành từ `backend/data/routes.php`. Tuy nhiên, trang đặt vé chưa lấy chuyến cụ thể theo ngày từ `chuyen_xe`; sơ đồ ghế vẫn là dữ liệu dựng cố định ở giao diện.
-- Form đặt vé chỉ ghi vào `dat_ve`; chưa nối với `chuyen_xe`, `ghe_xe`, `chi_tiet_ve` và `thanh_toan`.
-- Các bảng `dich_vu`/`dat_dich_vu`/`chi_tiet_hang` có schema và trang quản lý đơn, nhưng chưa thấy form phía khách tạo dữ liệu đơn mới.
+- Form đặt vé nối `chuyen_xe`, `ghe_xe`, `chi_tiet_ve`, `dat_ve` và `thanh_toan`; giá dùng giá của chuyến đã chọn, không dùng giá tham khảo tuyến.
+- Form dịch vụ tạo `dat_dich_vu` và `chi_tiet_hang` cho vận chuyển hàng hóa.
 - Bảng `tin_tuc`, `hoi_dap`, `tuyen_dung` có schema/seed và nội dung khách hàng được nạp từ các bảng này qua `backend/data/customer-content.php`; hiện chưa thấy giao diện quản trị tương ứng. Một số nội dung công khai khác như dịch vụ/thông tin công ty vẫn khai báo tĩnh.
 - Migration `008_recruitment_applications.sql` đã tạo bảng hồ sơ ứng tuyển và nối hồ sơ với vị trí tuyển dụng qua `slug_vi_tri`; chưa có giao diện quản trị hoặc lưu trữ tệp CV đính kèm.
 
 ## 6. Các vấn đề cần xử lý trước khi đưa vào sử dụng thật
 
-1. **Sửa phản hồi liên hệ:** hiện controller đặt trạng thái “đã gửi” trước khi xác nhận ghi CSDL; nếu lỗi ghi, khách vẫn có thể nhận thông báo thành công. Chỉ báo thành công sau khi insert thành công, nếu không thì hiển thị lỗi rõ ràng.
-2. **Bổ sung CSRF cho form nghiệp vụ khách:** tối thiểu đặt vé, liên hệ và ứng tuyển.
-3. **Rà soát cấu hình database:** thông tin kết nối hiện khai báo trực tiếp trong file; dùng cấu hình môi trường ngoài mã nguồn, hạn chế quyền tài khoản CSDL và không để lộ thông tin thật.
+1. **Kiểm thử nghiệp vụ có phiên đăng nhập:** đặt chuyến/ghế, đơn dịch vụ, thao tác nhân viên và các trạng thái lỗi với database local.
+2. **Hoàn thiện thanh toán/giữ ghế:** xác định thời hạn giữ chỗ, luồng hết hạn và chính sách thanh toán/hoàn tiền; hiện chưa có tích hợp ngân hàng.
+3. **Rà soát cấu hình database:** dùng cấu hình môi trường ngoài mã nguồn, hạn chế quyền tài khoản CSDL và không để lộ thông tin thật.
 4. **Thay dữ liệu mẫu:** xác nhận tuyến, giá, giờ, địa chỉ, hotline, email, khuyến mãi, chính sách và tài khoản demo.
 5. **Kiểm thử liên kết session và quyền:** xác nhận nhân viên/quản trị đăng nhập, đăng xuất, bị khóa tài khoản và mất vai trò thì không thể tiếp tục truy cập khu quản lý.
-6. **Kiểm thử lỗi CSDL:** mọi thao tác ghi phải có thông báo đúng khi mất kết nối, dữ liệu sai hoặc trùng; không báo hoàn tất nếu không ghi được.
-7. **Kiểm tra quy trình sao lưu/migration:** sao lưu trước khi chạy SQL; không import lại file khởi tạo lên CSDL đã có dữ liệu.
+6. **Kiểm tra installer/migration:** sao lưu trước khi chạy trên database hiện có; không import lại file khởi tạo hoặc chạy migration thủ công lần nữa.
 
 ## 7. Thứ tự ưu tiên đề xuất
 
 ### Ưu tiên 1 — Hoàn thiện nghiệp vụ cốt lõi
 
-- Chốt mô hình chuyến/ngày/ghế và nguồn dữ liệu tuyến thống nhất.
-- Nối form đặt vé với chuyến thật; tạo đơn + chi tiết vé trong transaction; khóa/kiểm tra ghế chống trùng.
-- Sửa kết quả gửi liên hệ và bổ sung CSRF cho các biểu mẫu POST phía khách.
+- Kiểm thử mô hình chuyến/ngày/ghế với lịch do nhân viên tạo.
+- Xác minh transaction đặt vé và giá chuyến trong môi trường có phiên đăng nhập.
+- Hoàn thiện chính sách giữ chỗ và thanh toán/hoàn tiền.
 
 ### Ưu tiên 2 — Hoàn thiện quy trình khách hàng
 
-- Tạo lưu trữ hồ sơ ứng tuyển.
-- Tạo form đặt dịch vụ và theo dõi đơn/vận đơn.
+- Hoàn thiện theo dõi đơn dịch vụ/vận đơn và hồ sơ ứng tuyển.
 - Hoàn thiện tra cứu vé, thông báo xác nhận và chính sách đổi/hủy.
 - Tích hợp thanh toán nếu doanh nghiệp cần thu tiền online; nếu chưa tích hợp, thể hiện rõ là yêu cầu chờ nhân viên xác nhận.
 

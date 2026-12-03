@@ -2,9 +2,9 @@
 
 function customer_auth_next($page)
 {
-    $allowedPages = ['DatVe.php', 'DatDichVu.php', 'LienHe.php', 'TuyenDung.php', 'TaiKhoan.php'];
+    $allowedPages = ['Index.php', 'DatVe.php', 'DatDichVu.php', 'LienHe.php', 'TuyenDung.php', 'TaiKhoan.php'];
 
-    return is_string($page) && in_array($page, $allowedPages, true) ? $page : 'TaiKhoan.php';
+    return is_string($page) && in_array($page, $allowedPages, true) ? $page : 'Index.php';
 }
 
 function customer_require_account($next)

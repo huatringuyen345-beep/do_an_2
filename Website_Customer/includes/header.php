@@ -56,7 +56,7 @@ $roleNames = [
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lexend:wght@500;600;700;800&display=swap&subset=vietnamese" rel="stylesheet">
     <link rel="stylesheet" href="../assets/css/style.css">
     <?php if (isset($pageStyles[$cur])): ?>
-    <link rel="stylesheet" href="../assets/css/<?= e($pageStyles[$cur]) ?>">
+    <link rel="stylesheet" href="../assets/css/<?= e($pageStyles[$cur]) ?>?v=<?= (int) filemtime(__DIR__ . '/../assets/css/' . $pageStyles[$cur]) ?>">
     <?php endif; ?>
     <?php foreach (($extraStyles ?? []) as $extraCss): ?>
     <link rel="stylesheet" href="<?= e($extraCss) ?>">

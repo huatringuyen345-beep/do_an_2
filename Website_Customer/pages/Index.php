@@ -2,7 +2,6 @@
 require_once __DIR__ . '/../backend/bootstrap.php';
 require_once __DIR__ . '/../backend/data/loader.php';
 $defaultRoute = $routeModel->findRoute('tp-hcm', $routes) ?? ($routes[0] ?? null);
-$routeForResults = $defaultRoute ? $defaultRoute : null;
 $promotions = array_slice(array_values(array_filter($news, function ($item) {
     return $item['loai'] === 'khuyen-mai';
 })), 0, 4);
@@ -20,22 +19,18 @@ $routePhotos = [
 ];
 $weekdayNames = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
 $todayLabel = $weekdayNames[(int)date('w')] . ', ' . date('d/m/Y');
-$extraStyles = ['../assets/css/pages/home-refresh.css'];
+$extraStyles = ['../assets/css/pages/home-refresh.css?v=' . filemtime(__DIR__ . '/../assets/css/pages/home-refresh.css')];
 $pageTitle = 'Trang chủ | Đặt vé xe khách trực tuyến Bạc Liêu';
 $pageDesc = 'Đặt vé xe khách từ Bạc Liêu đi ' . $routeDestinations . ' trực tuyến. Xem lịch trình và giá vé được cập nhật từ hệ thống.';
 $homeRoutesJson = json_encode(array_map(function ($route) {
     return [
         'slug' => $route['slug'],
         'name' => $route['ten'],
-        'km' => (float)$route['km'],
         'duration' => duration($route['gio']),
-        'seatPrice' => (float)$route['ghe'],
-        'bedPrice' => $route['giuong'] === null ? null : (float)$route['giuong'],
-        'departures' => $route['khoi_hanh'],
     ];
 }, $routes), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
-$extraScripts = ['../assets/js/home.js'];
+$extraScripts = ['../assets/js/home.js?v=' . filemtime(__DIR__ . '/../assets/js/home.js')];
 include __DIR__ . '/../includes/header.php';
 ?>
 
@@ -80,19 +75,7 @@ include __DIR__ . '/../includes/header.php';
                     </button>
                 </div>
 
-                <!-- 2. Chọn Một chiều / Khứ hồi -->
-                <div class="trip-mode-radios">
-                    <label class="trip-radio-item">
-                        <input type="radio" name="tripMode" value="oneway" checked>
-                        <span>Một chiều</span>
-                    </label>
-                    <label class="trip-radio-item">
-                        <input type="radio" name="tripMode" value="roundtrip">
-                        <span>Khứ hồi</span>
-                    </label>
-                </div>
-
-                <!-- 3. Thanh tìm kiếm 4 khối kiểu Vexere -->
+                <!-- 2. Thanh tìm kiếm tuyến và ngày đi -->
                 <div class="search-inputs-grid">
                     <!-- Điểm đi -->
                     <div class="search-field-box" id="fieldBoxFrom" title="Bấm để chọn điểm đi">
@@ -103,13 +86,6 @@ include __DIR__ . '/../includes/header.php';
                         <div class="field-val" id="fromCityVal">Bạc Liêu</div>
                         <div class="field-sub">Bến xe Bạc Liêu / Đón tận nhà</div>
                     </div>
-
-                    <!-- Nút đảo chiều ⇄ -->
-                    <button class="btn-swap-locations" id="btnSwapLocations" type="button" title="Đổi chiều điểm đi / điểm đến">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/>
-                        </svg>
-                    </button>
 
                     <!-- Điểm đến -->
                     <div class="search-field-box" id="fieldBoxTo" title="Bấm để chọn điểm đến">
@@ -132,17 +108,6 @@ include __DIR__ . '/../includes/header.php';
                         <div class="field-val" id="departDateVal">Hôm nay</div>
                         <div class="field-sub" id="departDateSub"><?= e($todayLabel) ?></div>
                         <input type="date" id="departDateInput" style="position:absolute; opacity:0; pointer-events:none; width:0; height:0;">
-                    </div>
-
-                    <!-- Ngày về (Khứ hồi) -->
-                    <div class="search-field-box" id="returnDateBox" style="opacity:0.5;">
-                        <label>
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
-                            <span>Ngày về</span>
-                        </label>
-                        <div class="field-val" id="returnDateVal">+ Thêm ngày về</div>
-                        <div class="field-sub">Chọn ngày khứ hồi</div>
-                        <input type="date" id="returnDateInput" style="position:absolute; opacity:0; pointer-events:none; width:0; height:0;">
                     </div>
 
                     <div class="search-divider"></div>
@@ -291,6 +256,7 @@ include __DIR__ . '/../includes/header.php';
                     </div>
                     <button type="button" class="carousel-arrow carousel-next" data-carousel-next aria-label="Xem tour tiếp theo">&rsaquo;</button>
                 </div>
+                </div>
             <?php endforeach; ?>
 
             <dialog class="tour-dialog" id="tourDetailDialog" aria-labelledby="tourDetailTitle">
@@ -316,7 +282,7 @@ include __DIR__ . '/../includes/header.php';
             <div class="section-header">
                 <div>
                     <h2 class="section-header-title">Lịch khởi hành: <span id="resultsRouteHeader" style="color:var(--futa-orange);">Bạc Liêu ➔ <?= e($defaultRoute['ten'] ?? '') ?></span></h2>
-                    <p class="section-header-desc">Khởi hành hôm nay · Chọn chuyến ưng ý và bấm <strong>"Chọn chuyến"</strong> để chọn sơ đồ giường nằm trực tuyến.</p>
+                    <p class="section-header-desc">Chọn ngày đi ở khung tìm kiếm. Chỉ hiển thị chuyến nhân viên đã lên lịch, còn chỗ và chưa khởi hành.</p>
                 </div>
             </div>
 
@@ -357,45 +323,14 @@ include __DIR__ . '/../includes/header.php';
                 <div class="trips-main-col">
                     <!-- Thanh sắp xếp -->
                     <div class="trips-sorting-bar">
-                        <div class="trips-count-label">Giờ khởi hành trong dữ liệu: <strong id="resultsCountNumber"><?= count($routeForResults['khoi_hanh'] ?? []) ?></strong></div>
+                        <div class="trips-count-label">Chuyến còn chỗ: <strong id="resultsCountNumber">0</strong></div>
                         <div class="sorting-chips-group">
                             <button type="button" class="sort-chip active" data-sort="time-asc">Giờ đi sớm nhất</button>
                         </div>
                     </div>
 
-                    <div id="tripsListContainer" style="display:grid; gap:16px;">
-                        <?php if ($routeForResults): ?>
-                            <?php foreach ($routeForResults['khoi_hanh'] as $departureTime): ?>
-                                <article class="trip-card" data-departure="<?= e($departureTime) ?>" data-route="<?= e($routeForResults['slug']) ?>">
-                                    <div class="trip-card-main">
-                                        <div class="trip-info-left">
-                                            <span class="trip-bus-type-tag">Ghế ngồi / Giường nằm</span>
-                                            <div class="trip-timeline">
-                                                <div class="timeline-point">
-                                                    <span class="time"><?= e(substr($departureTime, 0, 5)) ?></span>
-                                                    <span class="place">Bạc Liêu</span>
-                                                </div>
-                                                <div class="timeline-duration-indicator">
-                                                    <span><?= e(duration($routeForResults['gio'])) ?></span>
-                                                    <div class="timeline-bar"></div>
-                                                    <span style="font-size:0.75rem; color:#10b981;">✓ Chạy thẳng</span>
-                                                </div>
-                                                <div class="timeline-point" style="text-align:right;">
-                                                    <span class="time">Theo lịch thực tế</span>
-                                                    <span class="place"><?= e($routeForResults['ten']) ?></span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="trip-action-right">
-                                            <span class="trip-seat-availability">Giá từ <?= money(min(array_filter([$routeForResults['ghe'], $routeForResults['giuong']], fn($p) => $p !== null))) ?></span>
-                                            <a class="btn btn-primary btn-block" href="DatVe.php?tuyen=<?= e($routeForResults['slug']) ?>&ngay=<?= date('Y-m-d') ?>&gio=<?= e(substr($departureTime, 0, 5)) ?>">
-                                                Chọn chuyến
-                                            </a>
-                                        </div>
-                                    </div>
-                                </article>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
+                    <div id="tripsListContainer" style="display:grid; gap:16px;" aria-live="polite" aria-busy="true">
+                        <p class="empty">Đang tải lịch chuyến đã được lên lịch...</p>
                     </div>
                 </div>
             </div>
@@ -408,7 +343,7 @@ include __DIR__ . '/../includes/header.php';
             <div class="section-header">
                 <div>
                     <h2 class="section-header-title">Tuyến đường phổ biến của Tài Nguyên</h2>
-                    <p class="section-header-desc">Khởi hành hằng ngày từ TP. Bạc Liêu, nhiều chuyến từ sáng đến tối.</p>
+                    <p class="section-header-desc">Giờ và giá trên thẻ tuyến chỉ mang tính tham khảo. Lịch có thể đặt được sẽ hiện theo ngày đi đã chọn.</p>
                 </div>
             </div>
 
@@ -434,14 +369,14 @@ include __DIR__ . '/../includes/header.php';
                                 <span class="route-card-from">Bạc Liêu đi</span>
                                 <h3><?= e($route['ten']) ?></h3>
                                 <?php if ($times): ?>
-                                    <span class="route-card-times" aria-label="Giờ khởi hành">
+                                    <span class="route-card-times" aria-label="Giờ khởi hành tham khảo">
                                         <?php foreach ($times as $t): ?><b><?= e(substr($t, 0, 5)) ?></b><?php endforeach; ?>
                                         <?php if ($moreTimes > 0): ?><i>+<?= $moreTimes ?> chuyến</i><?php endif; ?>
                                     </span>
                                 <?php endif; ?>
                                 <span class="route-card-foot">
                                     <span class="route-card-price">
-                                        <small>Vé từ</small>
+                                        <small>Giá tham khảo từ</small>
                                         <strong><?= $startingPrice ? money($startingPrice) : 'Liên hệ' ?></strong>
                                     </span>
                                     <span class="route-card-cta">Đặt vé</span>

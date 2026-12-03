@@ -10,6 +10,12 @@ require_once __DIR__ . '/../bootstrap.php';
 // - xác nhận hồ sơ đã được nhận
 $errors = [];
 $wasSubmitted = false;
+$submittedPhone = '';
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' && isset($_SESSION['recruitment_flash'])) {
+    $submittedPhone = is_string($_SESSION['recruitment_flash']) ? $_SESSION['recruitment_flash'] : '';
+    unset($_SESSION['recruitment_flash']);
+    $wasSubmitted = $submittedPhone !== '';
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_verify($_POST['csrf_token'] ?? null)) {
@@ -46,7 +52,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $applicantEmail,
                 trim($_POST['gioi_thieu'] ?? '')
             );
-            $wasSubmitted = true;
+            $_SESSION['recruitment_flash'] = $phoneNumber;
+            header('Location: TuyenDung.php#ung-tuyen', true, 303);
+            exit;
         } catch (Throwable $error) {
             error_log('Recruitment application save failed: ' . $error->getMessage());
             $errors[] = 'Không thể lưu hồ sơ ứng tuyển lúc này. Vui lòng thử lại sau.';

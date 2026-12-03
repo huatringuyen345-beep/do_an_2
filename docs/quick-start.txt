@@ -3,10 +3,13 @@ HUONG DAN CHAY WEBSITE TAI NGUYEN
 
 1. Dat project trong C:\xampp\htdocs\Website_TaiNguyen.
 2. Khoi dong Apache va MySQL trong XAMPP.
-3. Tao database website_tainguyen bang database/website_tainguyen.sql,
-   hoac chay cac migration trong database/migrations theo thu tu ten file
-   tu 001_accounts.sql den 008_recruitment_applications.sql.
+3. Tao database moi bang lenh:
+   php Website_Customer/backend/tools/install.php
+   Installer nhap schema va ap dung migration 008-012, co ghi nhan
+   migration de tranh chay lai tren database da co du lieu.
    Khong import lai schema len database dang co du lieu.
+   Neu cai dat thu cong tren database trong, chay migration 001-012
+   theo thu tu ten file va khong chay lai migration da ap dung.
    Neu dung migrations tren database local, chay them
    database/seeds/001_demo_admin.sql de tao tai khoan quan tri demo neu chua co.
 4. Cau hinh WEBSITE_DB_HOST, WEBSITE_DB_USER, WEBSITE_DB_PASSWORD va

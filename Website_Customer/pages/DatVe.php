@@ -9,9 +9,9 @@ $pageDesc  = 'Đặt vé xe Tài Nguyên online: chọn tuyến, giờ chạy, c
 $extraScripts = [];
 include __DIR__ . '/../includes/header.php';
 
-$ticketPrice = (float)($currentRouteInfo[$selectedType] ?? 0);
+$ticketPrice = (float)($selectedTrip['gia_ve'] ?? 0);
 $typeName = $selectedType === 'ghe' ? 'Ghế ngồi' : 'Giường nằm';
-$displayedRoute = route_label($currentRouteInfo, $travelDirection);
+$displayedRoute = route_label($currentRouteInfo);
 $displayedDate = date('d/m/Y', strtotime($travelDate));
 $tourName = isset($_GET['tour']) && is_string($_GET['tour']) ? trim($_GET['tour']) : '';
 $tourName = substr($tourName, 0, 160);
@@ -164,6 +164,7 @@ if ($tourInfo) {
             <?php endif; ?>
 
             <form id="bookForm" method="post" action="DatVe.php" novalidate>
+                <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                 <input type="hidden" name="sl" value="<?= (int)$requestedSeatCount ?>">
                 <input type="hidden" name="booking_context" value="<?= e($bookingContext) ?>">
                 <input type="hidden" name="ghe" id="ghe" value="<?= e($seatsPosted) ?>">
@@ -175,19 +176,10 @@ if ($tourInfo) {
                             <h2><span class="n">1</span> Chọn chuyến xe khởi hành</h2>
                             <div class="form-grid">
                                 <div class="field">
-                                    <span class="label" id="lbl-chieu">
-                                        <?= icon('arrow-left-right', 18) ?> Chiều di chuyển
+                                    <span class="label">
+                                        <?= icon('arrow-right', 18) ?> Chiều khởi hành
                                     </span>
-                                    <div class="seg" role="radiogroup" aria-labelledby="lbl-chieu">
-                                        <label>
-                                            <input type="radio" name="chieu" value="di"<?= $travelDirection === 'di' ? ' checked' : '' ?>>
-                                            <span>Đi từ Bạc Liêu</span>
-                                        </label>
-                                        <label>
-                                            <input type="radio" name="chieu" value="ve"<?= $travelDirection === 've' ? ' checked' : '' ?>>
-                                            <span>Về lại Bạc Liêu</span>
-                                        </label>
-                                    </div>
+                                    <p class="hint">Các chuyến hiện được mở bán theo hướng Bạc Liêu đi <?= e($currentRouteInfo['ten']) . '.' ?></p>
                                 </div>
 
                                 <div class="row2">
@@ -214,13 +206,19 @@ if ($tourInfo) {
 
                                 <div class="row2">
                                     <div class="field">
-                                        <label for="gio">
-                                            <?= icon('clock', 17) ?> Giờ khởi hành <span class="required">*</span>
+                                        <label for="trip_id">
+                                            <?= icon('clock', 17) ?> Chuyến đã lên lịch <span class="required">*</span>
                                         </label>
-                                        <select id="gio" name="gio">
-                                            <?php foreach ($currentRouteInfo['khoi_hanh'] as $time): ?>
-                                                <option value="<?= e($time) ?>"<?= $time === $requestedDepartureTime ? ' selected' : '' ?>><?= e($time) ?></option>
-                                            <?php endforeach; ?>
+                                        <select id="trip_id" name="trip_id">
+                                            <?php if (!$tripsForSelectedType): ?>
+                                                <option value="" selected disabled>Chưa có chuyến mở bán cho ngày này</option>
+                                            <?php else: ?>
+                                                <?php foreach ($tripsForSelectedType as $trip): ?>
+                                                    <option value="<?= (int)$trip['ma_chuyen'] ?>"<?= (int)$trip['ma_chuyen'] === (int)$requestedTripId ? ' selected' : '' ?>>
+                                                        <?= e($trip['gio']) ?> · <?= e($trip['ten_loai_xe']) ?> · Còn <?= (int)$trip['so_ghe_con_trong'] ?> chỗ · <?= money($trip['gia_ve']) ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                            <?php endif; ?>
                                         </select>
                                     </div>
 
@@ -229,12 +227,10 @@ if ($tourInfo) {
                                             <?= icon('bus', 17) ?> Loại phương tiện <span class="required">*</span>
                                         </label>
                                         <select id="loai" name="loai">
-                                            <option value="ghe"<?= empty($currentRouteInfo['ghe']) ? ' disabled' : '' ?><?= $selectedType === 'ghe' ? ' selected' : '' ?>>Ghế ngồi tiện nghi</option>
-                                            <option value="giuong"<?= empty($currentRouteInfo['giuong']) ? ' disabled' : '' ?><?= $selectedType === 'giuong' ? ' selected' : '' ?>>Giường nằm cao cấp</option>
+                                            <option value="ghe"<?= $selectedType === 'ghe' ? ' selected' : '' ?>>Ghế ngồi tiện nghi</option>
+                                            <option value="giuong"<?= $selectedType === 'giuong' ? ' selected' : '' ?>>Giường nằm cao cấp</option>
                                         </select>
-                                        <?php if (empty($currentRouteInfo['giuong'])): ?>
-                                            <span class="hint" style="color:var(--color-primary);">Tuyến này chỉ có xe ghế ngồi.</span>
-                                        <?php endif; ?>
+                                        <span class="hint">Loại xe và giá vé được lấy từ chuyến do nhân viên lập.</span>
                                     </div>
                                 </div>
                                 <button class="btn btn-line" type="submit" name="booking_action" value="refresh">
@@ -247,7 +243,7 @@ if ($tourInfo) {
                         <div class="book-sec">
                             <h2><span class="n">2</span> Chọn vị trí chỗ mong muốn</h2>
                             <p class="hint" style="margin-top:-10px; margin-bottom:12px;">
-                                Chọn chuyến rồi bấm “Cập nhật chuyến và sơ đồ ghế”. Bấm vào chỗ trống để chọn hoặc bỏ chọn; mỗi thao tác sẽ tải lại trang.
+                                Chọn chuyến đã lên lịch rồi bấm “Cập nhật chuyến và sơ đồ ghế”. Bấm vào chỗ trống để chọn hoặc bỏ chọn; mỗi thao tác sẽ tải lại trang.
                             </p>
 
                             <div class="seat-legend">
@@ -257,7 +253,7 @@ if ($tourInfo) {
                             </div>
 
                             <?php if ($capacity < 1): ?>
-                                <p class="hint" role="status" style="margin-bottom:12px;">Chưa xác định được sức chứa xe.</p>
+                                <p class="hint" role="status" style="margin-bottom:12px;">Chưa có chuyến mở bán còn chỗ cho ngày và loại xe đã chọn. Hãy chọn ngày khác hoặc đổi loại xe.</p>
                             <?php elseif (!in_array($seatInformation['trang_thai'], ['mo_ban', 'het_cho'], true)): ?>
                                 <p class="hint" role="status" style="margin-bottom:12px;">Chuyến xe không còn mở bán.</p>
                             <?php else: ?>
@@ -266,6 +262,7 @@ if ($tourInfo) {
                                     · Còn trống <?= (int)$seatInformation['so_ghe_con_trong'] ?> chỗ.
                                 </p>
                             <?php endif; ?>
+                            <?php if ($capacity > 0): ?>
                             <div class="seatmap">
                                 <?php if ($selectedType === 'ghe'): ?>
                                     <div class="deck">
@@ -277,7 +274,7 @@ if ($tourInfo) {
                                                 <button type="submit" class="seat" name="toggle_seat" value="<?= e($seatCodeValue) ?>"
                                                     aria-pressed="<?= in_array($seatCodeValue, $selectedSeats, true) ? 'true' : 'false' ?>"
                                                     aria-label="Chỗ <?= e($seatCodeValue) ?><?= in_array($seatCodeValue, $bookedSeats, true) ? ', đã có người đặt' : '' ?>"
-                                                    <?= ($capacity < 1 || !in_array($seatInformation['trang_thai'], ['mo_ban', 'het_cho'], true) || in_array($seatCodeValue, $bookedSeats, true)) ? 'disabled' : '' ?>>
+                                                    <?= ($capacity < 1 || $seatInformation['trang_thai'] !== 'mo_ban' || in_array($seatCodeValue, $bookedSeats, true)) ? 'disabled' : '' ?>>
                                                     <?= (int)$sequenceNumber ?>
                                                 </button>
                                             <?php endfor; ?>
@@ -298,7 +295,7 @@ if ($tourInfo) {
                                                     <button type="submit" class="seat" name="toggle_seat" value="<?= e($seatCodeValue) ?>"
                                                         aria-pressed="<?= in_array($seatCodeValue, $selectedSeats, true) ? 'true' : 'false' ?>"
                                                         aria-label="Chỗ <?= e($seatCodeValue) ?><?= in_array($seatCodeValue, $bookedSeats, true) ? ', đã có người đặt' : '' ?>"
-                                                        <?= ($capacity < 1 || !in_array($seatInformation['trang_thai'], ['mo_ban', 'het_cho'], true) || in_array($seatCodeValue, $bookedSeats, true)) ? 'disabled' : '' ?>>
+                                                        <?= ($capacity < 1 || $seatInformation['trang_thai'] !== 'mo_ban' || in_array($seatCodeValue, $bookedSeats, true)) ? 'disabled' : '' ?>>
                                                         <?= (int)$sequenceNumber ?>
                                                     </button>
                                                 <?php endfor; ?>
@@ -307,6 +304,7 @@ if ($tourInfo) {
                                     <?php endforeach; ?>
                                 <?php endif; ?>
                             </div>
+                            <?php endif; ?>
                             <?php if ($requestedSeatCount > 1): ?>
                                 <p class="hint" style="margin-top:12px;">Bạn dự định đi <?= (int)$requestedSeatCount ?> người, hãy chọn đủ <?= (int)$requestedSeatCount ?> chỗ.</p>
                             <?php endif; ?>
@@ -409,18 +407,18 @@ if ($tourInfo) {
                         <dl>
                             <div><dt>Tuyến</dt><dd><?= e($displayedRoute) ?></dd></div>
                             <div><dt>Ngày đi</dt><dd><?= e($displayedDate) ?></dd></div>
-                            <div><dt>Giờ chạy</dt><dd><?= e($requestedDepartureTime) ?></dd></div>
+                            <div><dt>Giờ chạy</dt><dd><?= $requestedDepartureTime !== '' ? e($requestedDepartureTime) : 'Chưa có chuyến' ?></dd></div>
                             <div><dt>Loại xe</dt><dd><?= e($typeName) ?></dd></div>
                             <div><dt>Chỗ chọn</dt><dd><?= $selectedSeats ? e(implode(', ', $selectedSeats)) : 'Chưa chọn' ?></dd></div>
-                            <div><dt>Đơn giá</dt><dd><?= money($ticketPrice) ?></dd></div>
+                            <div><dt>Đơn giá</dt><dd><?= $selectedTrip ? money($ticketPrice) : '—' ?></dd></div>
                         </dl>
 
                         <div class="total">
                             <span>Tổng tạm tính:</span>
-                            <strong><?= money($ticketPrice * count($selectedSeats)) ?></strong>
+                            <strong><?= $selectedTrip ? money($ticketPrice * count($selectedSeats)) : '—' ?></strong>
                         </div>
 
-                        <button class="btn btn-y btn-block" type="submit" style="margin-bottom:12px;">
+                        <button class="btn btn-y btn-block" type="submit" style="margin-bottom:12px;"<?= (!$selectedTrip || !$selectedSeats || count($selectedSeats) !== $requestedSeatCount) ? ' disabled' : '' ?>>
                             <?= icon('check', 18) ?> <span>Xác nhận đặt vé</span>
                         </button>
 

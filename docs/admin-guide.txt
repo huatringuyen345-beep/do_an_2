@@ -15,6 +15,7 @@ Khu vuc nghiep vu:
   Website_Manage/admin/modules/trips/trips.php         Chuyen xe
   Website_Manage/admin/modules/fleet/fleet.php         Tuyen, xe va ghe
   Website_Manage/admin/modules/services/services.php   Don dich vu
+  Website_Manage/admin/modules/content/service-banners.php  Banner trang Dich vu (quyen noi_dung)
   Website_Manage/admin/modules/support/contacts.php    Lien he
   Website_Manage/admin/modules/users/profile.php       Ho so tai khoan
 

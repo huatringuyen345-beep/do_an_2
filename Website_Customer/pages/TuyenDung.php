@@ -55,7 +55,7 @@ include __DIR__ . '/../includes/header.php';
                     </p>
                     <p style="font-size:0.92rem;">
                         Bộ phận nhân sự Tài Nguyên đã tiếp nhận thông tin và sẽ liên hệ trực tiếp số điện thoại
-                        <strong><?= e($_POST['sdt'] ?? '') ?></strong> để hẹn lịch phỏng vấn.
+                        <strong><?= e($submittedPhone) ?></strong> để hẹn lịch phỏng vấn.
                     </p>
                 </div>
                 <a class="btn btn-line btn-block" href="TuyenDung.php">Gửi thêm hồ sơ khác</a>

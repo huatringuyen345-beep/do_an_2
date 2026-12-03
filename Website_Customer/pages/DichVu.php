@@ -21,24 +21,20 @@ include __DIR__ . '/../includes/header.php';
 </section>
 
 <div class="wrap">
+    <?php if ($serviceBanners): ?>
     <section class="service-banner-grid" aria-label="Ưu đãi và dịch vụ nổi bật">
-        <a class="service-banner-panel" href="DatVe.php">
-            <img src="../assets/images/services/xe-viet-app.png"
-                 alt="Ưu đãi giảm giá khi đặt vé xe"
-                 width="1365"
-                 height="768"
-                 loading="eager"
-                 decoding="async">
-        </a>
-        <a class="service-banner-panel" href="#hang-hoa">
-            <img src="../assets/images/services/xe-viet-logistics.png"
-                 alt="Dịch vụ bưu cục và vận chuyển hàng hóa"
-                 width="1365"
-                 height="768"
-                 loading="eager"
-                 decoding="async">
-        </a>
+        <?php foreach ($serviceBanners as $banner): ?>
+            <?php $externalBannerLink = preg_match('/^https:\/\//i', $banner['duong_dan']) === 1; ?>
+            <a class="service-banner-panel" href="<?= e($banner['duong_dan']) ?>"<?= $externalBannerLink ? ' target="_blank" rel="noopener noreferrer"' : '' ?>>
+                <img src="../assets/images/services/<?= e($banner['ten_anh']) ?>"
+                     alt="<?= e($banner['alt_text']) ?>"
+                     loading="lazy"
+                     decoding="async">
+                <span class="service-banner-title"><?= e($banner['tieu_de']) ?></span>
+            </a>
+        <?php endforeach; ?>
     </section>
+    <?php endif; ?>
 
     <!-- Vận chuyển hàng hóa -->
     <section class="service-block split" id="hang-hoa">

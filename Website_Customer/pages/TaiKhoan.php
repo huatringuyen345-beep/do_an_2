@@ -63,11 +63,10 @@ if (isset($conn) && $conn instanceof mysqli) {
                      INNER JOIN ghe_xe gx ON gx.ma_ghe = ct.ma_ghe
                      WHERE ct.ma_dat_ve_id = d.ma_dat_ve_id AND ct.trang_thai <> 'da_huy') AS danh_sach_ghe
              FROM dat_ve d
-             WHERE d.ma_nguoi_dung = ? OR (d.email_khach_hang = ? AND d.email_khach_hang != '')
+             WHERE d.ma_nguoi_dung = ?
              ORDER BY d.ngay_dat DESC"
         );
-        $userEmail = $userData['email'];
-        $tStmt->bind_param('is', $userId, $userEmail);
+        $tStmt->bind_param('i', $userId);
         $tStmt->execute();
         $res = $tStmt->get_result();
         while ($row = $res->fetch_assoc()) {
@@ -92,6 +91,9 @@ if (isset($conn) && $conn instanceof mysqli) {
 // 2. Kết hợp với các vé vừa đặt trong session (nếu chưa có trong DB)
 if (!empty($_SESSION['my_bookings']) && is_array($_SESSION['my_bookings'])) {
     foreach ($_SESSION['my_bookings'] as $b) {
+        if (!is_array($b) || (int)($b['user_id'] ?? 0) !== $userId || empty($b['ma'])) {
+            continue;
+        }
         if (!isset($myTickets[$b['ma']])) {
             $myTickets[$b['ma']] = [
                 'ma'         => $b['ma'],
