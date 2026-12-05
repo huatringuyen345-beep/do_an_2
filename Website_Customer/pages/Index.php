@@ -324,8 +324,13 @@ include __DIR__ . '/../includes/header.php';
                     <!-- Thanh sắp xếp -->
                     <div class="trips-sorting-bar">
                         <div class="trips-count-label">Chuyến còn chỗ: <strong id="resultsCountNumber">0</strong></div>
-                        <div class="sorting-chips-group">
-                            <button type="button" class="sort-chip active" data-sort="time-asc">Giờ đi sớm nhất</button>
+                        <div class="trips-toolbar-actions">
+                            <button type="button" class="btn-show-southern-trips" id="showSouthernTrips">
+                                Hiển thị danh sách chuyến đi
+                            </button>
+                            <div class="sorting-chips-group">
+                                <button type="button" class="sort-chip active" data-sort="time-asc">Giờ đi sớm nhất</button>
+                            </div>
                         </div>
                     </div>
 

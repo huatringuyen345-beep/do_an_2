@@ -92,4 +92,105 @@
         if (search) search.addEventListener('input', apply);
     }
 
+    /* ----- Danh sach chuyen trong lich trình ----- */
+    var tripDialog = document.getElementById('tripDialog');
+    var tripDialogClose = document.getElementById('tripDialogClose');
+    var tripDate = document.getElementById('tripDate');
+    var tripDialogTitle = document.getElementById('tripDialogTitle');
+    var tripDialogStatus = document.getElementById('tripDialogStatus');
+    var tripDialogList = document.getElementById('tripDialogList');
+    var selectedRoute = 'all';
+    var dialogOpener = null;
+
+    var moneyFormatter = new Intl.NumberFormat('vi-VN');
+
+    var escapeHtml = function (value) {
+        var div = document.createElement('div');
+        div.textContent = value == null ? '' : String(value);
+        return div.innerHTML;
+    };
+
+    var openTripDialog = function (routeSlug, routeName, opener) {
+        if (!tripDialog) return;
+        selectedRoute = routeSlug || 'all';
+        dialogOpener = opener || null;
+        tripDialogTitle.textContent = routeName
+            ? 'Chuyến đi: Bạc Liêu – ' + routeName
+            : 'Danh sách chuyến đi miền Nam';
+        if (typeof tripDialog.showModal === 'function') {
+            tripDialog.showModal();
+        } else {
+            tripDialog.setAttribute('open', '');
+        }
+        loadTrips();
+    };
+
+    var loadTrips = function () {
+        if (!tripDialog || !tripDate || !tripDialogList) return;
+        var date = tripDate.value;
+        tripDialogStatus.textContent = 'Đang tải chuyến xe...';
+        tripDialogList.innerHTML = '';
+
+        fetch('LichTrinh.php?action=trips&route=' + encodeURIComponent(selectedRoute) + '&date=' + encodeURIComponent(date), {
+            headers: { 'Accept': 'application/json' }
+        })
+            .then(function (response) {
+                if (!response.ok) throw new Error('Không thể tải lịch chuyến');
+                return response.json();
+            })
+            .then(function (data) {
+                var trips = data.trips || [];
+                tripDialogStatus.textContent = trips.length
+                    ? trips.length + ' chuyến đang mở bán'
+                    : 'Không có chuyến mở bán trong ngày này';
+
+                tripDialogList.innerHTML = trips.map(function (trip) {
+                    var routeName = trip.ten_tuyen
+                        ? escapeHtml(trip.ten_tuyen)
+                        : 'Bạc Liêu';
+                    var remaining = Number(trip.so_ghe_con_trong || 0);
+                    var fare = moneyFormatter.format(Number(trip.gia_ve || 0));
+                    return '<article class="trip-dialog-card">'
+                        + '<div class="trip-dialog-card-route"><strong>' + routeName + '</strong><small>' + escapeHtml(trip.ten_loai_xe || '') + '</small></div>'
+                        + '<div class="trip-dialog-card-time">' + escapeHtml(trip.gio || '') + '</div>'
+                        + '<div><strong>' + fare + ' đ</strong><small>Còn ' + remaining + ' chỗ</small></div>'
+                        + '<a class="btn btn-y btn-sm" href="DatVe.php?tuyen=' + encodeURIComponent(trip.slug || selectedRoute) + '">Đặt vé</a>'
+                        + '</article>';
+                }).join('');
+            })
+            .catch(function () {
+                tripDialogStatus.textContent = 'Không thể tải lịch chuyến. Vui lòng thử lại.';
+            });
+    };
+
+    var showAllTrips = document.getElementById('showAllTrips');
+    if (showAllTrips) {
+        showAllTrips.addEventListener('click', function () {
+            openTripDialog('all', '', showAllTrips);
+        });
+    }
+
+    document.querySelectorAll('.route-trip-button').forEach(function (button) {
+        button.addEventListener('click', function () {
+            openTripDialog(button.dataset.route, button.dataset.routeName, button);
+        });
+    });
+
+    if (tripDate) tripDate.addEventListener('change', loadTrips);
+    if (tripDialogClose && tripDialog) {
+        tripDialogClose.addEventListener('click', function () {
+            if (typeof tripDialog.close === 'function') {
+                tripDialog.close();
+            } else {
+                tripDialog.removeAttribute('open');
+                if (dialogOpener && typeof dialogOpener.focus === 'function') dialogOpener.focus();
+            }
+        });
+    }
+    if (tripDialog) {
+        tripDialog.addEventListener('close', function () {
+            if (dialogOpener && typeof dialogOpener.focus === 'function') dialogOpener.focus();
+        });
+    }
+
 })();

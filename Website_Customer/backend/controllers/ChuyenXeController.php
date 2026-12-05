@@ -8,7 +8,7 @@ $validDate = is_string($travelDate)
     && preg_match('/^\d{4}-\d{2}-\d{2}$/', $travelDate) === 1
     && checkdate((int)substr($travelDate, 5, 2), (int)substr($travelDate, 8, 2), (int)substr($travelDate, 0, 4));
 
-if (!is_string($routeSlug) || !preg_match('/^[a-z0-9-]{1,150}$/', $routeSlug) || !$validDate) {
+if ((!is_string($routeSlug) || (!preg_match('/^[a-z0-9-]{1,150}$/', $routeSlug) && $routeSlug !== 'all')) || !$validDate) {
     http_response_code(400);
     echo json_encode(['error' => 'Tuyến đường hoặc ngày khởi hành không hợp lệ.'], JSON_UNESCAPED_UNICODE);
     exit;
@@ -24,7 +24,9 @@ try {
     require_once __DIR__ . '/../models/DatVeModel.php';
     $model = new DatVeModel($conn);
     echo json_encode(
-        ['trips' => $model->layDanhSachChuyenMoBan($routeSlug, $travelDate)],
+        ['trips' => $routeSlug === 'all'
+            ? $model->layDanhSachChuyenMoBanMienNam($travelDate)
+            : $model->layDanhSachChuyenMoBan($routeSlug, $travelDate)],
         JSON_UNESCAPED_UNICODE
     );
 } catch (Throwable $error) {

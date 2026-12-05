@@ -13,10 +13,20 @@
         passengers: 1
     };
     var selectedRoute = null;
+    var lastSelectedRoute = null;
     var tripRequestId = 0;
 
     function formatMoney(amount) {
         return Number(amount).toLocaleString('vi-VN') + 'đ';
+    }
+
+    function formatDuration(minutes) {
+        var totalMinutes = Number(minutes) || 0;
+        var hours = Math.floor(totalMinutes / 60);
+        var remainingMinutes = totalMinutes % 60;
+        if (hours && remainingMinutes) return hours + ' giờ ' + remainingMinutes + ' phút';
+        if (hours) return hours + ' giờ';
+        return remainingMinutes + ' phút';
     }
 
     function escapeHtml(value) {
@@ -92,16 +102,32 @@
         var container = document.getElementById('tripsListContainer');
         var count = document.getElementById('resultsCountNumber');
         var routeHeader = document.getElementById('resultsRouteHeader');
-        if (!container || !route) return;
+        var allSouthernRoutes = route === 'all';
+        if (!container || (!route && !allSouthernRoutes)) return;
 
-        selectedRoute = route;
+        if (!allSouthernRoutes) lastSelectedRoute = route;
+        selectedRoute = allSouthernRoutes ? 'all' : route;
         var currentRequestId = ++tripRequestId;
-        if (routeHeader) routeHeader.textContent = 'Bạc Liêu ➔ ' + route.name;
+        if (routeHeader) {
+            routeHeader.textContent = allSouthernRoutes
+                ? 'Tất cả chuyến miền Nam'
+                : 'Bạc Liêu ➔ ' + route.name;
+        }
+        var showSouthernTripsButton = document.getElementById('showSouthernTrips');
+        if (showSouthernTripsButton) {
+            showSouthernTripsButton.textContent = allSouthernRoutes
+                ? 'Quay lại tuyến đang chọn'
+                : 'Hiển thị danh sách chuyến đi';
+            showSouthernTripsButton.setAttribute('aria-pressed', allSouthernRoutes ? 'true' : 'false');
+        }
         if (count) count.textContent = '0';
         container.setAttribute('aria-busy', 'true');
         container.innerHTML = '<p class="empty">Đang tải lịch chuyến đã được lên lịch...</p>';
 
-        var params = new URLSearchParams({ route: route.slug, date: state.departDate });
+        var params = new URLSearchParams({
+            route: allSouthernRoutes ? 'all' : route.slug,
+            date: state.departDate
+        });
         fetch('ChuyenXe.php?' + params.toString(), {
             headers: { Accept: 'application/json' }
         }).then(function (response) {
@@ -120,27 +146,39 @@
 
             payload.trips.forEach(function (trip) {
                 var time = String(trip.gio || '').substring(0, 5);
+                var tripRoute = route;
+                if (allSouthernRoutes) {
+                    var matchingRoute = routes.find(function (item) { return item.slug === trip.slug; });
+                    var routeParts = String(trip.ten_tuyen || '').split(' - ');
+                    tripRoute = matchingRoute || {
+                        slug: trip.slug,
+                        name: routeParts.slice(1).join(' - ') || trip.ten_tuyen,
+                        duration: formatDuration(trip.thoi_gian_phut)
+                    };
+                }
+                if (!tripRoute) return;
                 var bookingParams = new URLSearchParams({
-                    tuyen: route.slug,
+                    tuyen: tripRoute.slug,
                     ngay: state.departDate,
                     sl: String(state.passengers),
                     trip_id: String(trip.ma_chuyen),
                     gio: time,
-                    loai: trip.loai
+                    loai: trip.loai || ''
                 });
                 var card = document.createElement('article');
                 card.className = 'trip-card';
                 card.dataset.departure = time;
-                card.dataset.route = route.slug;
+                card.dataset.route = tripRoute.slug;
                 card.dataset.price = String(trip.gia_ve);
                 card.innerHTML =
                     '<div class="trip-card-main">' +
                         '<div class="trip-info-left">' +
+                            (allSouthernRoutes ? '<strong class="trip-route-label">' + escapeHtml(trip.ten_tuyen) + '</strong>' : '') +
                             '<span class="trip-bus-type-tag">' + escapeHtml(trip.ten_loai_xe) + '</span>' +
                             '<div class="trip-timeline">' +
-                                '<div class="timeline-point"><span class="time">' + escapeHtml(time) + '</span><span class="place">Bạc Liêu</span></div>' +
-                                '<div class="timeline-duration-indicator"><span>' + escapeHtml(route.duration) + '</span><div class="timeline-bar"></div><span style="font-size:.75rem;color:#10b981">✓ Chạy thẳng</span></div>' +
-                                '<div class="timeline-point" style="text-align:right"><span class="time">Còn ' + Number(trip.so_ghe_con_trong) + ' chỗ</span><span class="place">' + escapeHtml(route.name) + '</span></div>' +
+                                '<div class="timeline-point"><span class="time">' + escapeHtml(time) + '</span><span class="place">' + escapeHtml(trip.diem_di || 'Bạc Liêu') + '</span></div>' +
+                                '<div class="timeline-duration-indicator"><span>' + escapeHtml(tripRoute.duration) + '</span><div class="timeline-bar"></div><span style="font-size:.75rem;color:#10b981">✓ Chạy thẳng</span></div>' +
+                                '<div class="timeline-point" style="text-align:right"><span class="time">Còn ' + Number(trip.so_ghe_con_trong) + ' chỗ</span><span class="place">' + escapeHtml(trip.diem_den || tripRoute.name) + '</span></div>' +
                             '</div>' +
                         '</div>' +
                         '<div class="trip-action-right"><span class="trip-seat-availability">' + formatMoney(trip.gia_ve) + ' / vé</span><a class="btn btn-primary btn-block btn-select-trip" href="DatVe.php?' + escapeHtml(bookingParams.toString()) + '">Chọn chuyến</a></div>' +
@@ -325,6 +363,20 @@
 
         var defaultRoute = routes.find(function (route) { return route.slug === 'tp-hcm'; }) || routes[0];
         if (defaultRoute) renderTripsForRoute(defaultRoute);
+
+        var showSouthernTripsButton = document.getElementById('showSouthernTrips');
+        if (showSouthernTripsButton) {
+            showSouthernTripsButton.addEventListener('click', function () {
+                if (selectedRoute === 'all') {
+                    var routeToRestore = lastSelectedRoute || routes.find(function (route) {
+                        return route.slug === 'tp-hcm';
+                    }) || routes[0];
+                    if (routeToRestore) renderTripsForRoute(routeToRestore);
+                } else {
+                    renderTripsForRoute('all');
+                }
+            });
+        }
     });
 })();
 

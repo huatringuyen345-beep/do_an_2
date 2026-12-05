@@ -68,6 +68,69 @@ class DatVeModel
         return $trips;
     }
 
+    public function layDanhSachChuyenMoBanMienNam(string $travelDate): array
+    {
+        $dateStart = $travelDate . ' 00:00:00';
+        $dateEnd = date('Y-m-d 00:00:00', strtotime($travelDate . ' +1 day'));
+        $stmt = $this->conn->prepare(
+            "SELECT cx.ma_chuyen, td.slug, td.ten_tuyen, td.thoi_gian_phut,
+                    diem_di.tinh_thanh AS diem_di, diem_den.tinh_thanh AS diem_den,
+                    DATE_FORMAT(cx.gio_khoi_hanh, '%d/%m/%Y') AS ngay,
+                    TIME_FORMAT(cx.gio_khoi_hanh, '%H:%i') AS gio_khoi_hanh,
+                    cx.gia_ve, lx.ten_loai_xe, lx.so_ghe AS suc_chua,
+                   CASE
+                       WHEN LOWER(lx.ten_loai_xe) LIKE '%ghế%' OR LOWER(lx.ten_loai_xe) LIKE '%limousine%' THEN 'ghe'
+                       WHEN LOWER(lx.ten_loai_xe) LIKE '%giường%' OR LOWER(lx.ten_loai_xe) LIKE '%phòng%' THEN 'giuong'
+                       ELSE ''
+                   END AS loai,
+                    lx.so_ghe - COUNT(ct.ma_chi_tiet_ve) AS so_ghe_con_trong
+             FROM chuyen_xe cx
+             INNER JOIN tuyen_duong td ON td.ma_tuyen = cx.ma_tuyen
+             INNER JOIN diem_dung diem_di ON diem_di.ma_diem_dung = td.ma_diem_di
+             INNER JOIN diem_dung diem_den ON diem_den.ma_diem_dung = td.ma_diem_den
+             INNER JOIN xe x ON x.ma_xe = cx.ma_xe
+             INNER JOIN loai_xe lx ON lx.ma_loai_xe = x.ma_loai_xe
+             LEFT JOIN chi_tiet_ve ct
+                ON ct.ma_chuyen = cx.ma_chuyen
+               AND ct.trang_thai IN ('giu_cho', 'da_xac_nhan')
+             WHERE td.nhom_tuyen IN ('Đông Nam Bộ', 'Đồng bằng sông Cửu Long')
+               AND td.trang_thai = 'hoat_dong'
+               AND cx.trang_thai = 'mo_ban'
+               AND cx.gio_khoi_hanh >= ?
+               AND cx.gio_khoi_hanh < ?
+               AND cx.gio_khoi_hanh > CURRENT_TIMESTAMP
+             GROUP BY cx.ma_chuyen, td.slug, td.ten_tuyen, td.thoi_gian_phut,
+                      diem_di.tinh_thanh, diem_den.tinh_thanh, cx.gio_khoi_hanh,
+                      cx.gia_ve, lx.ten_loai_xe, lx.so_ghe
+             HAVING COUNT(ct.ma_chi_tiet_ve) < lx.so_ghe
+             ORDER BY cx.gio_khoi_hanh, td.ten_tuyen, cx.ma_chuyen"
+        );
+        $stmt->bind_param('ss', $dateStart, $dateEnd);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $trips = [];
+        while ($row = $result->fetch_assoc()) {
+            $trips[] = [
+                'ma_chuyen' => (int)$row['ma_chuyen'],
+                'slug' => $row['slug'],
+                'ten_tuyen' => $row['ten_tuyen'],
+                'thoi_gian_phut' => (int)$row['thoi_gian_phut'],
+                'diem_di' => $row['diem_di'],
+                'diem_den' => $row['diem_den'],
+                'ngay' => $row['ngay'],
+                'gio' => $row['gio_khoi_hanh'],
+                'gia_ve' => (float)$row['gia_ve'],
+                'ten_loai_xe' => $row['ten_loai_xe'],
+                'loai' => $row['loai'],
+                'suc_chua' => (int)$row['suc_chua'],
+                'so_ghe_con_trong' => max(0, (int)$row['so_ghe_con_trong']),
+            ];
+        }
+        $stmt->close();
+
+        return $trips;
+    }
+
     /**
      * Tao mot don dat ve moi
      */

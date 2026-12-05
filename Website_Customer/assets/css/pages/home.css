@@ -773,8 +773,10 @@ button, input, select, textarea {
 }
 .trips-sorting-bar {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
+    gap: 10px;
     background: #ffffff;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
@@ -785,6 +787,33 @@ button, input, select, textarea {
 .trips-count-label strong {
     color: var(--futa-orange);
     font-size: 1.1rem;
+}
+.trips-toolbar-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+}
+.btn-show-southern-trips {
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 1px solid var(--futa-orange);
+    border-radius: var(--radius-full);
+    background: var(--futa-orange-soft);
+    color: var(--futa-orange-hover);
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition);
+}
+.btn-show-southern-trips:hover {
+    background: var(--futa-orange);
+    color: #ffffff;
+}
+.btn-show-southern-trips:focus-visible {
+    outline: 3px solid rgba(242, 101, 34, 0.3);
+    outline-offset: 2px;
 }
 .sorting-chips-group {
     display: flex;
@@ -836,6 +865,10 @@ button, input, select, textarea {
     display: flex;
     flex-direction: column;
     gap: 14px;
+}
+.trip-route-label {
+    color: var(--brand-navy);
+    font-size: 1rem;
 }
 .trip-badge-row {
     display: flex;
@@ -1433,6 +1466,18 @@ button, input, select, textarea {
     .trip-card-main {
         grid-template-columns: 1fr;
         gap: 18px;
+    }
+    .trips-sorting-bar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+    .trips-toolbar-actions {
+        width: 100%;
+        justify-content: space-between;
+        flex-wrap: wrap;
+    }
+    .btn-show-southern-trips {
+        min-height: 44px;
     }
     .trip-action-right {
         border-left: 0;
