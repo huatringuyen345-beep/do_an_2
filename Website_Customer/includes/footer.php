@@ -36,6 +36,7 @@
                 <li><a href="TaiKhoan.php?tab=ve">Tra cứu mã vé trực tuyến</a></li>
                 <li><a href="DatVe.php">Đặt vé online</a></li>
                 <li><a href="DichVu.php">Gửi hàng Express & Trung chuyển</a></li>
+                <li><a href="DanhGia.php">Đánh giá khách hàng</a></li>
                 <li><a href="HoTro.php#doi-huy">Chính sách đổi trả & hoàn tiền</a></li>
                 <li><a href="HoTro.php#cau-hoi">Câu hỏi thường gặp (FAQ)</a></li>
                 <li><a href="TinTuc.php">Tin tức & Khuyến mãi</a></li>

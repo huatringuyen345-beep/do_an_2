@@ -78,6 +78,76 @@
 }
 .section-header-link:hover { color: var(--vexere-blue-hover); }
 
+/* ---------- Ưu đãi và dịch vụ nổi bật ---------- */
+.home-promotions-section {
+    padding: clamp(42px, 5vw, 68px) 0;
+    background: linear-gradient(180deg, #ffffff 0%, #f5f7fb 100%);
+}
+.home-promo-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+}
+.home-promo-card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    background: #ffffff;
+    box-shadow: 0 10px 28px rgba(20, 33, 61, 0.07);
+    color: var(--text-primary);
+    text-decoration: none;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.home-promo-card:hover {
+    transform: translateY(-4px);
+    border-color: #c7d8f1;
+    box-shadow: 0 18px 38px rgba(20, 33, 61, 0.13);
+}
+.home-promo-card:focus-visible {
+    outline: 3px solid rgba(13, 92, 182, 0.48);
+    outline-offset: 4px;
+}
+.home-promo-media {
+    display: block;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #eaf1fa;
+}
+.home-promo-media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: transform 0.35s ease;
+}
+.home-promo-card:hover .home-promo-media img { transform: scale(1.025); }
+.home-promo-content {
+    display: flex;
+    min-height: 66px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 20px;
+}
+.home-promo-content > strong {
+    font-family: var(--font-heading);
+    font-size: 1rem;
+    line-height: 1.4;
+}
+.home-promo-cta {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 7px;
+    color: var(--vexere-blue);
+    font-size: 0.88rem;
+    font-weight: 700;
+}
+.home-promo-card:hover .home-promo-cta { color: var(--futa-orange); }
+
 /* ---------- Cam kết: một dải, không chia thẻ ---------- */
 .features-strip { background: #ffffff; }
 .features-strip .feature-card {
@@ -110,13 +180,12 @@
     transition: box-shadow 0.25s ease, transform 0.25s ease;
 }
 .route-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-3px); }
-.route-card-link {
+.route-card-visual {
     position: absolute;
     inset: 0;
     display: block;
     color: #ffffff;
 }
-.route-card-link:focus-visible { outline: 3px solid var(--futa-orange); outline-offset: -3px; }
 .route-card-img {
     position: absolute;
     inset: 0;
@@ -188,14 +257,20 @@
 .route-card-price small { font-size: 0.8rem; color: #dbe6fb; }
 .route-card-price strong { font-family: var(--font-heading); font-size: 1.45rem; color: #ffffff; }
 .route-card-cta {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
     padding: 9px 20px;
     border-radius: var(--radius-md);
     background: var(--futa-orange);
     color: #ffffff;
     font-weight: 700;
+    text-decoration: none;
     box-shadow: 0 4px 14px rgba(242, 101, 34, 0.4);
     transition: background 0.2s ease;
 }
+.route-card-cta:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
 .route-card:hover .route-card-cta { background: #ff7838; }
 
 @media (max-width: 1000px) {
@@ -1108,6 +1183,13 @@
     .features-strip .feature-card + .feature-card { border-top: 1px solid #e8edf4; }
     .section-header { align-items: flex-start; }
     .section-header-link { padding: 8px 12px; }
+    .home-promo-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .home-promo-content {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 8px;
+        padding: 13px 15px;
+    }
     .trip-results-section,
     .routes-section,
     .how-section,
@@ -1127,7 +1209,72 @@
     .booking-search-card { animation: none; }
     .tour-card,
     .service-card,
-    .offer-card { transition: none; }
+    .offer-card,
+    .home-promo-card,
+    .home-promo-media img { transition: none; }
     .tour-card:hover,
-    .service-card:hover { transform: none; }
+    .service-card:hover,
+    .home-promo-card:hover,
+    .home-promo-card:hover .home-promo-media img { transform: none; }
+}
+
+/* ---------- Kéo ngang tuyến đường ---------- */
+.route-carousel { margin: -10px -8px; padding: 10px 8px 18px; }
+.route-card-preview {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.route-card-preview:focus-visible { z-index: 3; outline: 3px solid var(--futa-orange); outline-offset: -5px; }
+.route-card-visual { z-index: 0; pointer-events: none; }
+.route-card-chip,
+.route-card-content { z-index: 2; pointer-events: none; }
+.route-grid {
+    display: flex;
+    gap: 18px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    cursor: grab;
+}
+.route-grid::-webkit-scrollbar { display: none; }
+.route-grid.is-dragging {
+    cursor: grabbing;
+    scroll-snap-type: none;
+    user-select: none;
+}
+.route-card {
+    flex: 0 0 clamp(240px, calc((100% - 36px) / 3), 320px);
+    height: 280px;
+    scroll-snap-align: start;
+    transform-origin: center;
+}
+.route-card:hover { transform: scale(1.025) translateY(-2px); }
+.route-preview-dialog .tour-dialog-image[hidden] { display: none; }
+.route-preview-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.route-preview-actions .btn { margin-top: 0; }
+
+@media (max-width: 1000px) {
+    .route-card { flex-basis: clamp(240px, calc((100% - 18px) / 2), 320px); }
+}
+@media (max-width: 640px) {
+    .route-card { flex-basis: calc(100% - 48px); height: 280px; }
+    .route-preview-dialog .tour-dialog-facts { grid-template-columns: 1fr; }
+    .route-preview-actions .btn { flex: 1 1 150px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .route-card { transition: none; }
+    .route-card:hover { transform: none; }
 }

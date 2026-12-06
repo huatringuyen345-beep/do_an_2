@@ -170,6 +170,9 @@
                 card.dataset.departure = time;
                 card.dataset.route = tripRoute.slug;
                 card.dataset.price = String(trip.gia_ve);
+                card.tabIndex = 0;
+                card.setAttribute('role', 'link');
+                card.setAttribute('aria-label', 'Chọn chuyến ' + time + ' đi ' + (tripRoute.name || ''));
                 card.innerHTML =
                     '<div class="trip-card-main">' +
                         '<div class="trip-info-left">' +
@@ -183,6 +186,15 @@
                         '</div>' +
                         '<div class="trip-action-right"><span class="trip-seat-availability">' + formatMoney(trip.gia_ve) + ' / vé</span><a class="btn btn-primary btn-block btn-select-trip" href="DatVe.php?' + escapeHtml(bookingParams.toString()) + '">Chọn chuyến</a></div>' +
                     '</div>';
+                card.addEventListener('click', function (event) {
+                    if (event.target.closest('a, button')) return;
+                    window.location.href = 'DatVe.php?' + bookingParams.toString();
+                });
+                card.addEventListener('keydown', function (event) {
+                    if (event.key !== 'Enter' && event.key !== ' ') return;
+                    event.preventDefault();
+                    window.location.href = 'DatVe.php?' + bookingParams.toString();
+                });
                 container.appendChild(card);
             });
             container.setAttribute('aria-busy', 'false');
@@ -380,7 +392,7 @@
     });
 })();
 
-/* ===== Carousel cho Tour du lịch và Ưu đãi ===== */
+/* ===== Carousel cho tuyến đường, tour du lịch và ưu đãi ===== */
 (function () {
     'use strict';
 
@@ -408,6 +420,131 @@
             updateArrows();
             window.addEventListener('resize', updateArrows);
         });
+
+        document.querySelectorAll('[data-route-carousel] .carousel-track').forEach(function (track) {
+            var pointerId = null;
+            var pointerStartX = 0;
+            var scrollStart = 0;
+            var dragged = false;
+            var suppressClick = false;
+            var suppressClickTimer = null;
+
+            track.addEventListener('pointerdown', function (event) {
+                if (event.pointerType !== 'mouse' || event.button !== 0) return;
+                window.clearTimeout(suppressClickTimer);
+                suppressClick = false;
+                pointerId = event.pointerId;
+                pointerStartX = event.clientX;
+                scrollStart = track.scrollLeft;
+                dragged = false;
+            });
+
+            document.addEventListener('pointermove', function (event) {
+                if (event.pointerId !== pointerId) return;
+                var distance = event.clientX - pointerStartX;
+                if (Math.abs(distance) > 6) {
+                    dragged = true;
+                    track.classList.add('is-dragging');
+                    track.scrollLeft = scrollStart - distance;
+                    event.preventDefault();
+                }
+            });
+
+            var finishDrag = function (event) {
+                if (event.pointerId !== pointerId) return;
+                pointerId = null;
+                track.classList.remove('is-dragging');
+                if (dragged) {
+                    suppressClick = true;
+                    suppressClickTimer = window.setTimeout(function () {
+                        suppressClick = false;
+                        dragged = false;
+                    }, 250);
+                }
+            };
+            document.addEventListener('pointerup', finishDrag);
+            document.addEventListener('pointercancel', finishDrag);
+
+            track.addEventListener('click', function (event) {
+                if (suppressClick && event.detail > 0) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    window.clearTimeout(suppressClickTimer);
+                    suppressClick = false;
+                    dragged = false;
+                }
+            }, true);
+            track.addEventListener('dragstart', function (event) { event.preventDefault(); });
+        });
+
+        var routePreviewDialog = document.getElementById('routePreviewDialog');
+        if (routePreviewDialog) {
+            var routeDialogScrollPosition = 0;
+            var routePreviewImage = document.getElementById('routePreviewImage');
+            var routePreviewBooking = document.getElementById('routePreviewBooking');
+
+            document.querySelectorAll('[data-route-preview]').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    routeDialogScrollPosition = window.scrollY;
+                    var name = button.getAttribute('data-route-name') || '';
+                    var image = button.getAttribute('data-route-image') || '';
+                    var distance = button.getAttribute('data-route-km') || '0';
+                    var duration = button.getAttribute('data-route-duration') || '';
+                    var times = button.getAttribute('data-route-times') || '';
+                    var price = button.getAttribute('data-route-price') || 'Liên hệ';
+                    var slug = button.getAttribute('data-route-slug') || '';
+
+                    document.getElementById('routePreviewTitle').textContent = 'Bạc Liêu đi ' + name;
+                    document.getElementById('routePreviewSummary').textContent =
+                        'Xem thông tin tham khảo trước khi chọn đặt vé. Giờ chạy và giá vé có thể thay đổi theo ngày đi.';
+                    document.getElementById('routePreviewDistance').textContent = distance + ' km';
+                    document.getElementById('routePreviewDuration').textContent = duration;
+                    document.getElementById('routePreviewTimes').textContent =
+                        times || 'Chưa có giờ tham khảo. Chọn ngày đi để xem lịch chuyến.';
+                    document.getElementById('routePreviewPrice').textContent = price;
+
+                    if (image) {
+                        routePreviewImage.src = image;
+                        routePreviewImage.alt = 'Hình ảnh tuyến Bạc Liêu đi ' + name;
+                        routePreviewImage.hidden = false;
+                    } else {
+                        routePreviewImage.removeAttribute('src');
+                        routePreviewImage.alt = '';
+                        routePreviewImage.hidden = true;
+                    }
+                    routePreviewBooking.href = 'DatVe.php?tuyen=' + encodeURIComponent(slug);
+
+                    if (typeof routePreviewDialog.showModal === 'function') routePreviewDialog.showModal();
+                    else routePreviewDialog.setAttribute('open', '');
+                });
+            });
+
+            var closeRoutePreview = function () {
+                if (typeof routePreviewDialog.close === 'function') routePreviewDialog.close();
+                else {
+                    routePreviewDialog.removeAttribute('open');
+                    window.scrollTo(0, routeDialogScrollPosition);
+                }
+            };
+            routePreviewDialog.addEventListener('close', function () {
+                var scrollPosition = routeDialogScrollPosition;
+                window.requestAnimationFrame(function () {
+                    window.scrollTo(0, scrollPosition);
+                });
+            });
+            routePreviewDialog.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    closeRoutePreview();
+                }
+            });
+            document.querySelectorAll('[data-route-preview-close]').forEach(function (button) {
+                button.addEventListener('click', closeRoutePreview);
+            });
+            routePreviewDialog.addEventListener('click', function (event) {
+                if (event.target === routePreviewDialog) closeRoutePreview();
+            });
+        }
 
         document.querySelectorAll('.tour-card').forEach(function (card) {
             var openCard = function () {
@@ -531,7 +668,11 @@
                 });
             });
             document.querySelectorAll('[data-tour-dialog-close]').forEach(function (button) {
-                button.addEventListener('click', closeDialog);
+                button.addEventListener('click', function (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    closeDialog();
+                });
             });
             tourDialog.addEventListener('click', function (event) {
                 if (event.target === tourDialog) closeDialog();

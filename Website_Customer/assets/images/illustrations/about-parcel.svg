@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" fill="none">
+  <defs>
+    <linearGradient id="background" x1="60" y1="35" x2="898" y2="580" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#DDF3FF"/>
+      <stop offset="1" stop-color="#F5F9FF"/>
+    </linearGradient>
+    <linearGradient id="van" x1="451" y1="290" x2="782" y2="454" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3976D9"/>
+      <stop offset="1" stop-color="#244E9D"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#background)" d="M0 0h960v600H0z"/>
+  <circle cx="159" cy="133" r="62" fill="#FFD47A"/>
+  <path fill="#B2D9CB" d="M0 372c137-65 276-98 408-98 169 0 366 51 552 132v194H0V372Z"/>
+  <path fill="#fff" d="M84 430h792v133H84z"/>
+  <path fill="#D7E8F2" d="M84 430h792v17H84z"/>
+  <path fill="#F5A44A" d="M210 238h235v232H210z"/>
+  <path fill="#D98637" d="M210 238h235v34H210z"/>
+  <path fill="#FFD18B" d="M240 271h175v199H240z"/>
+  <path fill="#D98637" d="M324 271h24v199h-24z"/>
+  <path fill="#E8A450" d="m240 271 84 54 84-54v29l-84 54-84-54v-29Z"/>
+  <path fill="url(#van)" d="M478 325c0-17 14-31 31-31h182c18 0 34 8 45 22l60 75c7 9 11 20 11 31v48H478V325Z"/>
+  <path fill="#C9E9FF" d="M669 318h21c8 0 16 4 21 10l45 57H669v-67Z"/>
+  <path fill="#193D72" d="M504 321h138v83H504z"/>
+  <path fill="#F7A24B" d="M485 421h302v23H485z"/>
+  <path fill="#26354D" d="M535 458a43 43 0 1 0 86 0 43 43 0 0 0-86 0Zm204 0a43 43 0 1 0 86 0 43 43 0 0 0-86 0Z"/>
+  <circle cx="578" cy="458" r="19" fill="#B7D5E8"/>
+  <circle cx="782" cy="458" r="19" fill="#B7D5E8"/>
+  <path stroke="#fff" stroke-dasharray="20 18" stroke-linecap="round" stroke-width="8" d="M112 520h84m624 0h80"/>
+  <path fill="#F26522" d="m775 144 11 23 25 4-18 17 4 25-22-12-22 12 4-25-18-17 25-4 11-23Z"/>
+  <circle cx="719" cy="188" r="8" fill="#F26522"/>
+</svg>

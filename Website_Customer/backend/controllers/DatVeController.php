@@ -46,10 +46,18 @@ if ($directionInput !== 'di') {
     $errors[] = 'Hiện chỉ hỗ trợ chuyến khởi hành từ Bạc Liêu. Chiều về chưa được mở bán.';
 }
 
-$dateInput = is_string($requestData['ngay'] ?? null) ? $requestData['ngay'] : '';
-$dateIsValid = preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateInput) === 1
-    && checkdate((int)substr($dateInput, 5, 2), (int)substr($dateInput, 8, 2), (int)substr($dateInput, 0, 4));
-$travelDate = $dateIsValid ? $dateInput : date('Y-m-d');
+$dateInput = is_string($requestData['ngay'] ?? null) ? trim($requestData['ngay']) : '';
+$normalizedDateInput = $dateInput;
+if (preg_match('/^(\d{2})\/(\d{2})\/(\d{4})$/', $dateInput, $dateParts) === 1) {
+    $normalizedDateInput = $dateParts[3] . '-' . $dateParts[2] . '-' . $dateParts[1];
+}
+$dateIsValid = preg_match('/^\d{4}-\d{2}-\d{2}$/', $normalizedDateInput) === 1
+    && checkdate(
+        (int)substr($normalizedDateInput, 5, 2),
+        (int)substr($normalizedDateInput, 8, 2),
+        (int)substr($normalizedDateInput, 0, 4)
+    );
+$travelDate = $dateIsValid ? $normalizedDateInput : date('Y-m-d');
 if ($isPostRequest && $dateInput === '') {
     $errors[] = 'Vui lòng chọn ngày khởi hành.';
 }

@@ -35,6 +35,7 @@ $navGroups = [
         ['drivers', 'Tài xế', 'modules/users/drivers.php', 'nhan_vien', '⚑'],
         ['staff', 'Nhân viên & phân quyền', 'modules/users/staff.php', 'admin', '⚿'],
         ['contacts', 'Liên hệ', 'modules/support/contacts.php', 'lien_he', '✉'],
+        ['reviews', 'Đánh giá khách hàng', 'modules/support/reviews.php', 'lien_he', '★'],
     ],
     'NỘI DUNG' => [
         ['news', 'Tin tức & thông báo', 'modules/content/news.php', 'noi_dung', '✦'],

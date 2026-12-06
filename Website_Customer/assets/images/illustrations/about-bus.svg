@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="120" y1="0" x2="820" y2="600" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C9E9FF"/>
+      <stop offset="1" stop-color="#F2F8FF"/>
+    </linearGradient>
+    <linearGradient id="bus" x1="310" y1="300" x2="650" y2="500" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF9B4A"/>
+      <stop offset="1" stop-color="#F26522"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h960v600H0z"/>
+  <circle cx="756" cy="122" r="57" fill="#FFD47A"/>
+  <path fill="#fff" fill-opacity=".72" d="M136 125c0-21 17-38 38-38 17 0 31 11 36 27 5-4 12-6 19-6 18 0 33 15 33 33h-126v-16Zm520 45c0-17 14-31 31-31 14 0 25 9 29 22 4-3 10-5 15-5 15 0 27 12 27 27H656v-13Z"/>
+  <path fill="#9BC8DA" d="m0 374 180-125 133 102 153-163 190 190 128-112 176 114v220H0V374Z"/>
+  <path fill="#79B99D" d="m0 427 192-105 156 92 159-118 178 112 139-95 136 77v210H0V427Z"/>
+  <path fill="#394B66" d="M0 504c178-35 330-52 480-52s302 17 480 52v96H0v-96Z"/>
+  <path stroke="#F8FBFF" stroke-dasharray="28 24" stroke-linecap="round" stroke-width="8" d="M46 555h180m488 0h180"/>
+  <path fill="#F26522" d="M280 310c0-23 19-42 42-42h313c45 0 81 36 81 81v132H280V310Z"/>
+  <path fill="url(#bus)" d="M280 310c0-23 19-42 42-42h313c45 0 81 36 81 81v132H280V310Z"/>
+  <path fill="#D9F0FF" d="M314 315c0-13 11-24 24-24h105v81H314v-57Zm148-24h164c24 0 44 20 44 44v37H462v-81Z"/>
+  <path fill="#183B60" d="M296 392h401v26H296z"/>
+  <path fill="#FFD47A" d="M310 442h364v16H310z"/>
+  <path fill="#26354D" d="M349 460a48 48 0 1 0 96 0 48 48 0 0 0-96 0Zm270 0a48 48 0 1 0 96 0 48 48 0 0 0-96 0Z"/>
+  <circle cx="397" cy="460" r="22" fill="#B7D5E8"/>
+  <circle cx="667" cy="460" r="22" fill="#B7D5E8"/>
+  <path fill="#FFF2D6" d="M305 420h18v23h-18zm390 0h19v23h-19z"/>
+  <path stroke="#fff" stroke-linecap="round" stroke-width="8" d="M523 316v42m22-42v42"/>
+  <path fill="#F26522" d="m125 315 18-21 18 21v53h-36v-53Z"/>
+  <path fill="#fff" d="M128 320h30v48h-30z"/>
+  <path fill="#F26522" d="M119 315h48v10h-48z"/>
+</svg>

@@ -47,11 +47,13 @@ Website_TaiNguyen/
 
 Backend khách hàng dùng `bootstrap.php` làm điểm khởi tạo chung; `data/loader.php` nạp dữ liệu hiển thị. Các luồng đặt vé, thanh toán, dịch vụ, liên hệ và tuyển dụng nằm trong controller/model riêng.
 
+Ảnh do nhân viên tải lên được lưu tập trung ngoài hai ứng dụng tại `storage/uploads/`, chia theo chức năng (`news/`, `service-banners/`). Website khách hàng và khu quản lý cùng dùng ảnh từ thư mục này; ảnh giao diện tĩnh vẫn nằm trong `Website_Customer/assets/images/`.
+
 ## Chạy trên XAMPP
 
 1. Đặt project trong `C:\xampp\htdocs\Website_TaiNguyen`.
 2. Khởi động **Apache** và **MySQL** trong XAMPP.
-3. Tạo database bằng lệnh `php Website_Customer/backend/tools/install.php` từ thư mục gốc. Script chỉ nhập schema khởi tạo khi bảng `vai_tro` chưa tồn tại, sau đó áp dụng và ghi nhận migration `008` đến `012` trong `schema_migrations`. Với database hiện có, sao lưu trước khi chạy installer; các bảng migration đã có được ghi nhận làm baseline để tránh chạy lại seed/cập nhật dữ liệu.
+3. Tạo database bằng lệnh `php Website_Customer/backend/tools/install.php` từ thư mục gốc. Script chỉ nhập schema khởi tạo khi bảng `vai_tro` chưa tồn tại, sau đó áp dụng và ghi nhận migration `008` đến `013` trong `schema_migrations`. Với database hiện có, sao lưu trước khi chạy installer; các bảng migration đã có được ghi nhận làm baseline để tránh chạy lại seed/cập nhật dữ liệu.
 4. Cấu hình các biến môi trường PHP/Apache theo `.env.example`. Ứng dụng đọc trực tiếp biến môi trường; `.env.example` là mẫu, không tự động được nạp.
 5. Mở trang khách hàng:
 

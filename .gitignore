@@ -4,6 +4,10 @@
 
 /storage/uploads/*
 !/storage/uploads/.gitkeep
+!/storage/uploads/.htaccess
+!/storage/uploads/service-banners/
+/storage/uploads/service-banners/*
+!/storage/uploads/service-banners/.gitkeep
 /storage/logs/*
 !/storage/logs/.gitkeep
 /storage/backups/*

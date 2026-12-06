@@ -276,6 +276,46 @@ include __DIR__ . '/../includes/header.php';
         </div>
     </section>
 
+    <?php if ($serviceBanners): ?>
+    <section class="home-promotions-section" aria-labelledby="homePromotionsTitle">
+        <div class="container">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-header-title" id="homePromotionsTitle">Ưu đãi &amp; dịch vụ nổi bật</h2>
+                    <p class="section-header-desc">Khám phá các tiện ích và chương trình mới từ Tài Nguyên.</p>
+                </div>
+                <a class="section-header-link" href="DichVu.php">Xem tất cả dịch vụ <span aria-hidden="true">&rarr;</span></a>
+            </div>
+
+            <div class="home-promo-grid">
+                <?php foreach ($serviceBanners as $banner): ?>
+                    <?php
+                    $bannerName = (string) $banner['ten_anh'];
+                    $uploadedBannerPath = dirname(__DIR__, 2) . '/storage/uploads/service-banners/' . $bannerName;
+                    $bannerImagePath = preg_match('/^service-banner-[a-f0-9]{32}\.(jpg|png|webp)$/D', $bannerName) === 1
+                        && is_file($uploadedBannerPath)
+                        ? '../../storage/uploads/service-banners/' . $bannerName
+                        : '../assets/images/services/' . rawurlencode(basename($bannerName));
+                    $externalBannerLink = preg_match('/^https:\/\//i', $banner['duong_dan']) === 1;
+                    ?>
+                    <a class="home-promo-card" href="<?= e($banner['duong_dan']) ?>"<?= $externalBannerLink ? ' target="_blank" rel="noopener noreferrer"' : '' ?>>
+                        <span class="home-promo-media">
+                            <img src="<?= e($bannerImagePath) ?>"
+                                 alt="<?= e($banner['alt_text']) ?>"
+                                 loading="lazy"
+                                 decoding="async">
+                        </span>
+                        <span class="home-promo-content">
+                            <strong><?= e($banner['tieu_de']) ?></strong>
+                            <span class="home-promo-cta">Khám phá <span aria-hidden="true">&rarr;</span></span>
+                        </span>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </section>
+    <?php endif; ?>
+
     <!-- ================= BỘ LỌC & DANH SÁCH CHUYẾN XE (VEXERE INTERACTIVE ENGINE) ================= -->
     <section class="trip-results-section" id="tripResultsSection">
         <div class="container">
@@ -348,49 +388,90 @@ include __DIR__ . '/../includes/header.php';
             <div class="section-header">
                 <div>
                     <h2 class="section-header-title">Tuyến đường phổ biến của Tài Nguyên</h2>
-                    <p class="section-header-desc">Giờ và giá trên thẻ tuyến chỉ mang tính tham khảo. Lịch có thể đặt được sẽ hiện theo ngày đi đã chọn.</p>
+                    <p class="section-header-desc">Kéo sang ngang để khám phá thêm tuyến. Giờ và giá chỉ mang tính tham khảo; lịch có thể đặt sẽ hiện theo ngày đi đã chọn.</p>
                 </div>
             </div>
 
-            <div class="route-grid">
+            <div class="carousel-shell route-carousel" data-carousel data-route-carousel>
+                <button type="button" class="carousel-arrow carousel-prev" data-carousel-prev aria-label="Xem các tuyến trước" aria-controls="routeCarouselTrack" hidden>&lsaquo;</button>
+                <div class="route-grid carousel-track" id="routeCarouselTrack" role="region" aria-label="Danh sách tuyến đường phổ biến" tabindex="0">
                 <?php foreach ($routes as $route): ?>
                     <?php
                     $prices = array_filter([$route['ghe'], $route['giuong']], function ($price) {
                         return $price !== null && $price > 0;
                     });
                     $startingPrice = $prices ? min($prices) : 0;
+                    $startingPriceLabel = $startingPrice ? money($startingPrice) : 'Liên hệ';
                     $photo = $routePhotos[$route['slug']] ?? null;
                     $times = array_slice($route['khoi_hanh'] ?? [], 0, 4);
+                    $departureTimes = array_map(static function ($time) {
+                        return substr($time, 0, 5);
+                    }, $times);
                     $moreTimes = count($route['khoi_hanh'] ?? []) - count($times);
+                    $durationLabel = duration($route['gio']);
                     ?>
                     <article class="route-card">
-                        <a class="route-card-link" href="DatVe.php?tuyen=<?= e($route['slug']) ?>" aria-label="Đặt vé Bạc Liêu đi <?= e($route['ten']) ?>">
+                        <button
+                            type="button"
+                            class="route-card-preview"
+                            data-route-preview
+                            data-route-slug="<?= e($route['slug']) ?>"
+                            data-route-name="<?= e($route['ten']) ?>"
+                            data-route-image="<?= e($photo ?? '') ?>"
+                            data-route-km="<?= (int)$route['km'] ?>"
+                            data-route-duration="<?= e($durationLabel) ?>"
+                            data-route-times="<?= e(implode(' · ', $departureTimes)) ?>"
+                            data-route-price="<?= e($startingPriceLabel) ?>"
+                            aria-label="Xem trước tuyến Bạc Liêu đi <?= e($route['ten']) ?>"
+                            aria-haspopup="dialog"></button>
+                        <div class="route-card-visual" aria-hidden="true">
                             <?php if ($photo): ?>
-                                <img class="route-card-img" src="<?= e($photo) ?>" alt="" loading="lazy" decoding="async">
+                                <img class="route-card-img" src="<?= e($photo) ?>" alt="" loading="lazy" decoding="async" draggable="false">
                             <?php endif; ?>
                             <span class="route-card-shade"></span>
-                            <span class="route-card-chip"><?= (int)$route['km'] ?> km &middot; <?= e(duration($route['gio'])) ?></span>
-                            <span class="route-card-content">
-                                <span class="route-card-from">Bạc Liêu đi</span>
-                                <h3><?= e($route['ten']) ?></h3>
-                                <?php if ($times): ?>
-                                    <span class="route-card-times" aria-label="Giờ khởi hành tham khảo">
-                                        <?php foreach ($times as $t): ?><b><?= e(substr($t, 0, 5)) ?></b><?php endforeach; ?>
-                                        <?php if ($moreTimes > 0): ?><i>+<?= $moreTimes ?> chuyến</i><?php endif; ?>
-                                    </span>
-                                <?php endif; ?>
-                                <span class="route-card-foot">
-                                    <span class="route-card-price">
-                                        <small>Giá tham khảo từ</small>
-                                        <strong><?= $startingPrice ? money($startingPrice) : 'Liên hệ' ?></strong>
-                                    </span>
-                                    <span class="route-card-cta">Đặt vé</span>
+                        </div>
+                        <span class="route-card-chip" aria-hidden="true"><?= (int)$route['km'] ?> km &middot; <?= e($durationLabel) ?></span>
+                        <div class="route-card-content" aria-hidden="true">
+                            <span class="route-card-from">Bạc Liêu đi</span>
+                            <h3><?= e($route['ten']) ?></h3>
+                            <?php if ($times): ?>
+                                <span class="route-card-times" aria-label="Giờ khởi hành tham khảo">
+                                    <?php foreach ($times as $t): ?><b><?= e(substr($t, 0, 5)) ?></b><?php endforeach; ?>
+                                    <?php if ($moreTimes > 0): ?><i>+<?= $moreTimes ?> chuyến</i><?php endif; ?>
                                 </span>
-                            </span>
-                        </a>
+                            <?php endif; ?>
+                            <div class="route-card-foot">
+                                <span class="route-card-price">
+                                    <small>Giá tham khảo từ</small>
+                                    <strong><?= e($startingPriceLabel) ?></strong>
+                                </span>
+                                <span class="route-card-cta">Xem trước</span>
+                            </div>
+                        </div>
                     </article>
                 <?php endforeach; ?>
+                </div>
+                <button type="button" class="carousel-arrow carousel-next" data-carousel-next aria-label="Xem các tuyến tiếp theo" aria-controls="routeCarouselTrack" hidden>&rsaquo;</button>
             </div>
+
+            <dialog class="tour-dialog route-preview-dialog" id="routePreviewDialog" aria-labelledby="routePreviewTitle">
+                <button type="button" class="tour-dialog-close" data-route-preview-close aria-label="Đóng">&times;</button>
+                <img class="tour-dialog-image" id="routePreviewImage" src="" alt="" hidden>
+                <div class="tour-dialog-body">
+                    <span class="tour-dialog-duration" id="routePreviewDistance"></span>
+                    <h3 id="routePreviewTitle"></h3>
+                    <p id="routePreviewSummary"></p>
+                    <dl class="tour-dialog-facts">
+                        <div><dt>Thời gian di chuyển</dt><dd id="routePreviewDuration"></dd></div>
+                        <div><dt>Giá tham khảo từ</dt><dd id="routePreviewPrice"></dd></div>
+                        <div class="route-preview-times"><dt>Giờ khởi hành tham khảo</dt><dd id="routePreviewTimes"></dd></div>
+                    </dl>
+                    <div class="route-preview-actions">
+                        <button type="button" class="btn btn-light" data-route-preview-close>Để sau</button>
+                        <a class="btn btn-primary" id="routePreviewBooking" href="DatVe.php">Chọn chuyến và đặt vé</a>
+                    </div>
+                </div>
+            </dialog>
         </div>
     </section>
 

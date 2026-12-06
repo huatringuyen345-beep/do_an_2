@@ -11,6 +11,7 @@ $account = $_SESSION['account'] ?? null;
 
 $pageStyles = [
     'Index.php'      => 'pages/home.css',
+    'DanhGia.php'    => 'pages/danh-gia.css',
     'DatVe.php'      => 'pages/booking.css',
     'DatDichVu.php'  => 'pages/booking.css',
     'LichTrinh.php'  => 'pages/routes.css',
@@ -29,6 +30,7 @@ $nav = [
     'Index.php'     => 'Trang chủ',
     'DatVe.php'     => 'Đặt vé',
     'DichVu.php'    => 'Dịch vụ',
+    'DanhGia.php'   => 'Đánh giá',
     'TinTuc.php'    => 'Tin tức',
     'TuyenDung.php' => 'Tuyển dụng',
     'HoTro.php'     => 'Hỗ trợ',

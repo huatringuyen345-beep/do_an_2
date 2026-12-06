@@ -178,7 +178,9 @@
 
     if (tripDate) tripDate.addEventListener('change', loadTrips);
     if (tripDialogClose && tripDialog) {
-        tripDialogClose.addEventListener('click', function () {
+        tripDialogClose.addEventListener('click', function (event) {
+            event.preventDefault();
+            event.stopPropagation();
             if (typeof tripDialog.close === 'function') {
                 tripDialog.close();
             } else {
@@ -190,6 +192,12 @@
     if (tripDialog) {
         tripDialog.addEventListener('close', function () {
             if (dialogOpener && typeof dialogOpener.focus === 'function') dialogOpener.focus();
+        });
+        tripDialog.addEventListener('click', function (event) {
+            if (event.target === tripDialog) {
+                if (typeof tripDialog.close === 'function') tripDialog.close();
+                else tripDialog.removeAttribute('open');
+            }
         });
     }
 

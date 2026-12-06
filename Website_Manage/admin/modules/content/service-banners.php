@@ -54,8 +54,7 @@ function service_banner_upload_image(): ?string
     }
 
     $directory = dirname(__DIR__, 4) . DIRECTORY_SEPARATOR
-        . 'Website_Customer' . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR
-        . 'images' . DIRECTORY_SEPARATOR . 'services';
+        . 'storage' . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'service-banners';
     if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
         throw new RuntimeException('Không thể tạo thư mục lưu ảnh dịch vụ.');
     }
@@ -74,13 +73,31 @@ function service_banner_remove_uploaded_image(string $fileName): void
         return;
     }
 
-    $directory = dirname(__DIR__, 4) . DIRECTORY_SEPARATOR
-        . 'Website_Customer' . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR
-        . 'images' . DIRECTORY_SEPARATOR . 'services';
-    $path = $directory . DIRECTORY_SEPARATOR . $fileName;
+    $projectRoot = dirname(__DIR__, 4);
+    $path = $projectRoot . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR
+        . 'uploads' . DIRECTORY_SEPARATOR . 'service-banners' . DIRECTORY_SEPARATOR . $fileName;
+    if (!is_file($path)) {
+        $path = $projectRoot . DIRECTORY_SEPARATOR . 'Website_Customer' . DIRECTORY_SEPARATOR
+            . 'assets' . DIRECTORY_SEPARATOR . 'images' . DIRECTORY_SEPARATOR . 'services'
+            . DIRECTORY_SEPARATOR . $fileName;
+    }
     if (is_file($path) && !unlink($path)) {
         error_log('Không thể xóa ảnh banner dịch vụ: ' . $fileName);
     }
+}
+
+function service_banner_image_url(string $fileName): string
+{
+    $projectRoot = dirname(__DIR__, 4);
+    $uploadedFileName = preg_match('/^service-banner-[a-f0-9]{32}\.(jpg|png|webp)$/D', $fileName) === 1;
+    $uploadedPath = $projectRoot . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR
+        . 'uploads' . DIRECTORY_SEPARATOR . 'service-banners' . DIRECTORY_SEPARATOR . $fileName;
+
+    if ($uploadedFileName && is_file($uploadedPath)) {
+        return admin_project_url('storage/uploads/service-banners/' . $fileName);
+    }
+
+    return admin_project_url('Website_Customer/assets/images/services/' . rawurlencode(basename($fileName)));
 }
 
 $error = '';
@@ -245,9 +262,9 @@ require __DIR__ . '/../../../includes/header.php';
             </label>
         </div>
         <?php if (!empty($edit['ten_anh'])): ?>
-            <p class="muted small">Ảnh hiện tại: <img class="service-banner-thumb" src="<?= admin_e(admin_project_url('Website_Customer/assets/images/services/' . $edit['ten_anh'])) ?>" alt="<?= admin_e($edit['alt_text']) ?>"></p>
+            <p class="muted small">Ảnh hiện tại: <img class="service-banner-thumb" src="<?= admin_e(service_banner_image_url($edit['ten_anh'])) ?>" alt="<?= admin_e($edit['alt_text']) ?>"></p>
         <?php endif; ?>
-        <p class="muted small">Liên kết ngoài chỉ chấp nhận HTTPS. Ảnh bị xóa khỏi máy chủ khi banner tải lên được xóa hoặc thay thế.</p>
+        <p class="muted small">Ảnh tải lên được lưu tại storage/uploads/service-banners. Liên kết ngoài chỉ chấp nhận HTTPS; ảnh tải lên bị xóa khỏi máy chủ khi banner được xóa hoặc thay thế.</p>
         <div class="form-actions">
             <button class="button button-primary" type="submit"><?= $edit ? 'Lưu thay đổi' : 'Thêm banner' ?></button>
             <?php if ($edit): ?><a class="button button-light" href="service-banners.php">Hủy chỉnh sửa</a><?php endif; ?>
@@ -264,7 +281,7 @@ require __DIR__ . '/../../../includes/header.php';
             <?php if (!$banners): ?><tr><td colspan="5" class="empty-state">Chưa có banner. Hãy thêm ảnh đầu tiên bằng biểu mẫu phía trên.</td></tr><?php endif; ?>
             <?php foreach ($banners as $banner): ?>
                 <tr>
-                    <td><img class="service-banner-thumb" src="<?= admin_e(admin_project_url('Website_Customer/assets/images/services/' . $banner['ten_anh'])) ?>" alt="<?= admin_e($banner['alt_text']) ?>"></td>
+                    <td><img class="service-banner-thumb" src="<?= admin_e(service_banner_image_url($banner['ten_anh'])) ?>" alt="<?= admin_e($banner['alt_text']) ?>"></td>
                     <td><strong><?= admin_e($banner['tieu_de']) ?></strong><br><span class="muted small"><?= admin_e($banner['duong_dan']) ?></span></td>
                     <td><?= (int) $banner['thu_tu'] ?></td>
                     <td><span class="<?= $banner['trang_thai'] === 'hien_thi' ? 'status status-success' : 'status status-danger' ?>"><?= $banner['trang_thai'] === 'hien_thi' ? 'Đang hiển thị' : 'Đang ẩn' ?></span></td>

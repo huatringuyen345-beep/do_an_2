@@ -71,7 +71,11 @@ if ($tourInfo) {
     var modal = document.getElementById('bookingTourModal');
     if (!modal) return;
 
-    var closeModal = function () {
+    var closeModal = function (event) {
+        if (event) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
         if (typeof modal.close === 'function') modal.close();
         else modal.removeAttribute('open');
     };
@@ -200,7 +204,9 @@ if ($tourInfo) {
                                         <label for="ngay">
                                             <?= icon('calendar', 17) ?> Ngày khởi hành <span class="required">*</span>
                                         </label>
-                                        <input type="date" id="ngay" name="ngay" value="<?= e($travelDate) ?>" min="<?= date('Y-m-d') ?>">
+                                        <input type="text" id="ngay" name="ngay" value="<?= date('d/m/Y', strtotime($travelDate)) ?>"
+                                            pattern="\d{2}/\d{2}/\d{4}" inputmode="numeric"
+                                            placeholder="dd/mm/yyyy" title="Nhập theo định dạng ngày/tháng/năm">
                                     </div>
                                 </div>
 

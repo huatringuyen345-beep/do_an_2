@@ -16,6 +16,8 @@ require_once __DIR__ . '/helpers/format.php';
 require_once __DIR__ . '/helpers/security.php';
 require_once __DIR__ . '/helpers/auth.php';
 require_once __DIR__ . '/helpers/icons.php';
-require_once __DIR__ . '/config/database.php';
+if (!defined('APP_SKIP_DATABASE') || APP_SKIP_DATABASE !== true) {
+    require_once __DIR__ . '/config/database.php';
+}
 
 csrf_token();
