@@ -16,3 +16,7 @@
 *.log
 Thumbs.db
 Desktop.ini
+
+node_modules/
+playwright-report/
+test-results/
