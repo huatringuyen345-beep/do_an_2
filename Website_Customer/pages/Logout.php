@@ -18,6 +18,11 @@ if (!csrf_verify($csrfToken)) {
     exit('Phiên làm việc không hợp lệ hoặc đã hết hạn. Vui lòng tải lại trang.');
 }
 
+try {
+    forget_active_customer_activity();
+} catch (RuntimeException | JsonException $error) {
+    error_log('Active customer logout tracking failed: ' . $error->getMessage());
+}
 unset(
     $_SESSION['account'],
     $_SESSION['my_bookings'],

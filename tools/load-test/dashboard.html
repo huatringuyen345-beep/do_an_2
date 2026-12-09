@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bot Tài Nguyên – giám sát tải</title>
+<style>
+:root{--bg:#eef2ee;--panel:#fbfcfa;--ink:#14231e;--mute:#5d6e67;--line:#cdd7d1;--cus:#0e8f7e;--stf:#d98a00;--bad:#c8372d;--bay:#e3ebe5}
+@media (prefers-color-scheme:dark){:root{--bg:#101a17;--panel:#16231f;--ink:#e6efe9;--mute:#8da39a;--line:#2b3d37;--cus:#3cc9b4;--stf:#f0b03a;--bad:#ff6b5e;--bay:#1d2d28}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+h1{font-size:18px;margin:0;font-weight:700}
+.sub{color:var(--mute);font-size:13px;word-break:break-all}
+.ctl{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:2px}
+label b{color:var(--ink);font-size:15px}
+input[type=range]{width:150px;accent-color:var(--cus)}
+label.confirm{flex-direction:row;align-items:center;max-width:280px}
+label.confirm input{accent-color:var(--cus)}
+#status{padding:0 20px 10px;color:var(--mute);font-size:12px}
+button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:9px 20px;cursor:pointer;background:var(--cus);color:#fff}
+button.secondary{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+button.stop{background:var(--bad)}
+button:disabled{opacity:.6;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--stf);outline-offset:2px}
+main{display:grid;grid-template-columns:1fr 340px;gap:14px;padding:14px 20px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+canvas{width:100%;height:470px;display:block}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border-top:1px solid var(--line);border-radius:0 0 10px 10px;overflow:hidden}
+.stats div{background:var(--panel);padding:10px 14px}
+.stats span{display:block;font-size:12px;color:var(--mute)}
+.stats strong{font-size:22px;font-variant-numeric:tabular-nums}
+#log{height:560px;overflow:auto;margin:0;padding:8px 12px;font:12.5px/1.65 Consolas,monospace;list-style:none}
+#log li{border-bottom:1px solid var(--line);white-space:nowrap}
+#log .bad{color:var(--bad)} #log .nv{color:var(--stf)} #log .ok{color:var(--cus)}
+.hd{padding:10px 14px;font-weight:600;border-bottom:1px solid var(--line)}
+.lg{display:flex;gap:14px;padding:8px 14px;font-size:13px;color:var(--mute)}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Bot Tài Nguyên – giám sát tải</h1><div class="sub" id="base">Đang kết nối…</div><div class="sub" id="backupStatus">Đang kiểm tra backup…</div></div>
+  <div class="ctl">
+    <label>Khách thử nghiệm <b id="vc">2</b><input id="nc" type="range" min="1" max="3" value="2"></label>
+    <label>Nhân viên <b id="vs">0</b><input id="ns" type="range" min="0" max="1" value="0"></label>
+    <label class="confirm"><input id="confirmLocalDataWrites" type="checkbox"> Xác nhận đây là database thử nghiệm có thể khôi phục và ghi dữ liệu</label>
+    <button id="backup" class="secondary" type="button" disabled>Tạo backup chuẩn</button>
+    <button id="restore" class="secondary" type="button" disabled>Khôi phục database</button>
+    <button id="reset" class="secondary" type="button">Đặt lại số liệu</button>
+    <button id="go">Bắt đầu</button>
+  </div>
+  <div id="status" role="status">Chỉ gửi tới localhost. Mỗi lượt sẽ khôi phục toàn database từ backup chuẩn trước khi chạy bot.</div>
+</header>
+<main>
+  <section class="card">
+    <canvas id="cv" width="1000" height="470"></canvas>
+    <div class="lg"><span><i style="background:var(--cus)"></i>Khách</span><span><i style="background:var(--stf)"></i>Nhân viên</span><span><i style="background:var(--bad)"></i>Gặp lỗi</span></div>
+    <div class="stats">
+      <div><span>Đang chạy</span><strong id="sOn">0</strong></div>
+      <div><span>Vé đã đặt</span><strong id="sBk">0</strong></div>
+      <div><span>Phản hồi trung bình</span><strong id="sMs">0 ms</strong></div>
+      <div><span>Request thành công</span><strong id="sOk">0</strong></div>
+      <div><span>Request lỗi</span><strong id="sBad">0</strong></div>
+      <div><span>Chậm nhất</span><strong id="sMax">0 ms</strong></div>
+    </div>
+  </section>
+  <aside class="card"><div class="hd">Nhật ký</div><ul id="log"></ul></aside>
+</main>
+<script>
+const $=s=>document.querySelector(s), cv=$('#cv'), cx=cv.getContext('2d');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const initialStations=['Đăng ký','Đăng nhập','Đặt vé','Thanh toán','Liên hệ'];
+let stations=initialStations.map(n=>({n,staff:false}));
+const actors=new Map(); const S={ok:0,bad:0,sum:0,max:0,bk:0};
+let running=false,requestPending=false,runToken='';
+const W=cv.width,H=cv.height;
+function layout(){
+  const a=stations.filter(s=>!s.staff), b=stations.filter(s=>s.staff);
+  a.forEach((s,i)=>{s.x=W*(i+.5)/a.length;s.y=H*.27});
+  b.forEach((s,i)=>{s.x=W*(i+.5)/b.length;s.y=H*.78});
+}
+layout();
+function station(name,staff){
+  let s=stations.find(x=>x.n===name);
+  if(!s){s={n:name,staff};stations.push(s);layout();}
+  return s;
+}
+function place(a,s){a.st=s;a.tx=s.x+(Math.random()-.5)*92;a.ty=s.y+(Math.random()-.5)*34+10}
+function draw(){
+  cx.clearRect(0,0,W,H);
+  cx.font='13px Segoe UI,system-ui,sans-serif';cx.textAlign='center';
+  for(const s of stations){
+    const n=[...actors.values()].filter(a=>a.st===s).length;
+    cx.fillStyle=css('--bay');cx.strokeStyle=css('--line');cx.lineWidth=1;
+    cx.beginPath();cx.roundRect(s.x-70,s.y-42,140,92,10);cx.fill();cx.stroke();
+    cx.fillStyle=css('--ink');cx.fillText(s.n,s.x,s.y-24);
+    cx.fillStyle=s.staff?css('--stf'):css('--cus');cx.fillText(n?n+' bot':'',s.x+40,s.y-24);
+  }
+  for(const a of actors.values()){
+    a.x+=(a.tx-a.x)*.07;a.y+=(a.ty-a.y)*.07;
+    cx.beginPath();cx.fillStyle=a.err>0?css('--bad'):(a.kind==='staff'?css('--stf'):css('--cus'));
+    cx.arc(a.x,a.y,a.kind==='staff'?6:4.5,0,7);cx.fill();
+    if(a.err>0)a.err--;
+  }
+  requestAnimationFrame(draw);
+}
+draw();
+function stats(){
+  $('#sOn').textContent=actors.size;$('#sBk').textContent=S.bk;$('#sOk').textContent=S.ok;$('#sBad').textContent=S.bad;
+  const n=S.ok+S.bad;$('#sMs').textContent=(n?Math.round(S.sum/n):0)+' ms';$('#sMax').textContent=S.max+' ms';
+}
+setInterval(stats,300);
+const log=$('#log');
+const resetButton=$('#reset');
+const backupButton=$('#backup');
+const restoreButton=$('#restore');
+const goButton=$('#go');
+let currentConfig=null;
+function resetResults(){
+  Object.assign(S,{ok:0,bad:0,sum:0,max:0,bk:0});
+  actors.clear();
+  stations=initialStations.map(n=>({n,staff:false}));
+  layout();
+  log.replaceChildren();
+  stats();
+  $('#status').textContent='Đã đặt lại số liệu. Sẵn sàng cho lượt thử nghiệm mới.';
+}
+resetButton.onclick=()=>{
+  if(running||requestPending)return;
+  resetResults();
+};
+function line(e){
+  const li=document.createElement('li');
+  li.className=!e.ok?'bad':(e.kind==='staff'?'nv':'ok');
+  li.textContent=new Date().toLocaleTimeString('vi-VN')+'  '+e.id+'  '+e.label+'  '+(e.ok?e.status:(e.err||e.status))+'  '+e.ms+'ms';
+  log.prepend(li);while(log.children.length>150)log.lastChild.remove();
+}
+function api(action,data){
+  const options=data===undefined?{}:{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(data)
+  };
+  return fetch('api.php?action='+encodeURIComponent(action),options).then(async response=>{
+    let result;
+    try{
+      result=await response.json();
+    }catch{
+      throw new Error('PHP API trả về HTML thay vì JSON. Hãy mở dashboard.php qua XAMPP và kiểm tra api.php.');
+    }
+    if(!response.ok)throw new Error(result.error||'Yêu cầu API thất bại.');
+    return result;
+  });
+}
+function hiddenFields(html){
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  const fields={};
+  doc.querySelectorAll('input[type="hidden"][name]').forEach(input=>{fields[input.name]=input.value||''});
+  return fields;
+}
+function firstValue(html,name){
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  const input=Array.from(doc.querySelectorAll('input[name]')).find(el=>el.name===name&&el.value);
+  if(input)return input.value;
+  const select=Array.from(doc.querySelectorAll('select[name]')).find(el=>el.name===name);
+  const option=select&&select.querySelector('option[value]');
+  return option?option.value:null;
+}
+function extractOrderCode(html){
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  const link=Array.from(doc.querySelectorAll('a[href]')).find(anchor=>
+    /(?:^|\/)ThanhToan\.php(?:\?|$)/i.test(anchor.getAttribute('href')||''));
+  if(!link)return '';
+  try{
+    const base=(currentConfig&&currentConfig.base?currentConfig.base:window.location.origin)+'/Website_Customer/pages/DatVe.php';
+    const order=new URL(link.getAttribute('href'),base).searchParams.get('order')||'';
+    return /^[\w-]{1,64}$/.test(order)?order:'';
+  }catch{
+    return '';
+  }
+}
+function responseErrorMessage(html){
+  if(!html)return '';
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  const alert=doc.querySelector('.alert-bad[role="alert"]');
+  return alert?alert.textContent.replace(/\s+/g,' ').trim():'';
+}
+function scenarioFailure(bot,label,message){
+  S.bad++;
+  const actor=actors.get(bot.id);
+  if(actor)actor.err=90;
+  line({id:bot.id,kind:bot.kind,label,ok:false,status:'Lỗi kịch bản',err:message,ms:0});
+}
+function think(min=1,max=4,token=runToken){
+  return new Promise(resolve=>setTimeout(()=>resolve(token===runToken&&running),(min+Math.random()*(max-min))*1000));
+}
+function addBot(bot,stationName){
+  const s=station(stationName,bot.kind==='staff');
+  let actor=actors.get(bot.id);
+  if(!actor){
+    actor={kind:bot.kind,x:Math.random()*W,y:bot.kind==='staff'?H:0,err:0};
+    actors.set(bot.id,actor);
+  }
+  place(actor,s);
+}
+async function request(bot,token,method,path,stationName,label,data={}){
+  if(token!==runToken||!running)return null;
+  addBot(bot,stationName);
+  const started=performance.now();
+  try{
+    const result=await api('proxy',{
+      runToken:token,botId:bot.id,kind:bot.kind,method,path,data,cookies:bot.cookies,
+      confirmLocalDataWrites:$('#confirmLocalDataWrites').checked
+    });
+    if(token!==runToken||!running)return null;
+    bot.cookies=result.cookies||bot.cookies;
+    const businessError=responseErrorMessage(result.body||'');
+    const ok=result.status>0&&result.status<400&&!businessError;
+    S[ok?'ok':'bad']++;S.sum+=result.ms;S.max=Math.max(S.max,result.ms);
+    const booked=ok&&label==='Xem kết quả đặt vé'&&!!extractOrderCode(result.body||'');
+    if(booked)S.bk++;
+    const actor=actors.get(bot.id);
+    if(actor&&!ok)actor.err=90;
+    line({id:bot.id,kind:bot.kind,label,ok,status:result.status,err:result.error||businessError,ms:result.ms,booked});
+    return ok?[result.body||'',result.location||'']:null;
+  }catch(error){
+    if(token!==runToken)return null;
+    const ms=Math.round(performance.now()-started);
+    S.bad++;S.sum+=ms;S.max=Math.max(S.max,ms);
+    const actor=actors.get(bot.id);
+    if(actor)actor.err=90;
+    line({id:bot.id,kind:bot.kind,label,ok:false,status:0,err:error.message,ms});
+    return null;
+  }
+}
+async function login(bot,email,password,area,token){
+  const path='/Website_Customer/pages/Login.php'+(area==='staff'?'?area=staff':'');
+  let result=await request(bot,token,'GET',path,area==='customer'?'Đăng nhập':'Đăng nhập NV','Mở trang đăng nhập');
+  if(!result)return false;
+  await think(0.5,2,token);
+  const fields=hiddenFields(result[0]);
+  Object.assign(fields,{action:'login',area,email,password});
+  result=await request(bot,token,'POST',path,area==='customer'?'Đăng nhập':'Đăng nhập NV','Đăng nhập',fields);
+  return !!result;
+}
+async function customerRun(number,token){
+  const bot={kind:'customer',id:'K'+number,cookies:{}};
+  const email='bot'+number+'_'+Array.from({length:5},()=>String.fromCharCode(97+Math.floor(Math.random()*26))).join('')+'@test.local';
+  const phone='09'+Array.from({length:8},()=>Math.floor(Math.random()*10)).join('');
+  const name='Bot Khach '+number;
+  try{
+    if(!await think(0.2,3,token))return;
+    let result=await request(bot,token,'GET','/Website_Customer/pages/Login.php?mode=register','Đăng ký','Mở trang đăng ký');
+    if(!result)return;
+    if(!await think(1,4,token))return;
+    let fields=hiddenFields(result[0]);
+    Object.assign(fields,{action:'register',name,phone,email,password:'Bot@12345',confirm_password:'Bot@12345',terms:'1'});
+    await request(bot,token,'POST','/Website_Customer/pages/Login.php?mode=register','Đăng ký','Đăng ký',fields);
+    if(Math.random()<0.12)return;
+    if(!await think(1,4,token))return;
+    if(!await login(bot,email,'Bot@12345','customer',token))return;
+    if(!await think(1,4,token))return;
+    result=await request(bot,token,'GET','/Website_Customer/pages/DatVe.php','Đặt vé','Mở trang đặt vé');
+    if(!result)return;
+    if(!await think(2,6,token))return;
+    fields=hiddenFields(result[0]);
+    Object.assign(fields,{ten:name,sdt:phone,email,sl:'1',ghi_chu:'bot test'});
+    for(const key of ['ghe','tuyen','ngay','trip_id','loai','thanh_toan']){
+      const value=firstValue(result[0],key);
+      if(value&&!fields[key])fields[key]=value;
+    }
+    result=    result=await request(bot,token,'POST','/Website_Customer/pages/DatVe.php','Đặt vé','Gửi đặt vé',fields);
+    if(!result)return;
+    if(!await think(1,3,token))return;
+    result=await request(bot,token,'GET','/Website_Customer/pages/DatVe.php','Đặt vé','Xem kết quả đặt vé');
+    if(!result)return;
+    const orderId=extractOrderCode(result[0]);
+    if(!orderId){
+      scenarioFailure(bot,'Xác nhận thanh toán mô phỏng','Không tìm thấy link thanh toán trong kết quả đặt vé.');
+      return;
+    }
+    if(!await think(2,5,token))return;
+    if(Math.random()<0.85){
+      result=await request(bot,token,'GET','/Website_Customer/pages/ThanhToan.php?order='+encodeURIComponent(orderId),'Thanh toán','Mở trang thanh toán');
+      if(result){
+        const paymentForm=hiddenFields(result[0]);
+        if(!paymentForm.csrf_token||!paymentForm.order){
+          scenarioFailure(bot,'Mở trang thanh toán','Trang không trả về biểu mẫu thanh toán hợp lệ cho đơn '+orderId+'.');
+          return;
+        }
+        if(!await think(2,5,token))return;
+        fields=paymentForm;
+        const action=Math.random()<0.9?'confirm':'cancel';
+        Object.assign(fields,{order:orderId,action});
+        const paymentMethod=firstValue(result[0],'phuong_thuc');
+        if(paymentMethod)fields.phuong_thuc=paymentMethod;
+        result=await request(
+          bot,token,'POST','/Website_Customer/pages/ThanhToan.php','Thanh toán',
+          action==='confirm'?'Xác nhận thanh toán mô phỏng':'Hủy thanh toán mô phỏng',fields
+        );
+        if(!result)return;
+      }
+    }
+    if(Math.random()<0.3){
+      if(!await think(1,4,token))return;
+      result=await request(bot,token,'GET','/Website_Customer/pages/LienHe.php','Liên hệ','Mở trang liên hệ');
+      if(result){
+        if(!await think(2,5,token))return;
+        fields=hiddenFields(result[0]);
+        Object.assign(fields,{request_type:'lien_he',ten:name,email,chu_de:'Hỏi giờ xe',noi_dung:'Tin nhắn thử từ bot.'});
+        await request(bot,token,'POST','/Website_Customer/pages/LienHe.php','Liên hệ','Gửi liên hệ',fields);
+      }
+    }
+  }finally{
+    await finishBot(bot,token);
+  }
+}
+async function staffRun(number,token){
+  const bot={kind:'staff',id:'NV'+number,cookies:{}};
+  try{
+    if(!await think(0.2,2,token))return;
+    if(!await login(bot,'','','staff',token))return;
+    if(!await think(0.5,1.5,token))return;
+    await request(bot,token,'GET','/Website_Manage/admin/modules/bookings/bookings.php','Duyệt vé','Duyệt vé');
+  }finally{
+    await finishBot(bot,token);
+  }
+}
+async function finishBot(bot,token){
+  actors.delete(bot.id);
+  if(token!==runToken)return;
+  try{
+    await api('done',{runToken:token,botId:bot.id});
+  }catch(error){
+    if(token===runToken)$('#status').textContent='Không thể hoàn tất bot '+bot.id+': '+error.message;
+  }
+}
+function setBatchControls(active){
+  $('#nc').disabled=active;$('#ns').disabled=active;
+  resetButton.disabled=active||requestPending;
+  updateDatabaseControls();
+}
+async function runBatch(token,customers,staff){
+  const workers=[];
+  for(let i=1;i<=customers;i++)workers.push(customerRun(i,token));
+  for(let i=1;i<=staff;i++)workers.push(staffRun(i,token));
+  try{
+    await Promise.all(workers);
+  }catch(error){
+    if(token!==runToken)return;
+    let stopError='';
+    try{
+      await api('stop',{runToken:token});
+    }catch(stopFailure){
+      stopError=stopFailure.message;
+    }
+    running=false;runToken='';actors.clear();goButton.textContent='Bắt đầu';goButton.className='';
+    setBatchControls(false);
+    $('#status').textContent=stopError?'Lỗi lượt thử nghiệm: '+error.message+'; không thể dừng API: '+stopError:'Lỗi lượt thử nghiệm: '+error.message;
+    return;
+  }
+  if(token!==runToken)return;
+  running=false;runToken='';goButton.textContent='Bắt đầu';goButton.className='';
+  setBatchControls(false);
+  $('#status').textContent='Lượt thử nghiệm đã hoàn tất.';
+}
+function updateDatabaseControls(){
+  const canManage=currentConfig&&currentConfig.allowDemoWrites&&currentConfig.databaseManageable;
+  const otherRunActive=currentConfig&&currentConfig.runActive&&!running;
+  backupButton.disabled=!canManage||otherRunActive||running||requestPending;
+  restoreButton.disabled=!canManage||!currentConfig.backupAvailable||otherRunActive||running||requestPending;
+  goButton.disabled=requestPending||Boolean(otherRunActive);
+}
+async function refreshConfig(){
+  currentConfig=await api('config');
+  $('#base').textContent='Web đích: '+currentConfig.base;
+  if(currentConfig.backupAvailable){
+    const timestamp=currentConfig.backupCreatedAt?new Date(currentConfig.backupCreatedAt).toLocaleString('vi-VN'):'';
+    $('#backupStatus').textContent='Backup chuẩn: '+currentConfig.databaseName+(timestamp?' · tạo lúc '+timestamp:'')+'. Mỗi lượt chạy sẽ khôi phục bản này.';
+  }else{
+    $('#backupStatus').textContent='Database: '+(currentConfig.databaseName||'không xác định')+' · Chưa có backup chuẩn.';
+  }
+  if(!currentConfig.allowDemoWrites){
+    $('#status').textContent='Đang khóa thao tác database. Chỉ bật ALLOW_DEMO_WRITES=1 cho database thử nghiệm local.';
+  }else if(!currentConfig.databaseManageable){
+    $('#status').textContent='Backup/khôi phục chỉ được phép với database có host localhost và tên hợp lệ.';
+  }else if(currentConfig.runActive&&!running){
+    $('#status').textContent='Một lượt bot đang chạy hoặc đang chờ request cuối kết thúc; thao tác database tạm khóa.';
+  }else if(!currentConfig.backupAvailable){
+    $('#status').textContent='Hãy xác nhận database thử nghiệm rồi tạo backup chuẩn trước khi chạy bot.';
+  }else if($('#status').textContent.startsWith('Một lượt bot đang chạy')
+    ||$('#status').textContent.startsWith('Đã dừng. Chờ tối đa')){
+    $('#status').textContent='Backup chuẩn đã sẵn sàng. Chỉ chạy bot trên database thử nghiệm local.';
+  }
+  updateDatabaseControls();
+}
+refreshConfig().catch(error=>{
+  $('#status').textContent='Không đọc được cấu hình PHP: '+error.message;
+});
+setInterval(()=>{
+  if(currentConfig&&currentConfig.runActive&&!running&&!requestPending){
+    refreshConfig().catch(error=>{
+      $('#status').textContent='Không cập nhật được trạng thái lượt bot: '+error.message;
+    });
+  }
+},5000);
+$('#nc').oninput=e=>$('#vc').textContent=e.target.value;
+$('#ns').oninput=e=>$('#vs').textContent=e.target.value;
+async function runDatabaseAction(action){
+  if(requestPending||running)return;
+  if(currentConfig&&currentConfig.runActive){
+    $('#status').textContent='Một lượt bot đang chạy hoặc đang chờ request cuối kết thúc.';
+    return;
+  }
+  if(!$('#confirmLocalDataWrites').checked){
+    $('#status').textContent='Hãy xác nhận đây là database thử nghiệm local.';
+    return;
+  }
+  const databaseName=currentConfig&&currentConfig.databaseName?currentConfig.databaseName:'database local';
+  if(action==='restore'&&!window.confirm('Khôi phục toàn bộ database "'+databaseName+'" từ backup chuẩn? Mọi thay đổi trong database kể từ lúc tạo backup sẽ bị ghi đè.'))return;
+  if(action==='backup'&&currentConfig&&currentConfig.backupAvailable
+    &&!window.confirm('Tạo backup mới từ database hiện tại và thay thế backup chuẩn đang có?'))return;
+  requestPending=true;goButton.disabled=true;resetButton.disabled=true;updateDatabaseControls();
+  $('#status').textContent=action==='backup'?'Đang tạo backup cục bộ ngoài thư mục web…':'Đang khôi phục toàn bộ database từ backup chuẩn…';
+  try{
+    const result=await api(action,{
+      confirmLocalDataWrites:true,
+      confirmRestoreDatabase:action==='restore',
+      confirmReplaceBackup:action==='backup'&&currentConfig&&currentConfig.backupAvailable
+    });
+    $('#status').textContent=result.message;
+    try{
+      await refreshConfig();
+    }catch(error){
+      $('#status').textContent+=' Không cập nhật được trạng thái backup: '+error.message;
+    }
+  }catch(error){
+    $('#status').textContent='Không thể '+(action==='backup'?'tạo backup':'khôi phục database')+': '+error.message;
+  }finally{
+    requestPending=false;goButton.disabled=false;resetButton.disabled=running;updateDatabaseControls();
+  }
+}
+backupButton.onclick=()=>runDatabaseAction('backup');
+restoreButton.onclick=()=>runDatabaseAction('restore');
+goButton.onclick=async()=>{
+  const b=goButton;
+  if(requestPending)return;
+  if(!running){
+    if(!$('#confirmLocalDataWrites').checked){
+      $('#status').textContent='Hãy xác nhận database local này là dữ liệu thử nghiệm.';
+      return;
+    }
+    if(!currentConfig||!currentConfig.backupAvailable){
+      $('#status').textContent='Chưa có backup chuẩn. Hãy tạo backup trước khi chạy bot.';
+      return;
+    }
+    if(currentConfig.runActive){
+      $('#status').textContent='Một lượt bot đang chạy hoặc đang chờ request cuối kết thúc.';
+      return;
+    }
+    const databaseName=currentConfig.databaseName||'database thử nghiệm';
+    if(!window.confirm('Trước khi chạy bot, toàn bộ database "'+databaseName+'" sẽ được khôi phục từ backup chuẩn. Mọi thay đổi sau thời điểm backup sẽ bị xóa. Tiếp tục?'))return;
+    requestPending=true;b.disabled=true;resetButton.disabled=true;
+    updateDatabaseControls();
+    $('#status').textContent='Đang khôi phục database từ backup chuẩn trước khi chạy bot…';
+    try{
+      const customers=+$('#nc').value,staff=+$('#ns').value;
+      const started=await api('start',{
+        customers,staff,confirmLocalDataWrites:$('#confirmLocalDataWrites').checked,
+        restoreFromBackup:true,confirmRestoreDatabase:true
+      });
+      runToken=started.runToken;running=true;
+      b.textContent='Dừng';b.className='stop';
+      setBatchControls(true);
+      $('#status').textContent='Đã khôi phục database; đang chạy một lượt giới hạn tới localhost.';
+      void runBatch(runToken,customers,staff);
+    }catch(e){
+      $('#status').textContent='Không thể bắt đầu: '+e.message;
+    }finally{
+      requestPending=false;b.disabled=false;resetButton.disabled=running;updateDatabaseControls();
+    }
+  }else{
+    const token=runToken;
+    requestPending=true;b.disabled=true;resetButton.disabled=true;
+    let stopError='';
+    let cooldownSeconds=0;
+    try{
+      const stopped=await api('stop',{runToken:token});
+      cooldownSeconds=stopped.cooldownSeconds||0;
+    }catch(e){
+      stopError=e.message;
+    }
+    running=false;runToken='';actors.clear();b.textContent='Bắt đầu';b.className='';
+    requestPending=false;setBatchControls(false);b.disabled=false;
+    if(stopError){
+      $('#status').textContent='Đã dừng trên trang nhưng API PHP báo lỗi: '+stopError;
+    }else if(cooldownSeconds>0){
+      $('#status').textContent='Đã dừng. Chờ tối đa '+cooldownSeconds+' giây để request đang xử lý kết thúc trước khi chạy/khôi phục lại.';
+      try{
+        await refreshConfig();
+      }catch(error){
+        $('#status').textContent+=' Không cập nhật được trạng thái: '+error.message;
+      }
+    }else{
+      $('#status').textContent='Đã dừng lượt thử nghiệm.';
+    }
+  }
+};
+</script>
+</body>
+</html>

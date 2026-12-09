@@ -15,7 +15,13 @@ require_once __DIR__ . '/config/app.php';
 require_once __DIR__ . '/helpers/format.php';
 require_once __DIR__ . '/helpers/security.php';
 require_once __DIR__ . '/helpers/auth.php';
+require_once __DIR__ . '/helpers/active_customers.php';
 require_once __DIR__ . '/helpers/icons.php';
+try {
+    record_active_customer_activity();
+} catch (RuntimeException | JsonException $error) {
+    error_log('Active customer tracking failed: ' . $error->getMessage());
+}
 if (!defined('APP_SKIP_DATABASE') || APP_SKIP_DATABASE !== true) {
     require_once __DIR__ . '/config/database.php';
 }

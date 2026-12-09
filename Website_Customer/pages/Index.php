@@ -112,21 +112,26 @@ include __DIR__ . '/../includes/header.php';
 
                     <div class="search-divider"></div>
 
-                    <!-- Số lượng vé -->
-                    <div class="search-field-box" id="passengersField" role="button" tabindex="0" title="Chọn số khách">
+                    <!-- Khách hàng đã đăng nhập và đang hoạt động -->
+                    <div class="search-field-box" id="activeCustomersField">
                         <label>
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-                            <span>Số khách</span>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                            <span>Khách đang sử dụng</span>
                         </label>
-                        <div class="field-val" id="passengersVal">1 khách</div>
-                        <div class="field-sub">Người lớn</div>
+                        <div class="field-val" id="activeCustomersVal" role="status" aria-live="polite" aria-atomic="true" aria-label="Đang tải số khách đang sử dụng">— khách</div>
+                        <div class="field-sub" id="activeCustomersHint">Đăng nhập, hoạt động trong 5 phút qua</div>
                     </div>
 
-                    <!-- Nút TÌM CHUYẾN XE (Màu cam FUTA bắt mắt) -->
-                    <button class="btn-search-action" id="btnMainSearch" type="button">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-                        <span>TÌM CHUYẾN</span>
-                    </button>
+                    <div class="search-action-group">
+                        <button class="passenger-picker-btn" id="passengersField" type="button">
+                            <span>Số vé</span>
+                            <strong id="passengersVal">1 vé</strong>
+                        </button>
+                        <button class="btn-search-action" id="btnMainSearch" type="button">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                            <span>TÌM CHUYẾN</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- 4. Gợi ý tuyến hot nhanh -->

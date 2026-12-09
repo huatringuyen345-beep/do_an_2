@@ -262,24 +262,18 @@
         var passengerField = document.getElementById('passengersField');
         var passengerValue = document.getElementById('passengersVal');
         var openPassengerPicker = function () {
-            var answer = window.prompt('Nhập số khách (1 - 10):', String(state.passengers));
+            var answer = window.prompt('Nhập số vé (1 - 10):', String(state.passengers));
             if (answer === null) return;
             var count = parseInt(answer, 10);
             if (!Number.isInteger(count) || count < 1 || count > 10) {
-                showToast('Số khách phải từ 1 đến 10.', 'error');
+                showToast('Số vé phải từ 1 đến 10.', 'error');
                 return;
             }
             state.passengers = count;
-            if (passengerValue) passengerValue.textContent = count + ' khách';
+            if (passengerValue) passengerValue.textContent = count + ' vé';
         };
         if (passengerField) {
             passengerField.addEventListener('click', openPassengerPicker);
-            passengerField.addEventListener('keydown', function (event) {
-                if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    openPassengerPicker();
-                }
-            });
         }
 
         var searchButton = document.getElementById('btnMainSearch');

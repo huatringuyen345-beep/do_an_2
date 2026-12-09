@@ -1,3 +1,5 @@
-# Kiểm thử
+# Thư mục kiểm thử
 
-Bộ kiểm thử Playwright và hướng dẫn chạy đã được gom vào thư mục [`tests/`](../../tests/README.md) ở gốc dự án.
+Dự kiến: chứa các bài kiểm thử cho model, service, controller và các chức năng chính của website.
+
+Trạng thái: hiện chỉ có ghi chú mô tả; chưa viết code kiểm thử.

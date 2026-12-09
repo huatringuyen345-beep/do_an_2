@@ -64,6 +64,7 @@
     </div>
 </footer>
 
+<script src="../assets/js/active-customers.js?v=<?= (int) filemtime(__DIR__ . '/../assets/js/active-customers.js') ?>"></script>
 <script src="../assets/js/main.js"></script>
 <?php if (!empty($extraScripts)): foreach ($extraScripts as $s): ?>
 <script src="<?= e($s) ?>"></script>
