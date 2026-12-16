@@ -72,17 +72,12 @@ include __DIR__ . '/../includes/header.php';
                 <h2>Hủy vé / xem xét hoàn tiền</h2>
                 <p class="support-form-intro">Vui lòng nhập chính xác thông tin trên vé. Không cần nhập số điện thoại.</p>
 
-                <?php if ($errors && $requestType === 'huy_ve'): ?>
-                    <div class="alert alert-bad" role="alert">
-                        <p style="font-weight:700;">Vui lòng kiểm tra lại thông tin:</p>
-                        <ul>
-                            <?php foreach ($errors as $detailedErrors): ?><li><?= e($detailedErrors) ?></li><?php endforeach; ?>
-                        </ul>
-                    </div>
+                <?php if ($requestType === 'huy_ve'): ?>
+                    <?= render_error_alert($errors, 'Vui lòng kiểm tra lại thông tin:', false) ?>
                 <?php endif; ?>
 
                 <form method="post" action="HoTro.php#yeu-cau-huy" class="support-request-form">
-                    <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                    <?= csrf_field() ?>
                     <input type="hidden" name="request_type" value="huy_ve">
                     <div class="field">
                         <label for="ma_ve">Mã vé <span class="required">*</span></label>

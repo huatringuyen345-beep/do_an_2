@@ -31,66 +31,26 @@ function service_banner_validate_url(string $url): string
     throw new InvalidArgumentException('Chỉ dùng đường dẫn nội bộ, liên kết neo (#...), hoặc địa chỉ HTTPS.');
 }
 
-function service_banner_upload_image(): ?string
-{
-    if (!isset($_FILES['image']) || ($_FILES['image']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
-        return null;
-    }
-    if (($_FILES['image']['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
-        throw new InvalidArgumentException('Không thể tải ảnh lên. Vui lòng chọn lại tệp.');
-    }
-
-    $temporaryPath = (string) ($_FILES['image']['tmp_name'] ?? '');
-    $fileSize = (int) ($_FILES['image']['size'] ?? 0);
-    if (!is_uploaded_file($temporaryPath) || $fileSize < 1 || $fileSize > 5 * 1024 * 1024) {
-        throw new InvalidArgumentException('Ảnh phải hợp lệ và có dung lượng tối đa 5 MB.');
-    }
-
-    $imageInfo = getimagesize($temporaryPath);
-    $allowedTypes = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
-    $mime = is_array($imageInfo) ? ($imageInfo['mime'] ?? '') : '';
-    if (!isset($allowedTypes[$mime])) {
-        throw new InvalidArgumentException('Chỉ chấp nhận ảnh JPG, PNG hoặc WebP hợp lệ.');
-    }
-
-    $directory = dirname(__DIR__, 4) . DIRECTORY_SEPARATOR
-        . 'storage' . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'service-banners';
-    if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
-        throw new RuntimeException('Không thể tạo thư mục lưu ảnh dịch vụ.');
-    }
-
-    $fileName = 'service-banner-' . bin2hex(random_bytes(16)) . '.' . $allowedTypes[$mime];
-    if (!move_uploaded_file($temporaryPath, $directory . DIRECTORY_SEPARATOR . $fileName)) {
-        throw new RuntimeException('Không thể lưu ảnh dịch vụ.');
-    }
-
-    return $fileName;
-}
-
 function service_banner_remove_uploaded_image(string $fileName): void
 {
     if (preg_match('/^service-banner-[a-f0-9]{32}\.(jpg|png|webp)$/D', $fileName) !== 1) {
         return;
     }
 
-    $projectRoot = dirname(__DIR__, 4);
-    $path = $projectRoot . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR
-        . 'uploads' . DIRECTORY_SEPARATOR . 'service-banners' . DIRECTORY_SEPARATOR . $fileName;
-    if (!is_file($path)) {
-        $path = $projectRoot . DIRECTORY_SEPARATOR . 'Website_Customer' . DIRECTORY_SEPARATOR
-            . 'assets' . DIRECTORY_SEPARATOR . 'images' . DIRECTORY_SEPARATOR . 'services'
-            . DIRECTORY_SEPARATOR . $fileName;
-    }
-    if (is_file($path) && !unlink($path)) {
+    admin_remove_uploaded_image('service-banners', $fileName, 'service-banner');
+
+    $legacyPath = admin_project_root() . DIRECTORY_SEPARATOR . 'Website_Customer'
+        . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR . 'images'
+        . DIRECTORY_SEPARATOR . 'services' . DIRECTORY_SEPARATOR . $fileName;
+    if (is_file($legacyPath) && !unlink($legacyPath)) {
         error_log('Không thể xóa ảnh banner dịch vụ: ' . $fileName);
     }
 }
 
 function service_banner_image_url(string $fileName): string
 {
-    $projectRoot = dirname(__DIR__, 4);
     $uploadedFileName = preg_match('/^service-banner-[a-f0-9]{32}\.(jpg|png|webp)$/D', $fileName) === 1;
-    $uploadedPath = $projectRoot . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR
+    $uploadedPath = admin_project_root() . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR
         . 'uploads' . DIRECTORY_SEPARATOR . 'service-banners' . DIRECTORY_SEPARATOR . $fileName;
 
     if ($uploadedFileName && is_file($uploadedPath)) {
@@ -140,7 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new InvalidArgumentException('Trạng thái hiển thị không hợp lệ.');
             }
 
-            $uploadedImageName = service_banner_upload_image();
+            $uploadedImageName = admin_upload_image('image', 'service-banners', 'service-banner');
             if (!$existing && $uploadedImageName === null) {
                 throw new InvalidArgumentException('Vui lòng chọn ảnh cho banner mới.');
             }
@@ -225,6 +185,7 @@ require __DIR__ . '/../../../includes/header.php';
 <div class="page-intro">
     <div><h2>Hình ảnh nổi bật trên trang Dịch vụ</h2><p class="muted">Thêm, chỉnh sửa, sắp xếp hoặc ẩn/xóa banner hiển thị với khách hàng.</p></div>
     <?php if ($edit): ?><a class="button button-light" href="service-banners.php">Thêm banner mới</a><?php endif; ?>
+    <a class="button button-light" href="<?= admin_e(admin_project_url('Website_Customer/pages/DichVu.php')) ?>">Mở trang Dịch vụ</a>
 </div>
 <?php if ($error): ?><div class="notice notice-error" role="alert"><?= admin_e($error) ?></div><?php endif; ?>
 

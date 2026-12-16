@@ -8,6 +8,9 @@
 !/storage/uploads/service-banners/
 /storage/uploads/service-banners/*
 !/storage/uploads/service-banners/.gitkeep
+!/storage/uploads/tours/
+/storage/uploads/tours/*
+!/storage/uploads/tours/.gitkeep
 /storage/logs/*
 !/storage/logs/.gitkeep
 /storage/backups/*

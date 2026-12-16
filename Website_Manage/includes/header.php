@@ -11,6 +11,7 @@ $activePage = $activePage ?? '';
 $pageTitle = $pageTitle ?? 'Khu vực quản lý';
 $flash = admin_take_flash();
 $currentUser = $_SESSION['account'];
+$previewRole = admin_preview_role();
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
@@ -33,12 +34,13 @@ $navGroups = [
     'CON NGƯỜI' => [
         ['customers', 'Khách hàng', 'modules/users/customers.php', 'khach_hang', '☺'],
         ['drivers', 'Tài xế', 'modules/users/drivers.php', 'nhan_vien', '⚑'],
-        ['staff', 'Nhân viên & phân quyền', 'modules/users/staff.php', 'admin', '⚿'],
+        ['staff', 'Nhân viên & phân công', 'modules/users/staff.php', 'admin', '⚿'],
         ['contacts', 'Liên hệ', 'modules/support/contacts.php', 'lien_he', '✉'],
         ['reviews', 'Đánh giá khách hàng', 'modules/support/reviews.php', 'lien_he', '★'],
     ],
     'NỘI DUNG' => [
         ['news', 'Tin tức & thông báo', 'modules/content/news.php', 'noi_dung', '✦'],
+        ['tours', 'Tour du lịch', 'modules/content/tours.php', 'noi_dung', '❖'],
         ['service-banners', 'Banner trang Dịch vụ', 'modules/content/service-banners.php', 'noi_dung', '▧'],
     ],
     'BÁO CÁO' => [
@@ -80,13 +82,36 @@ $homeLink = admin_url(admin_home_path());
                 <?php endforeach; ?>
             <?php endforeach; ?>
         </nav>
-        <div class="sidebar-bottom">
+        <div class="sidebar-bottom<?= admin_is_root_admin() ? ' role-preview-visible' : '' ?>">
             <div class="user-chip"><span class="avatar"><?= admin_e(mb_substr($currentUser['name'], 0, 1, 'UTF-8')) ?></span><span><?= admin_e($currentUser['name']) ?><small><?= admin_e(admin_role_label((string) $currentUser['role'])) ?></small></span></div>
             <form method="post" action="<?= admin_e(admin_project_url('Website_Customer/pages/Logout.php')) ?>">
                 <input type="hidden" name="area" value="staff">
                 <input type="hidden" name="csrf_token" value="<?= admin_e($_SESSION['csrf_token']) ?>">
                 <button class="logout-button" type="submit">Đăng xuất</button>
             </form>
+            <?php if (admin_is_root_admin()): ?>
+                <section class="role-preview-tools" aria-label="Xem thử phân quyền">
+                    <p class="role-preview-heading">Xem thử theo nhiệm vụ</p>
+                    <p class="role-preview-hint">Chỉ xem; không lưu thay đổi.</p>
+                    <div class="role-preview-buttons">
+                        <?php foreach (ADMIN_STAFF_ROLE_SHORT_LABELS as $role => $label): ?>
+                            <form method="post" action="<?= admin_e(admin_url('preview-role.php')) ?>">
+                                <input type="hidden" name="csrf_token" value="<?= admin_e(admin_csrf_token()) ?>">
+                                <input type="hidden" name="action" value="preview">
+                                <input type="hidden" name="role" value="<?= admin_e($role) ?>">
+                                <button class="role-preview-button" type="submit" aria-pressed="<?= $previewRole === $role ? 'true' : 'false' ?>" title="<?= admin_e(ADMIN_STAFF_ROLE_DESCRIPTIONS[$role]) ?>"><?= admin_e($label) ?></button>
+                            </form>
+                        <?php endforeach; ?>
+                        <?php if ($previewRole !== null): ?>
+                            <form class="role-preview-exit" method="post" action="<?= admin_e(admin_url('preview-role.php')) ?>">
+                                <input type="hidden" name="csrf_token" value="<?= admin_e(admin_csrf_token()) ?>">
+                                <input type="hidden" name="action" value="return">
+                                <button class="role-preview-button" type="submit">Quay về Admin</button>
+                            </form>
+                        <?php endif; ?>
+                    </div>
+                </section>
+            <?php endif; ?>
         </div>
     </aside>
     <main class="main-panel">
@@ -107,6 +132,16 @@ $homeLink = admin_url(admin_home_path());
             <?php if ($flash): ?>
                 <div class="notice <?= $flash['type'] === 'error' ? 'notice-error' : 'notice-success' ?>" role="status"><?= admin_e($flash['message']) ?></div>
             <?php endif; ?>
-            <?php if (admin_is_admin() && (!admin_table_exists('quyen_nguoi_dung') || !admin_table_exists('ho_so_tai_xe') || !admin_table_exists('nhat_ky_hoat_dong'))): ?>
-                <div class="notice notice-error" role="alert">Database còn thiếu bảng của migration 009 (phân quyền, hồ sơ tài xế hoặc nhật ký). Hãy sao lưu rồi chạy <code>database/migrations/009_admin_permissions_audit.sql</code>. Sau đó tải lại trang.</div>
+            <?php if ($previewRole !== null): ?>
+                <div class="notice role-preview-notice" role="status">
+                    <span>Đang xem thử quyền <strong><?= admin_e(ADMIN_STAFF_ROLE_LABELS[$previewRole]) ?></strong>. Thao tác lưu bị khóa.</span>
+                    <form method="post" action="<?= admin_e(admin_url('preview-role.php')) ?>">
+                        <input type="hidden" name="csrf_token" value="<?= admin_e(admin_csrf_token()) ?>">
+                        <input type="hidden" name="action" value="return">
+                        <button class="button button-light button-small" type="submit">Quay về Admin</button>
+                    </form>
+                </div>
+            <?php endif; ?>
+            <?php if (admin_is_admin() && (!admin_table_exists('ho_so_tai_xe') || !admin_table_exists('nhat_ky_hoat_dong'))): ?>
+                <div class="notice notice-error" role="alert">Database còn thiếu bảng hồ sơ tài xế hoặc nhật ký từ migration 009. Hãy sao lưu rồi chạy <code>database/migrations/009_admin_permissions_audit.sql</code>. Sau đó tải lại trang.</div>
             <?php endif; ?>

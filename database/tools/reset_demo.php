@@ -42,6 +42,7 @@ foreach ([
     '010_tour_content.sql',
     '011_tour_descriptions.sql',
     '012_service_banners.sql',
+    '014_staff_roles.sql',
 ] as $migrationFile) {
     $migrationPath = __DIR__ . '/../../database/migrations/' . $migrationFile;
     $migration = file_get_contents($migrationPath);
@@ -88,10 +89,10 @@ $connection->query("DELETE FROM gio_khoi_hanh_tuyen");
 $hash = password_hash('12345678', PASSWORD_BCRYPT);
 $staffPassword = $hash;
 $accounts = [
-    [1, 'Demo Admin', 'admin@example.com', '0900000000', 'quan_tri'],
-    [2, 'Nhân viên Demo', 'manage@example.com', '0900000001', 'nhan_vien'],
-    [2, 'Nhân viên Vé', 'staff@example.com', '0900000002', 'nhan_vien'],
-    [3, 'Khách hàng Demo', 'customer@example.com', '0900000003', 'khach_hang'],
+    ['Demo Admin', 'admin@example.com', '0900000000', 'quan_tri'],
+    ['Nhân viên Điều hành Demo', 'manage@example.com', '0900000001', 'dieu_hanh'],
+    ['Nhân viên Phòng vé', 'staff@example.com', '0900000002', 'phong_ve'],
+    ['Khách hàng Demo', 'customer@example.com', '0900000003', 'khach_hang'],
 ];
 
 $insertAccount = $connection->prepare(
@@ -99,7 +100,7 @@ $insertAccount = $connection->prepare(
      SELECT ma_vai_tro, ?, ?, ?, ?, NULL, "hoat_dong"
      FROM vai_tro WHERE ten_vai_tro = ?'
 );
-foreach ($accounts as [$fallbackRoleId, $name, $email, $phone, $role]) {
+foreach ($accounts as [$name, $email, $phone, $role]) {
     $insertAccount->bind_param('sssss', $name, $email, $phone, $staffPassword, $role);
     $insertAccount->execute();
 }

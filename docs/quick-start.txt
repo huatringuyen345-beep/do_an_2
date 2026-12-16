@@ -5,10 +5,10 @@ HUONG DAN CHAY WEBSITE TAI NGUYEN
 2. Khoi dong Apache va MySQL trong XAMPP.
 3. Tao database moi bang lenh:
    php Website_Customer/backend/tools/install.php
-   Installer nhap schema va ap dung migration 008-012, co ghi nhan
+   Installer nhap schema va ap dung migration 008-014, co ghi nhan
    migration de tranh chay lai tren database da co du lieu.
    Khong import lai schema len database dang co du lieu.
-   Neu cai dat thu cong tren database trong, chay migration 001-012
+   Neu cai dat thu cong tren database trong, chay migration 001-014
    theo thu tu ten file va khong chay lai migration da ap dung.
    Neu dung migrations tren database local, chay them
    database/seeds/001_demo_admin.sql de tao tai khoan quan tri demo neu chua co.
@@ -20,8 +20,8 @@ HUONG DAN CHAY WEBSITE TAI NGUYEN
 Dang nhap khach hang:
   Website_Customer/pages/Login.php
 
-Dang nhap nhan vien/quan tri:
-  Website_Customer/pages/Login.php?area=staff
+Dang nhap nhan vien/quan tri (trang rieng):
+  Website_Manage/admin/login.php
 
 Tai khoan demo chi danh cho local; hay doi mat khau sau lan dang nhap dau.
 Khong dung tai khoan nay tren moi truong cong khai.

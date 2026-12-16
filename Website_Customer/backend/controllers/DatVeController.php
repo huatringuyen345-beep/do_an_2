@@ -4,6 +4,7 @@
  * Tao ban ghi dat ve trong co so du lieu va luu thong tin vua dat vao phien.
  */
 require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__ . '/../helpers/booking.php';
 
 $isPostRequest = (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST');
 $isTripUpdate = $isPostRequest && (($_POST['booking_action'] ?? '') === 'refresh');
@@ -15,11 +16,6 @@ if ($isPostRequest) {
 }
 
 $requestData = $isPostRequest ? $_POST : $_GET;
-
-function route_label($currentRouteInfo)
-{
-    return 'Bạc Liêu – ' . $currentRouteInfo['ten'];
-}
 
 $errors = [];
 $bookingResult = null;
@@ -82,6 +78,9 @@ $requestedSeatCountIsValid = $requestedSeatCountRaw !== false
     && $requestedSeatCountRaw >= 1
     && $requestedSeatCountRaw <= 10;
 $requestedSeatCount = $requestedSeatCountIsValid ? $requestedSeatCountRaw : 1;
+if ($isPostRequest && !$requestedSeatCountIsValid) {
+    $errors[] = 'Số chỗ đặt phải nằm trong khoảng từ 1 đến 10.';
+}
 $requestedTimeInput = is_string($requestData['gio'] ?? null) ? substr($requestData['gio'], 0, 5) : '';
 $requestedTripIdValue = filter_var($requestData['trip_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $requestedTripIdIsValid = $requestedTripIdValue !== false;
@@ -156,20 +155,8 @@ if (isset($conn) && $conn instanceof mysqli) {
 }
 $capacity = (int)$seatInformation['suc_chua'];
 $bookedSeats = $seatInformation['ghe_da_dat'];
-$validSeatCode = [];
-if ($selectedType === 'ghe') {
-    for ($sequenceNumber = 1; $sequenceNumber <= $capacity; $sequenceNumber++) {
-        $validSeatCode[] = 'G' . str_pad((string)$sequenceNumber, 2, '0', STR_PAD_LEFT);
-    }
-} else {
-    $lowerDeckBedCount = (int)ceil($capacity / 2);
-    $upperDeckBedCount = (int)floor($capacity / 2);
-    foreach (['D' => $lowerDeckBedCount, 'T' => $upperDeckBedCount] as $prefix => $seatCount) {
-        for ($sequenceNumber = 1; $sequenceNumber <= $seatCount; $sequenceNumber++) {
-            $validSeatCode[] = $prefix . str_pad((string)$sequenceNumber, 2, '0', STR_PAD_LEFT);
-        }
-    }
-}
+$seatDecks = booking_seat_decks($selectedType, $capacity);
+$validSeatCode = booking_valid_seat_codes($seatDecks);
 
 $submittedSeats = $_POST['ghe'] ?? '';
 $selectedSeats = is_string($submittedSeats)
@@ -227,7 +214,6 @@ if ($isBookingSubmission) {
     $hasShuttleService = !empty($_POST['trung_chuyen']);
     $pickupAddress = is_string($_POST['dia_chi_don'] ?? null) ? trim($_POST['dia_chi_don']) : '';
 
-    if (!$requestedSeatCountIsValid) $errors[] = 'Số chỗ đặt phải nằm trong khoảng từ 1 đến 10.';
     if (!$requestedTripIdIsValid) $errors[] = 'Vui lòng chọn một chuyến đã được lên lịch.';
     if (!$selectedTrip) {
         $errors[] = 'Vui lòng chọn một chuyến đang mở bán trước khi đặt vé.';
@@ -261,6 +247,7 @@ if ($isBookingSubmission) {
 
     if (!$errors) {
         require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__ . '/../helpers/booking.php';
         if (!isset($conn) || !($conn instanceof mysqli)) {
             $errors[] = 'Hệ thống chưa thể ghi nhận yêu cầu đặt vé. Vui lòng thử lại sau hoặc liên hệ nhà xe.';
         } else {
@@ -342,4 +329,30 @@ if ($isBookingSubmission) {
             }
         }
     }
+}
+
+$ticketPrice = (float)($selectedTrip['gia_ve'] ?? 0);
+$typeName = $selectedType === 'ghe' ? 'Ghế ngồi' : 'Giường nằm';
+$displayedRoute = route_label($currentRouteInfo);
+$displayedDate = date('d/m/Y', strtotime($travelDate));
+
+$tourName = isset($_GET['tour']) && is_string($_GET['tour']) ? trim($_GET['tour']) : '';
+$tourName = substr($tourName, 0, 160);
+$tourInfo = null;
+if (($tourName !== '' || !empty($_GET['tuyen'])) && isset($conn) && $conn instanceof mysqli) {
+    try {
+        require_once __DIR__ . '/../models/TourDuLichModel.php';
+        $activeTourModel = (isset($tourModel) && $tourModel instanceof TourDuLichModel)
+            ? $tourModel
+            : new TourDuLichModel($conn);
+        $tourInfo = $activeTourModel->timTheoSlugHoacTuyen(
+            rawurldecode((string)($tourName !== '' ? $_GET['tour'] : '')),
+            (string)($_GET['tuyen'] ?? '')
+        );
+    } catch (Throwable $tourError) {
+        error_log('Không thể tải thông tin tour đặt vé: ' . $tourError->getMessage());
+    }
+}
+if ($tourInfo) {
+    $tourName = $tourInfo['title'];
 }

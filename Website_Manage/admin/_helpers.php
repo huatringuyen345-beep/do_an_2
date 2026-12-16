@@ -8,9 +8,8 @@ declare(strict_types=1);
  */
 
 /**
- * Danh mục quyền chức năng có thể cấp cho nhân viên. Admin luôn có tất cả quyền.
- * Trang "Nhân viên & phân quyền" và "Nhật ký hoạt động" chỉ dành cho admin,
- * không nằm trong danh mục này để nhân viên không thể tự cấp quyền.
+ * Danh mục quyền chức năng được gán cố định theo vai trò nhân viên. Admin luôn
+ * có tất cả quyền; quản lý nhân viên và nhật ký hoạt động chỉ dành cho admin.
  */
 const ADMIN_PERMISSIONS = [
     'xem_dashboard' => 'Xem Dashboard',
@@ -25,17 +24,36 @@ const ADMIN_PERMISSIONS = [
     'nhan_vien' => 'Quản lý hồ sơ tài xế',
     'dich_vu' => 'Quản lý đơn dịch vụ',
     'lien_he' => 'Xử lý liên hệ khách hàng',
-    'noi_dung' => 'Quản lý nội dung website (tin tức, banner)',
+    'noi_dung' => 'Quản lý nội dung website (tin tức, tour du lịch, banner)',
 ];
 
-/** Quyền tạm dùng khi chưa chạy migration 009 (giữ hành vi cũ của nhân viên). */
-const ADMIN_LEGACY_PERMISSIONS = ['xem_dashboard', 'dat_ve', 'chuyen_xe', 'xe', 'tuyen', 'dich_vu', 'lien_he'];
+/** Quyền cố định theo nhiệm vụ; mỗi nhân viên chỉ được gán một vai trò. */
+const ADMIN_STAFF_ROLE_PERMISSIONS = [
+    'dieu_hanh' => ['xem_dashboard', 'chuyen_xe', 'phan_cong_tai_xe', 'xe', 'tuyen', 'nhan_vien'],
+    'phong_ve' => ['xem_dashboard', 'dat_ve', 'khach_hang', 'thanh_toan', 'lien_he'],
+    'logistics' => ['xem_dashboard', 'dich_vu'],
+    'marketing' => ['xem_dashboard', 'noi_dung'],
+];
 
-/** Nhóm quyền gợi ý theo vị trí; admin có thể chỉnh lại từng quyền sau khi áp dụng. */
-const ADMIN_POSITION_PRESETS = [
-    'ban_ve' => ['label' => 'Nhân viên bán vé', 'permissions' => ['xem_dashboard', 'dat_ve', 'khach_hang', 'thanh_toan']],
-    'dieu_hanh' => ['label' => 'Nhân viên điều hành', 'permissions' => ['xem_dashboard', 'chuyen_xe', 'phan_cong_tai_xe', 'xe', 'tuyen']],
-    'cskh' => ['label' => 'Nhân viên chăm sóc khách hàng', 'permissions' => ['xem_dashboard', 'khach_hang', 'lien_he', 'noi_dung']],
+const ADMIN_STAFF_ROLE_LABELS = [
+    'dieu_hanh' => 'Điều hành',
+    'phong_ve' => 'Phòng vé & chăm sóc khách hàng',
+    'logistics' => 'Logistics',
+    'marketing' => 'Marketing & nội dung',
+];
+
+const ADMIN_STAFF_ROLE_SHORT_LABELS = [
+    'dieu_hanh' => 'Điều hành',
+    'phong_ve' => 'Phòng vé',
+    'logistics' => 'Logistics',
+    'marketing' => 'Marketing',
+];
+
+const ADMIN_STAFF_ROLE_DESCRIPTIONS = [
+    'dieu_hanh' => 'Quản lý chuyến, tuyến, xe và hồ sơ tài xế',
+    'phong_ve' => 'Xử lý đặt vé, thanh toán, khách hàng và liên hệ',
+    'logistics' => 'Xử lý đơn dịch vụ và vận đơn hàng hóa',
+    'marketing' => 'Quản lý tin tức, tour du lịch và banner website',
 ];
 
 /** Chạy truy vấn SELECT có tham số và trả về mọi dòng dạng mảng kết hợp. */
@@ -103,14 +121,38 @@ function admin_table_exists(string $table): bool
     return $cache[$table];
 }
 
-function admin_is_admin(): bool
+function admin_is_root_admin(): bool
 {
     return ($_SESSION['account']['role'] ?? '') === 'quan_tri';
 }
 
+function admin_preview_role(): ?string
+{
+    $role = $_SESSION['admin_preview_role'] ?? null;
+
+    return admin_is_root_admin() && is_string($role) && isset(ADMIN_STAFF_ROLE_PERMISSIONS[$role])
+        ? $role
+        : null;
+}
+
+function admin_is_admin(): bool
+{
+    return admin_is_root_admin() && admin_preview_role() === null;
+}
+
+/** Trả về quyền chức năng cố định của một vai trò, không đọc quyền tùy ý từ biểu mẫu. */
+function admin_role_permissions(string $role): array
+{
+    if ($role === 'quan_tri') {
+        return array_keys(ADMIN_PERMISSIONS);
+    }
+
+    return ADMIN_STAFF_ROLE_PERMISSIONS[$role] ?? [];
+}
+
 /**
- * Danh sách mã quyền của tài khoản hiện tại. Quyền được đọc lại từ database ở mỗi
- * yêu cầu nên khi admin thu hồi quyền, hiệu lực có ngay.
+ * Danh sách quyền của tài khoản hiện tại được xác định hoàn toàn bởi vai trò.
+ * Nhân viên cũ chưa được phân nhiệm vụ (nhan_vien) không có quyền vào module nào.
  */
 function admin_permissions(): array
 {
@@ -118,23 +160,12 @@ function admin_permissions(): array
     if ($cache !== null) {
         return $cache;
     }
-    $all = array_keys(ADMIN_PERMISSIONS);
-    if (admin_is_admin()) {
-        return $cache = $all;
-    }
-    try {
-        $rows = admin_fetch_all(
-            'SELECT ma_quyen FROM quyen_nguoi_dung WHERE ma_nguoi_dung = ?',
-            'i',
-            [(int) ($_SESSION['account']['id'] ?? 0)]
-        );
-        $cache = array_values(array_intersect($all, array_column($rows, 'ma_quyen')));
-    } catch (mysqli_sql_exception $exception) {
-        error_log('Admin permissions unavailable (chưa chạy migration 009?): ' . $exception->getMessage());
-        $cache = ADMIN_LEGACY_PERMISSIONS;
+
+    if (admin_is_root_admin()) {
+        return $cache = admin_role_permissions(admin_preview_role() ?? 'quan_tri');
     }
 
-    return $cache;
+    return $cache = admin_role_permissions((string) ($_SESSION['account']['role'] ?? ''));
 }
 
 /** Tài khoản hiện tại có ít nhất một trong các quyền được nêu hay không. */
@@ -172,13 +203,15 @@ function admin_forbidden(): void
     $activePage = '';
     $pageTitle = 'Không có quyền truy cập';
     require __DIR__ . '/../includes/header.php';
-    echo '<div class="notice notice-error" role="alert">Tài khoản của bạn chưa được cấp quyền dùng chức năng này. '
-        . 'Vui lòng liên hệ quản trị viên nếu cần bổ sung quyền.</div>';
+    $message = admin_preview_role() !== null
+        ? 'Chế độ xem thử chỉ cho phép xem. Hãy quay lại admin nếu cần thực hiện thay đổi.'
+        : 'Tài khoản của bạn chưa được cấp quyền dùng chức năng này. Vui lòng liên hệ quản trị viên nếu cần bổ sung quyền.';
+    echo '<div class="notice notice-error" role="alert">' . admin_e($message) . '</div>';
     require __DIR__ . '/../includes/footer.php';
     exit;
 }
 
-/** Trang mặc định sau đăng nhập: chức năng đầu tiên mà tài khoản được phép dùng. */
+/** Trang mặc định sau đăng nhập: chức năng đầu tiên trong nhiệm vụ của tài khoản. */
 function admin_home_path(): string
 {
     $candidates = [
@@ -229,12 +262,14 @@ function admin_log(string $action, string $object = '', $objectId = null, string
 /** Nhãn tiếng Việt cho từng loại tài khoản. */
 function admin_role_label(string $role): string
 {
-    return [
+    $labels = [
         'quan_tri' => 'Quản trị viên',
-        'nhan_vien' => 'Nhân viên',
+        'nhan_vien' => 'Nhân viên chưa phân nhiệm vụ',
         'tai_xe' => 'Tài xế',
         'khach_hang' => 'Khách hàng',
-    ][$role] ?? $role;
+    ];
+
+    return $labels[$role] ?? ADMIN_STAFF_ROLE_LABELS[$role] ?? $role;
 }
 
 /**
@@ -360,6 +395,110 @@ function admin_int($value): int
     $result = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
     return $result === false ? 0 : (int) $result;
+}
+
+/** Đường dẫn thư mục gốc của project trên máy chủ. */
+function admin_project_root(): string
+{
+    return dirname(__DIR__, 2);
+}
+
+/** Chuyển văn bản tiếng Việt thành slug ASCII dùng chung cho nội dung quản trị. */
+function admin_slugify(string $text): string
+{
+    $text = mb_strtolower(trim($text), 'UTF-8');
+    $text = strtr($text, [
+        'à'=>'a','á'=>'a','ạ'=>'a','ả'=>'a','ã'=>'a','ă'=>'a','ằ'=>'a','ắ'=>'a','ặ'=>'a','ẳ'=>'a','ẵ'=>'a',
+        'â'=>'a','ầ'=>'a','ấ'=>'a','ậ'=>'a','ẩ'=>'a','ẫ'=>'a','đ'=>'d',
+        'è'=>'e','é'=>'e','ẹ'=>'e','ẻ'=>'e','ẽ'=>'e','ê'=>'e','ề'=>'e','ế'=>'e','ệ'=>'e','ể'=>'e','ễ'=>'e',
+        'ì'=>'i','í'=>'i','ị'=>'i','ỉ'=>'i','ĩ'=>'i',
+        'ò'=>'o','ó'=>'o','ọ'=>'o','ỏ'=>'o','õ'=>'o','ô'=>'o','ồ'=>'o','ố'=>'o','ộ'=>'o','ổ'=>'o','ỗ'=>'o',
+        'ơ'=>'o','ờ'=>'o','ớ'=>'o','ợ'=>'o','ở'=>'o','ỡ'=>'o',
+        'ù'=>'u','ú'=>'u','ụ'=>'u','ủ'=>'u','ũ'=>'u','ư'=>'u','ừ'=>'u','ứ'=>'u','ự'=>'u','ử'=>'u','ữ'=>'u',
+        'ỳ'=>'y','ý'=>'y','ỵ'=>'y','ỷ'=>'y','ỹ'=>'y',
+    ]);
+
+    return trim(preg_replace('/[^a-z0-9]+/', '-', $text) ?? '', '-');
+}
+
+/** Tạo slug duy nhất cho bảng nội dung đã khai báo. */
+function admin_unique_slug(string $table, string $idColumn, string $title, int $excludeId = 0, string $fallback = 'noi-dung', int $maxLength = 140): string
+{
+    $allowed = [
+        'tin_tuc' => 'ma_tin_tuc',
+        'tour_du_lich' => 'ma_tour',
+    ];
+    if (($allowed[$table] ?? null) !== $idColumn) {
+        throw new InvalidArgumentException('Bảng hoặc khóa chính kiểm tra slug không hợp lệ.');
+    }
+
+    $base = substr(admin_slugify($title) ?: $fallback, 0, $maxLength);
+    $candidate = $base;
+    $number = 2;
+    while ((int) admin_scalar("SELECT COUNT(*) FROM `$table` WHERE slug = ? AND `$idColumn` <> ?", 'si', [$candidate, $excludeId]) > 0) {
+        $candidate = $base . '-' . $number++;
+    }
+
+    return $candidate;
+}
+
+/**
+ * Tải ảnh JPG/PNG/WebP lên storage/uploads/$subDir (tối đa 5 MB).
+ * Trả về tên tệp đã lưu hoặc null nếu không chọn tệp mới.
+ */
+function admin_upload_image(string $fieldName, string $subDir, string $filePrefix): ?string
+{
+    if (preg_match('/^[a-z0-9-]+$/', $subDir) !== 1 || preg_match('/^[a-z0-9-]+$/', $filePrefix) !== 1) {
+        throw new InvalidArgumentException('Thư mục hoặc tiền tố tên ảnh không hợp lệ.');
+    }
+    if (!isset($_FILES[$fieldName]) || ($_FILES[$fieldName]['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        return null;
+    }
+    if (($_FILES[$fieldName]['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
+        throw new InvalidArgumentException('Không thể tải ảnh lên. Vui lòng chọn lại tệp.');
+    }
+
+    $temporaryPath = (string) ($_FILES[$fieldName]['tmp_name'] ?? '');
+    $fileSize = (int) ($_FILES[$fieldName]['size'] ?? 0);
+    if (!is_uploaded_file($temporaryPath) || $fileSize < 1 || $fileSize > 5 * 1024 * 1024) {
+        throw new InvalidArgumentException('Ảnh phải hợp lệ và có dung lượng tối đa 5 MB.');
+    }
+
+    $imageInfo = @getimagesize($temporaryPath);
+    $allowedTypes = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+    $mime = is_array($imageInfo) ? ($imageInfo['mime'] ?? '') : '';
+    if (!isset($allowedTypes[$mime])) {
+        throw new InvalidArgumentException('Chỉ chấp nhận ảnh JPG, PNG hoặc WebP hợp lệ.');
+    }
+
+    $directory = admin_project_root() . DIRECTORY_SEPARATOR . 'storage'
+        . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . $subDir;
+    if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
+        throw new RuntimeException('Không thể tạo thư mục lưu ảnh.');
+    }
+
+    $fileName = $filePrefix . '-' . bin2hex(random_bytes(16)) . '.' . $allowedTypes[$mime];
+    if (!move_uploaded_file($temporaryPath, $directory . DIRECTORY_SEPARATOR . $fileName)) {
+        throw new RuntimeException('Không thể lưu tệp ảnh.');
+    }
+
+    return $fileName;
+}
+
+/** Xóa ảnh đã tải lên trong storage/uploads/$subDir nếu khớp mẫu tên tệp an toàn. */
+function admin_remove_uploaded_image(string $subDir, string $fileName, string $filePrefix): void
+{
+    $quotedPrefix = preg_quote($filePrefix, '/');
+    if (preg_match('/^[a-z0-9-]+$/', $subDir) !== 1
+        || preg_match('/^' . $quotedPrefix . '-[a-f0-9]{32}\.(?:jpg|png|webp)$/D', $fileName) !== 1) {
+        return;
+    }
+
+    $path = admin_project_root() . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR
+        . 'uploads' . DIRECTORY_SEPARATOR . $subDir . DIRECTORY_SEPARATOR . $fileName;
+    if (is_file($path) && !unlink($path)) {
+        error_log('Không thể xóa tệp ảnh tải lên: ' . $subDir . '/' . $fileName);
+    }
 }
 
 /** Đọc ngày dạng Y-m-d từ chuỗi; trả về null nếu sai định dạng. */

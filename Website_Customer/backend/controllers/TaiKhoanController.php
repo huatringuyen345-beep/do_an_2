@@ -2,7 +2,7 @@
 /*
  * Xu ly tai khoan khach hang va xac thuc nhan vien:
  * dang nhap/dang ky, dang xuat qua POST, cap nhat ho so va doi mat khau.
- * Duoc nap tu pages/Login.php va pages/TaiKhoan.php.
+ * Duoc nap tu cac trang tai khoan khach hang va cong dang nhap khu quan ly.
  */
 
 require_once __DIR__ . '/../bootstrap.php';
@@ -66,7 +66,11 @@ if ($requestMethod === 'POST') {
             session_regenerate_id(true);
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
             $_SESSION['account_flash'] = ['success' => 'Bạn đã đăng xuất tài khoản an toàn thành công.'];
-            header('Location: ' . ($isStaffLogin ? 'Login.php?area=staff' : 'Index.php'), true, 303);
+            $scriptName = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+            $staffLoginUrl = strpos($scriptName, '/Website_Manage/admin/') !== false
+                ? 'login.php'
+                : '../../Website_Manage/admin/login.php';
+            header('Location: ' . ($isStaffLogin ? $staffLoginUrl : 'Index.php'), true, 303);
             exit;
         } else {
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -112,7 +116,11 @@ if ($requestMethod === 'POST') {
                 }
             }
 
-            $isStaff = $foundUser && in_array($foundUser['ten_vai_tro'], ['quan_tri', 'nhan_vien'], true);
+            $isStaff = $foundUser && in_array(
+                $foundUser['ten_vai_tro'],
+                ['quan_tri', 'nhan_vien', 'dieu_hanh', 'phong_ve', 'logistics', 'marketing'],
+                true
+            );
             if (!$foundUser || !$isPasswordValid) {
                 if (!$errors) {
                     $errors[] = 'Email hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại.';
@@ -121,6 +129,8 @@ if ($requestMethod === 'POST') {
                 $errors[] = 'Tài khoản của bạn hiện đang bị tạm khóa. Vui lòng liên hệ hotline để được hỗ trợ.';
             } elseif ($isStaffLogin && !$isStaff) {
                 $errors[] = 'Tài khoản này không có quyền truy cập khu vực nhân viên.';
+            } elseif (!$isStaffLogin && $isStaff) {
+                $errors[] = 'Tài khoản nhân viên vui lòng đăng nhập tại khu vực quản lý.';
             } else {
                 unset(
                     $_SESSION['my_bookings'],
@@ -129,6 +139,7 @@ if ($requestMethod === 'POST') {
                     $_SESSION['recruitment_flash'],
                     $_SESSION['contact_flash']
                 );
+                unset($_SESSION['admin_preview_role']);
                 $_SESSION['account'] = [
                     'id'      => (int)$foundUser['ma_nguoi_dung'],
                     'name'    => $foundUser['ho_ten'],
@@ -141,7 +152,11 @@ if ($requestMethod === 'POST') {
                 $_SESSION['account_flash'] = ['success' => 'Đăng nhập thành công! Chào mừng ' . $foundUser['ho_ten'] . ' quay trở lại.'];
                 if (!headers_sent()) {
                     session_regenerate_id(true);
-                    $redirectTarget = $isStaff ? '../../Website_Manage/admin/index.php' : $postLoginRedirect;
+                    $scriptName = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+                    $staffHome = strpos($scriptName, '/Website_Manage/admin/') !== false
+                        ? 'index.php'
+                        : '../../Website_Manage/admin/index.php';
+                    $redirectTarget = $isStaff ? $staffHome : $postLoginRedirect;
                     header('Location: ' . $redirectTarget, true, 303);
                     exit;
                 }

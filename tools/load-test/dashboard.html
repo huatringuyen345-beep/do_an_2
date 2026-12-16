@@ -1,514 +1,1700 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bot Tài Nguyên – giám sát tải</title>
-<style>
-:root{--bg:#eef2ee;--panel:#fbfcfa;--ink:#14231e;--mute:#5d6e67;--line:#cdd7d1;--cus:#0e8f7e;--stf:#d98a00;--bad:#c8372d;--bay:#e3ebe5}
-@media (prefers-color-scheme:dark){:root{--bg:#101a17;--panel:#16231f;--ink:#e6efe9;--mute:#8da39a;--line:#2b3d37;--cus:#3cc9b4;--stf:#f0b03a;--bad:#ff6b5e;--bay:#1d2d28}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
-header{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
-h1{font-size:18px;margin:0;font-weight:700}
-.sub{color:var(--mute);font-size:13px;word-break:break-all}
-.ctl{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
-label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:2px}
-label b{color:var(--ink);font-size:15px}
-input[type=range]{width:150px;accent-color:var(--cus)}
-label.confirm{flex-direction:row;align-items:center;max-width:280px}
-label.confirm input{accent-color:var(--cus)}
-#status{padding:0 20px 10px;color:var(--mute);font-size:12px}
-button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:9px 20px;cursor:pointer;background:var(--cus);color:#fff}
-button.secondary{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
-button.stop{background:var(--bad)}
-button:disabled{opacity:.6;cursor:not-allowed}
-button:focus-visible,input:focus-visible{outline:3px solid var(--stf);outline-offset:2px}
-main{display:grid;grid-template-columns:1fr 340px;gap:14px;padding:14px 20px}
-@media(max-width:900px){main{grid-template-columns:1fr}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px}
-canvas{width:100%;height:470px;display:block}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border-top:1px solid var(--line);border-radius:0 0 10px 10px;overflow:hidden}
-.stats div{background:var(--panel);padding:10px 14px}
-.stats span{display:block;font-size:12px;color:var(--mute)}
-.stats strong{font-size:22px;font-variant-numeric:tabular-nums}
-#log{height:560px;overflow:auto;margin:0;padding:8px 12px;font:12.5px/1.65 Consolas,monospace;list-style:none}
-#log li{border-bottom:1px solid var(--line);white-space:nowrap}
-#log .bad{color:var(--bad)} #log .nv{color:var(--stf)} #log .ok{color:var(--cus)}
-.hd{padding:10px 14px;font-weight:600;border-bottom:1px solid var(--line)}
-.lg{display:flex;gap:14px;padding:8px 14px;font-size:13px;color:var(--mute)}
-.lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
-</style>
-</head>
-<body>
-<header>
-  <div><h1>Bot Tài Nguyên – giám sát tải</h1><div class="sub" id="base">Đang kết nối…</div><div class="sub" id="backupStatus">Đang kiểm tra backup…</div></div>
-  <div class="ctl">
-    <label>Khách thử nghiệm <b id="vc">2</b><input id="nc" type="range" min="1" max="3" value="2"></label>
-    <label>Nhân viên <b id="vs">0</b><input id="ns" type="range" min="0" max="1" value="0"></label>
-    <label class="confirm"><input id="confirmLocalDataWrites" type="checkbox"> Xác nhận đây là database thử nghiệm có thể khôi phục và ghi dữ liệu</label>
-    <button id="backup" class="secondary" type="button" disabled>Tạo backup chuẩn</button>
-    <button id="restore" class="secondary" type="button" disabled>Khôi phục database</button>
-    <button id="reset" class="secondary" type="button">Đặt lại số liệu</button>
-    <button id="go">Bắt đầu</button>
-  </div>
-  <div id="status" role="status">Chỉ gửi tới localhost. Mỗi lượt sẽ khôi phục toàn database từ backup chuẩn trước khi chạy bot.</div>
-</header>
-<main>
-  <section class="card">
-    <canvas id="cv" width="1000" height="470"></canvas>
-    <div class="lg"><span><i style="background:var(--cus)"></i>Khách</span><span><i style="background:var(--stf)"></i>Nhân viên</span><span><i style="background:var(--bad)"></i>Gặp lỗi</span></div>
-    <div class="stats">
-      <div><span>Đang chạy</span><strong id="sOn">0</strong></div>
-      <div><span>Vé đã đặt</span><strong id="sBk">0</strong></div>
-      <div><span>Phản hồi trung bình</span><strong id="sMs">0 ms</strong></div>
-      <div><span>Request thành công</span><strong id="sOk">0</strong></div>
-      <div><span>Request lỗi</span><strong id="sBad">0</strong></div>
-      <div><span>Chậm nhất</span><strong id="sMax">0 ms</strong></div>
-    </div>
-  </section>
-  <aside class="card"><div class="hd">Nhật ký</div><ul id="log"></ul></aside>
-</main>
-<script>
-const $=s=>document.querySelector(s), cv=$('#cv'), cx=cv.getContext('2d');
-const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const initialStations=['Đăng ký','Đăng nhập','Đặt vé','Thanh toán','Liên hệ'];
-let stations=initialStations.map(n=>({n,staff:false}));
-const actors=new Map(); const S={ok:0,bad:0,sum:0,max:0,bk:0};
-let running=false,requestPending=false,runToken='';
-const W=cv.width,H=cv.height;
-function layout(){
-  const a=stations.filter(s=>!s.staff), b=stations.filter(s=>s.staff);
-  a.forEach((s,i)=>{s.x=W*(i+.5)/a.length;s.y=H*.27});
-  b.forEach((s,i)=>{s.x=W*(i+.5)/b.length;s.y=H*.78});
-}
-layout();
-function station(name,staff){
-  let s=stations.find(x=>x.n===name);
-  if(!s){s={n:name,staff};stations.push(s);layout();}
-  return s;
-}
-function place(a,s){a.st=s;a.tx=s.x+(Math.random()-.5)*92;a.ty=s.y+(Math.random()-.5)*34+10}
-function draw(){
-  cx.clearRect(0,0,W,H);
-  cx.font='13px Segoe UI,system-ui,sans-serif';cx.textAlign='center';
-  for(const s of stations){
-    const n=[...actors.values()].filter(a=>a.st===s).length;
-    cx.fillStyle=css('--bay');cx.strokeStyle=css('--line');cx.lineWidth=1;
-    cx.beginPath();cx.roundRect(s.x-70,s.y-42,140,92,10);cx.fill();cx.stroke();
-    cx.fillStyle=css('--ink');cx.fillText(s.n,s.x,s.y-24);
-    cx.fillStyle=s.staff?css('--stf'):css('--cus');cx.fillText(n?n+' bot':'',s.x+40,s.y-24);
-  }
-  for(const a of actors.values()){
-    a.x+=(a.tx-a.x)*.07;a.y+=(a.ty-a.y)*.07;
-    cx.beginPath();cx.fillStyle=a.err>0?css('--bad'):(a.kind==='staff'?css('--stf'):css('--cus'));
-    cx.arc(a.x,a.y,a.kind==='staff'?6:4.5,0,7);cx.fill();
-    if(a.err>0)a.err--;
-  }
-  requestAnimationFrame(draw);
-}
-draw();
-function stats(){
-  $('#sOn').textContent=actors.size;$('#sBk').textContent=S.bk;$('#sOk').textContent=S.ok;$('#sBad').textContent=S.bad;
-  const n=S.ok+S.bad;$('#sMs').textContent=(n?Math.round(S.sum/n):0)+' ms';$('#sMax').textContent=S.max+' ms';
-}
-setInterval(stats,300);
-const log=$('#log');
-const resetButton=$('#reset');
-const backupButton=$('#backup');
-const restoreButton=$('#restore');
-const goButton=$('#go');
-let currentConfig=null;
-function resetResults(){
-  Object.assign(S,{ok:0,bad:0,sum:0,max:0,bk:0});
-  actors.clear();
-  stations=initialStations.map(n=>({n,staff:false}));
-  layout();
-  log.replaceChildren();
-  stats();
-  $('#status').textContent='Đã đặt lại số liệu. Sẵn sàng cho lượt thử nghiệm mới.';
-}
-resetButton.onclick=()=>{
-  if(running||requestPending)return;
-  resetResults();
-};
-function line(e){
-  const li=document.createElement('li');
-  li.className=!e.ok?'bad':(e.kind==='staff'?'nv':'ok');
-  li.textContent=new Date().toLocaleTimeString('vi-VN')+'  '+e.id+'  '+e.label+'  '+(e.ok?e.status:(e.err||e.status))+'  '+e.ms+'ms';
-  log.prepend(li);while(log.children.length>150)log.lastChild.remove();
-}
-function api(action,data){
-  const options=data===undefined?{}:{
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify(data)
-  };
-  return fetch('api.php?action='+encodeURIComponent(action),options).then(async response=>{
-    let result;
-    try{
-      result=await response.json();
-    }catch{
-      throw new Error('PHP API trả về HTML thay vì JSON. Hãy mở dashboard.php qua XAMPP và kiểm tra api.php.');
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LIVE FLOW · Tài Nguyên Control Center</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background: radial-gradient(circle at 8% 0%, #dbeafe 0, transparent 30%), radial-gradient(circle at 95% 12%, #d1fae5 0, transparent 24%), linear-gradient(135deg,#f8fafc,#eef2ff 55%,#ecfdf5); color: #111827; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    .log-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .log-scroll::-webkit-scrollbar-track { background: #F9FAFB; }
+    .log-scroll::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 9999px; }
+
+    .dashboard-shell { backdrop-filter: blur(18px); }
+    .quick-panel { transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease; }
+    .quick-panel:hover { border-color: #cbd5e1; box-shadow: 0 10px 26px -18px rgba(15,23,42,.35); transform: translateY(-1px); }
+    .quick-panel.is-open { border-color: #94a3b8; box-shadow: 0 12px 30px -22px rgba(15,23,42,.4); }
+    .quick-panel-toggle[aria-expanded="true"] .quick-chevron { transform: rotate(180deg); }
+    .quick-chevron { transition: transform .2s ease; }
+    .agent-mini { min-width: 0; }
+    .agent-mini .agent-subtitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 640px) { .agent-mini .agent-subtitle { display: none; } }
+
+    /* Hiệu ứng cụm cha (Collapsible Module) */
+    .module-card {
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
     }
-    if(!response.ok)throw new Error(result.error||'Yêu cầu API thất bại.');
-    return result;
+    .module-card.is-working {
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--mc) 30%, transparent);
+      border-color: var(--mc);
+    }
+
+    /* Tooltip khi hover vào nút cha */
+    .module-tooltip {
+      visibility: hidden;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: all 0.18s ease;
+      pointer-events: none;
+    }
+    .module-header:hover .module-tooltip {
+      visibility: visible;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Nút con bên trong khi mở rộng */
+    .sub-node {
+      transition: all 0.2s ease;
+    }
+    .sub-node[data-s="working"] {
+      background-color: #111827 !important;
+      color: #ffffff !important;
+      border-color: #111827 !important;
+      transform: scale(1.03);
+      box-shadow: 0 4px 10px -2px rgba(0,0,0,0.2);
+    }
+    .sub-node[data-s="success"] {
+      background-color: #ecfdf5 !important;
+      color: #047857 !important;
+      border-color: #10b981 !important;
+    }
+    .sub-node[data-s="redirect"] {
+      background-color: #fffbeb !important;
+      color: #b45309 !important;
+      border-color: #f59e0b !important;
+    }
+    .sub-node[data-s="error"] {
+      background-color: #fff1f2 !important;
+      color: #be123c !important;
+      border-color: #f43f5e !important;
+    }
+
+    /* Đường nối ngang giữa các bước con */
+    .flow-chain {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+
+    /* ===== LIVE FLOW · cinematic dark UI ===== */
+    :root { color-scheme: dark; }
+    html { scroll-behavior: smooth; }
+    body {
+      color: #e6f2ff !important;
+      background:
+        radial-gradient(ellipse at 12% 8%, rgba(0, 225, 207, .16), transparent 34%),
+        radial-gradient(ellipse at 88% 12%, rgba(161, 91, 255, .19), transparent 32%),
+        radial-gradient(ellipse at 50% 100%, rgba(16, 185, 129, .09), transparent 42%),
+        #050816 !important;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: ""; position: fixed; inset: -30%; z-index: -1; pointer-events: none;
+      background: repeating-linear-gradient(90deg, transparent 0 22px, rgba(50, 240, 224, .025) 23px 24px),
+                  linear-gradient(115deg, transparent 20%, rgba(0, 220, 205, .08) 48%, transparent 72%);
+      filter: blur(18px); opacity: .42; animation: auroraDrift 38s ease-in-out infinite alternate;
+    }
+    @keyframes auroraDrift { from { transform: translate3d(-.7%,0,0) rotate(-.7deg); } to { transform: translate3d(.7%,.5%,0) rotate(.7deg); } }
+    @keyframes softPulse { 0%,100% { opacity: .72; filter: drop-shadow(0 0 4px currentColor); } 50% { opacity: 1; filter: drop-shadow(0 0 11px currentColor); } }
+    @keyframes cardEnter { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes borderGlow { 0%,100% { box-shadow: 0 0 0 1px rgba(45,212,191,.18), 0 0 18px rgba(45,212,191,.06); } 50% { box-shadow: 0 0 0 1px rgba(168,85,247,.32), 0 0 25px rgba(168,85,247,.11); } }
+
+    #dashboard-root {
+      color: #e6f2ff !important; background: rgba(7, 13, 32, .94) !important;
+      border: 1px solid rgba(107, 232, 232, .22) !important;
+      border-radius: 24px !important;
+      box-shadow: 0 28px 100px rgba(0,0,0,.56), 0 0 55px rgba(22,213,201,.08) !important;
+      backdrop-filter: blur(18px);
+    }
+    #dashboard-root > div:first-child {
+      background: linear-gradient(110deg, rgba(12,25,48,.98), rgba(19,18,48,.97)) !important;
+      border-color: rgba(95, 225, 224, .2) !important;
+    }
+    #dashboard-root main { background: rgba(5, 10, 26, .78) !important; }
+    #dashboard-root .bg-white,
+    #dashboard-root .bg-slate-50,
+    #dashboard-root .bg-slate-50\/80,
+    #dashboard-root .bg-gray-50,
+    #dashboard-root .bg-gray-50\/50,
+    #dashboard-root .bg-gray-50\/70 {
+      background: rgba(15, 26, 52, .9) !important;
+    }
+    #dashboard-root section,
+    #dashboard-root .quick-panel,
+    #dashboard-root .agent-mini,
+    #dashboard-root .module-card {
+      background: linear-gradient(145deg, rgba(13, 26, 51, .96), rgba(15, 17, 43, .96)) !important;
+      border-color: rgba(104, 166, 207, .28) !important;
+      color: #e5f3ff !important;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 12px 34px rgba(0,0,0,.18);
+    }
+    #dashboard-root .quick-panel:hover { border-color: rgba(65,230,216,.58) !important; box-shadow: 0 12px 32px rgba(0,0,0,.28), 0 0 20px rgba(45,212,191,.1) !important; }
+    #dashboard-root .quick-panel.is-open { border-color: rgba(45,212,191,.65) !important; }
+    #dashboard-root .module-card { animation: none !important; }
+    #dashboard-root .module-card.is-working { border-color: var(--mc) !important; animation: none !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--mc) 20%, transparent), 0 8px 22px rgba(0,0,0,.18) !important; }
+    #dashboard-root .module-header:hover,
+    #dashboard-root .quick-panel-toggle:hover { background: rgba(47, 69, 111, .28) !important; }
+    #dashboard-root .module-card .border-t,
+    #dashboard-root .quick-panel .border-t { border-color: rgba(113, 170, 205, .18) !important; }
+    #dashboard-root .module-card .bg-gray-50\/40 { background: rgba(7, 15, 34, .72) !important; }
+    #dashboard-root .sub-node {
+      background: rgba(13, 31, 53, .92) !important; border-color: rgba(77, 190, 204, .35) !important;
+      color: #c7e8f4 !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+    }
+    #dashboard-root .sub-node[data-s="working"] {
+      background: linear-gradient(110deg, #062f3c, #17224a) !important; color: #efffff !important;
+      border-color: rgba(56,232,213,.78) !important; box-shadow: 0 0 7px rgba(45,212,191,.13) !important; transform: none !important;
+    }
+    #dashboard-root .sub-node[data-s="success"] { background: rgba(5, 55, 54, .9) !important; color: #7fffe2 !important; border-color: #24d6ae !important; }
+    #dashboard-root .sub-node[data-s="redirect"] { background: rgba(65, 42, 12, .9) !important; color: #ffd58a !important; border-color: #edac45 !important; }
+    #dashboard-root .sub-node[data-s="error"] { background: rgba(66, 15, 42, .92) !important; color: #ff9bbd !important; border-color: #fb4e89 !important; }
+    #dashboard-root .text-gray-900, #dashboard-root .text-gray-800,
+    #dashboard-root .text-slate-950, #dashboard-root .text-slate-900,
+    #dashboard-root .text-slate-800, #dashboard-root .text-gray-700,
+    #dashboard-root .text-slate-700 { color: #e4f2ff !important; }
+    #dashboard-root .text-gray-600, #dashboard-root .text-slate-600,
+    #dashboard-root .text-gray-500, #dashboard-root .text-slate-500,
+    #dashboard-root .text-gray-400, #dashboard-root .text-slate-400 { color: #91a9c7 !important; }
+    #dashboard-root .border-slate-200, #dashboard-root .border-gray-200,
+    #dashboard-root .border-gray-300, #dashboard-root .border-slate-100 { border-color: rgba(112, 166, 205, .22) !important; }
+    #dashboard-root .bg-gray-100, #dashboard-root .bg-slate-100 { background: rgba(37, 53, 83, .8) !important; }
+    #dashboard-root .bg-slate-900 { background: #101d38 !important; }
+    #dashboard-root .text-indigo-600 { color: #54e7df !important; }
+    #dashboard-root .text-indigo-500 { color: #a78bfa !important; }
+    #dashboard-root .role-tab { border: 1px solid rgba(120,160,202,.24); }
+    #dashboard-root .role-tab.bg-slate-900 { background: linear-gradient(100deg,#0c5964,#35265f) !important; border-color: rgba(65,230,216,.6) !important; color: white !important; box-shadow: 0 0 18px rgba(45,212,191,.13); }
+    #dashboard-root button { transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease, background .18s ease; }
+    #dashboard-root button:hover { filter: brightness(1.12); }
+    #dashboard-root button:active { transform: translateY(1px) scale(.985); }
+    #dashboard-root input[type="number"] { color: #9bf5ec !important; }
+    #dashboard-root input[type="checkbox"] { accent-color: #2dd4bf; }
+    #dashboard-root .module-tooltip { background: #0a1429 !important; border-color: rgba(45,212,191,.35) !important; box-shadow: 0 12px 34px rgba(0,0,0,.45); }
+    #dashboard-root #terminal-log { background: #030712 !important; border: 1px solid rgba(94, 234, 212, .18); }
+    #dashboard-root .quick-chevron { color: #75a9c5 !important; }
+    #dashboard-root #btn-toggle-run { background: linear-gradient(135deg,#0c5260,#30275d) !important; border-color: rgba(85,232,222,.45) !important; box-shadow: 0 0 24px rgba(45,212,191,.18) !important; }
+    #dashboard-root #btn-toggle-run:hover { background: linear-gradient(135deg,#087f82,#6942a8) !important; }
+    #dashboard-root .module-tooltip { z-index: 40; }
+    .log-scroll::-webkit-scrollbar-track { background: #0b1530 !important; }
+    .log-scroll::-webkit-scrollbar-thumb { background: #31506d !important; }
+    #dashboard-root .quick-panel, #dashboard-root section { border-radius: 16px !important; }
+    #dashboard-root .mono { letter-spacing: .025em; }
+    #dashboard-root h1, #dashboard-root h2 { text-shadow: 0 0 22px rgba(69,229,218,.12); }
+    /* Chuyen dong nhe: tranh chop/tat lien tuc khi nhieu bot cap nhat */
+    #dashboard-root .animate-ping,
+    #dashboard-root .animate-pulse {
+      animation: none !important;
+      opacity: .92 !important;
+    }
+    #dashboard-root .module-card,
+    #dashboard-root .quick-panel,
+    #dashboard-root .sub-node,
+    #dashboard-root button {
+      transition-duration: .32s !important;
+      transition-timing-function: ease !important;
+    }
+    #dashboard-root .module-card.is-working,
+    #dashboard-root .sub-node[data-s="working"] {
+      animation: none !important;
+    }
+    #dashboard-root .sub-node[data-s="working"] { transform: none !important; }
+    #dashboard-root .animate-ping { color: #4fffe0; }
+    #dashboard-root #active-step-pill { background: rgba(6, 78, 79, .55) !important; color: #7fffe6 !important; border: 1px solid rgba(45,212,191,.35); }
+    @media (max-width: 700px) {
+      body { padding: 8px !important; }
+      #dashboard-root { border-radius: 16px !important; }
+      #dashboard-root > div:first-child { padding: 12px !important; }
+      #dashboard-root section { padding: 12px !important; }
+      #dashboard-root .module-header { padding: 11px !important; }
+      #dashboard-root .flow-chain { gap: 6px; }
+      #dashboard-root .sub-node { font-size: 10px !important; }
+    }
+
+    /* ===== ONE CONTINUOUS CUSTOMER FLOW · dashed track + travelling dot ===== */
+    #dashboard-root .customer-flow-shell { position: relative; padding: 2px 2px 4px; }
+    #dashboard-root .customer-flow-heading {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 9px;
+      margin: 0 0 14px 2px;
+    }
+    #dashboard-root .customer-flow-kicker {
+      color: #72e9df; font: 700 10px 'JetBrains Mono', monospace;
+      letter-spacing: .13em;
+    }
+    #dashboard-root .customer-flow-caption { color: #8fa9c2; font-size: 11px; }
+    #dashboard-root .customer-flow-track-wrap { position: relative; }
+    #dashboard-root .customer-flow-grid {
+      position: relative; z-index: 1;
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px;
+    }
+    #dashboard-root .customer-flow-track {
+      position: absolute; z-index: 0; top: 11px; left: 10%; right: 10%;
+      border-top: 2px dashed rgba(77, 199, 208, .42);
+      pointer-events: none;
+    }
+    #dashboard-root .customer-flow-runner {
+      position: absolute; top: -4px; left: 0; width: 7px; height: 7px;
+      border-radius: 50%; background: #70eee2;
+      box-shadow: 0 0 7px rgba(75, 226, 216, .55);
+      transform: translateX(-50%);
+      animation: customerDotTravel 7s ease-in-out infinite alternate;
+    }
+    @keyframes customerDotTravel {
+      0% { left: 0%; opacity: .72; }
+      100% { left: 100%; opacity: 1; }
+    }
+    #dashboard-root .customer-flow-step { position: relative; min-width: 0; padding-top: 29px; }
+    #dashboard-root .customer-flow-marker {
+      position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+      display: grid; place-items: center; width: 23px; height: 23px;
+      border-radius: 50%; border: 1px solid rgba(91, 222, 219, .55);
+      background: #0c2038; color: #a8f5ee;
+      font: 700 9px 'JetBrains Mono', monospace;
+      box-shadow: 0 0 0 4px rgba(7, 16, 35, .92);
+    }
+    #dashboard-root .customer-flow-step .module-card { height: 100%; }
+    #dashboard-root .customer-flow-step .module-header { min-height: 90px; align-items: flex-start; }
+    #dashboard-root .customer-flow-step .module-header > div:first-child { min-width: 0; }
+    #dashboard-root .customer-flow-step .module-header > div:first-child > div { white-space: normal; }
+    #dashboard-root .customer-flow-step .module-header p { white-space: normal; line-height: 1.45; }
+    #dashboard-root .flow-chain { gap: 7px; }
+    #dashboard-root .flow-link {
+      position: relative; display: inline-block; flex: 0 0 20px; width: 20px;
+      height: 1px; margin: 0 1px; align-self: center;
+      border-top: 1.5px dashed rgba(88, 183, 198, .62);
+    }
+    #dashboard-root .flow-link-dot {
+      position: absolute; left: 0; top: -3px; width: 5px; height: 5px;
+      border-radius: 50%; background: #7ce6dd;
+      box-shadow: 0 0 5px rgba(80, 221, 213, .4);
+      animation: connectorDotTravel 2.8s ease-in-out infinite alternate;
+    }
+    @keyframes connectorDotTravel {
+      from { left: 0; opacity: .72; }
+      to { left: calc(100% - 5px); opacity: 1; }
+    }
+    @media (max-width: 1100px) and (min-width: 701px) {
+      #dashboard-root .customer-flow-shell { overflow-x: auto; padding-bottom: 10px; }
+      #dashboard-root .customer-flow-track-wrap { min-width: 1230px; }
+    }
+    @media (max-width: 700px) {
+      #dashboard-root .customer-flow-track-wrap { padding-left: 0; }
+      #dashboard-root .customer-flow-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      #dashboard-root .customer-flow-track {
+        top: 11px; bottom: 12px; left: 11px; right: auto; height: auto;
+        border-top: 0; border-left: 2px dashed rgba(77, 199, 208, .42);
+      }
+      #dashboard-root .customer-flow-runner {
+        top: 0; left: -4px; transform: translateY(-50%);
+        animation-name: customerDotTravelVertical;
+      }
+      @keyframes customerDotTravelVertical {
+        0% { top: 0%; }
+        100% { top: 100%; }
+      }
+      #dashboard-root .customer-flow-step { padding: 0 0 0 31px; }
+      #dashboard-root .customer-flow-marker { top: 13px; left: 11px; transform: translate(-50%, -50%); }
+      #dashboard-root .customer-flow-step .module-header { min-height: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #dashboard-root .customer-flow-runner,
+      #dashboard-root .flow-link-dot { animation: none !important; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+
+
+
+    /* ===== CLEAN SINGLE JOURNEY TIMELINE ===== */
+    #dashboard-root .journey-shell {
+      position: relative;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 22px 24px 16px;
+      border: 1px solid rgba(104, 176, 205, .20);
+      border-radius: 22px;
+      background: linear-gradient(145deg, rgba(9, 20, 40, .98), rgba(10, 15, 34, .98));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 18px 44px rgba(0,0,0,.22);
+    }
+    #dashboard-root .journey-intro {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 0 4px 18px;
+      margin-bottom: 4px;
+      border-bottom: 1px solid rgba(117, 162, 196, .15);
+    }
+    #dashboard-root .journey-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #80dcd8;
+      font: 700 10px 'JetBrains Mono', monospace;
+      letter-spacing: .16em;
+    }
+    #dashboard-root .journey-live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #66d7c9;
+      box-shadow: 0 0 0 3px rgba(102,215,201,.10);
+    }
+    #dashboard-root .journey-title {
+      margin: 7px 0 0;
+      color: #f0f6ff;
+      font-size: clamp(17px, 2vw, 22px);
+      line-height: 1.25;
+      font-weight: 750;
+      letter-spacing: -.025em;
+      text-shadow: none;
+    }
+    #dashboard-root .journey-description {
+      margin: 5px 0 0;
+      color: #8fa6c2;
+      font-size: 11px;
+      line-height: 1.55;
+    }
+    #dashboard-root .journey-total {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 12px;
+      border: 1px solid rgba(88, 211, 208, .20);
+      border-radius: 12px;
+      background: rgba(21, 48, 66, .40);
+      flex: 0 0 auto;
+    }
+    #dashboard-root .journey-total strong {
+      color: #82e5dc;
+      font: 700 23px 'JetBrains Mono', monospace;
+      line-height: 1;
+    }
+    #dashboard-root .journey-total span {
+      color: #8ea9c2;
+      font: 700 8px 'JetBrains Mono', monospace;
+      letter-spacing: .10em;
+    }
+    #dashboard-root .journey-timeline { position: relative; padding: 13px 0 7px; }
+    #dashboard-root .journey-rail {
+      position: absolute;
+      top: 34px;
+      bottom: 37px;
+      left: 21px;
+      width: 1px;
+      border-left: 2px dashed rgba(104, 201, 207, .42);
+      pointer-events: none;
+      z-index: 0;
+    }
+    #dashboard-root .journey-runner {
+      position: absolute;
+      top: 0;
+      left: -4px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #7ce7df;
+      box-shadow: 0 0 0 3px rgba(124,231,223,.10), 0 0 9px rgba(124,231,223,.36);
+      animation: journeyRunnerTravel 10s ease-in-out infinite alternate;
+    }
+    @keyframes journeyRunnerTravel {
+      from { top: 0%; }
+      to { top: 100%; }
+    }
+    #dashboard-root .journey-steps { display: flex; flex-direction: column; gap: 11px; }
+    #dashboard-root .journey-step {
+      position: relative;
+      z-index: 1;
+      min-width: 0;
+      padding-left: 58px;
+    }
+    #dashboard-root .journey-marker {
+      position: absolute;
+      top: 26px;
+      left: 21px;
+      transform: translate(-50%, -50%);
+      display: grid;
+      place-items: center;
+      width: 31px;
+      height: 31px;
+      border: 1px solid color-mix(in srgb, var(--mc) 66%, #9ecad9 34%);
+      border-radius: 50%;
+      background: #101f38;
+      color: #d9f4f5;
+      box-shadow: 0 0 0 5px #0a1429;
+      font: 700 9px 'JetBrains Mono', monospace;
+    }
+    #dashboard-root .journey-card {
+      overflow: hidden;
+      border: 1px solid rgba(112, 159, 190, .22) !important;
+      border-left: 3px solid color-mix(in srgb, var(--mc) 70%, #65c8d0 30%) !important;
+      border-radius: 15px !important;
+      background: linear-gradient(110deg, rgba(13, 27, 49, .98), rgba(13, 19, 41, .98)) !important;
+      box-shadow: 0 7px 19px rgba(0,0,0,.15) !important;
+      transition: border-color .25s ease, background .25s ease, box-shadow .25s ease;
+    }
+    #dashboard-root .journey-card.is-working {
+      border-color: color-mix(in srgb, var(--mc) 62%, #82d9df 38%) !important;
+      box-shadow: 0 0 0 1px rgba(97,205,208,.10), 0 8px 22px rgba(0,0,0,.20) !important;
+    }
+    #dashboard-root .journey-card-header {
+      width: 100%;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 15px 17px;
+      text-align: left;
+      background: transparent !important;
+      border: 0;
+      border-radius: 0;
+    }
+    #dashboard-root .journey-card-header:hover { background: rgba(54, 91, 121, .13) !important; }
+    #dashboard-root .journey-heading-main { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    #dashboard-root .journey-card-title {
+      color: #eef6ff;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+    #dashboard-root .journey-card-subtitle {
+      color: #91a8c3;
+      font-size: 10px;
+      font-weight: 400;
+      line-height: 1.45;
+    }
+    #dashboard-root .journey-card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 9px;
+      flex: 0 0 auto;
+    }
+    #dashboard-root .journey-step-count,
+    #dashboard-root .journey-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      border-radius: 999px;
+      padding: 5px 8px;
+      font: 600 9px 'JetBrains Mono', monospace;
+      color: #92aac5;
+      background: rgba(44, 65, 94, .42);
+      border: 1px solid rgba(121, 162, 196, .15);
+    }
+    #dashboard-root .journey-status.is-live {
+      color: #91e8dc;
+      background: rgba(19, 75, 75, .34);
+      border-color: rgba(71, 194, 179, .25);
+    }
+    #dashboard-root .journey-status.is-live i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #65d6c5;
+    }
+    #dashboard-root .journey-status.is-done {
+      color: #b8d8c8;
+      background: rgba(28, 77, 66, .28);
+      border-color: rgba(71, 174, 132, .20);
+    }
+    #dashboard-root .journey-chevron {
+      display: grid;
+      place-items: center;
+      width: 25px;
+      height: 25px;
+      color: #91a9c4;
+      font-size: 17px;
+      line-height: 1;
+      border: 1px solid rgba(114, 155, 189, .19);
+      border-radius: 8px;
+      transform: rotate(0deg);
+      transition: transform .22s ease, color .22s ease;
+    }
+    #dashboard-root .journey-chevron.is-open { transform: rotate(180deg); color: #8fe5dc; }
+    #dashboard-root .journey-card-body {
+      padding: 0 16px 15px;
+      border-top: 1px solid rgba(115, 160, 192, .13);
+      background: rgba(5, 13, 29, .36);
+    }
+    #dashboard-root .journey-node-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+      gap: 7px;
+      padding-top: 13px;
+    }
+    #dashboard-root .journey-node {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      min-height: 38px;
+      padding: 8px 10px;
+      border: 1px solid rgba(91, 158, 182, .20);
+      border-radius: 9px;
+      background: rgba(14, 31, 52, .72);
+      color: #c8deed;
+      transition: background .22s ease, border-color .22s ease;
+    }
+    #dashboard-root .journey-node-index {
+      flex: 0 0 auto;
+      color: #7196b2;
+      font: 600 9px 'JetBrains Mono', monospace;
+    }
+    #dashboard-root .journey-node-label {
+      min-width: 0;
+      flex: 1 1 auto;
+      color: inherit;
+      font-size: 10px;
+      line-height: 1.4;
+    }
+    #dashboard-root .journey-node-count {
+      flex: 0 0 auto;
+      color: #8edfd6;
+      font: 600 9px 'JetBrains Mono', monospace;
+    }
+    #dashboard-root .journey-node[data-s="working"] {
+      background: rgba(14, 68, 74, .56) !important;
+      color: #e3fffc !important;
+      border-color: rgba(91, 215, 207, .54) !important;
+      box-shadow: inset 0 0 0 1px rgba(91,215,207,.06) !important;
+    }
+    #dashboard-root .journey-node[data-s="success"] {
+      background: rgba(12, 60, 53, .55) !important;
+      color: #a7efdc !important;
+      border-color: rgba(71, 190, 153, .42) !important;
+    }
+    #dashboard-root .journey-node[data-s="redirect"] {
+      background: rgba(67, 48, 17, .52) !important;
+      color: #f4d9a2 !important;
+      border-color: rgba(205, 158, 79, .40) !important;
+    }
+    #dashboard-root .journey-node[data-s="error"] {
+      background: rgba(68, 24, 43, .54) !important;
+      color: #ffc0d1 !important;
+      border-color: rgba(214, 88, 130, .42) !important;
+    }
+    #dashboard-root .journey-footer {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      padding: 13px 4px 0 62px;
+      color: #7189a6;
+      font-size: 9px;
+    }
+    #dashboard-root .journey-legend-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      margin-right: 5px;
+      border-radius: 50%;
+      background: #78dcd4;
+      vertical-align: 1px;
+    }
+    @media (max-width: 700px) {
+      #dashboard-root .journey-shell { padding: 15px 11px 13px; border-radius: 16px !important; }
+      #dashboard-root .journey-intro { align-items: flex-start; padding: 0 3px 13px; }
+      #dashboard-root .journey-description { max-width: 260px; }
+      #dashboard-root .journey-total { padding: 7px 8px; gap: 6px; }
+      #dashboard-root .journey-total strong { font-size: 19px; }
+      #dashboard-root .journey-total span { font-size: 7px; }
+      #dashboard-root .journey-rail { left: 15px; top: 32px; bottom: 34px; }
+      #dashboard-root .journey-step { padding-left: 42px; }
+      #dashboard-root .journey-marker { left: 15px; top: 23px; width: 27px; height: 27px; box-shadow: 0 0 0 4px #0a1429; }
+      #dashboard-root .journey-steps { gap: 9px; }
+      #dashboard-root .journey-card-header { align-items: flex-start; padding: 12px 11px; gap: 8px; }
+      #dashboard-root .journey-card-title { font-size: 11px; }
+      #dashboard-root .journey-card-subtitle { font-size: 9px; }
+      #dashboard-root .journey-card-meta { flex-wrap: wrap; gap: 5px; }
+      #dashboard-root .journey-step-count { display: none; }
+      #dashboard-root .journey-status { font-size: 8px; padding: 4px 6px; }
+      #dashboard-root .journey-chevron { width: 22px; height: 22px; }
+      #dashboard-root .journey-card-body { padding: 0 10px 11px; }
+      #dashboard-root .journey-node-list { grid-template-columns: minmax(0,1fr); gap: 6px; }
+      #dashboard-root .journey-footer { padding-left: 43px; font-size: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #dashboard-root .journey-runner { animation: none !important; }
+    }
+
+  </style>
+</head>
+<body class="p-3 md:p-6 min-h-screen flex items-start justify-center pb-10">
+
+<script>
+// DEMO mặc định để xem hoạt ảnh ngay khi mở trang.
+// Thêm ?mode=live vào URL để dùng API thật (api.php trên máy chủ của bạn).
+const DEMO_MODE = new URLSearchParams(window.location.search).get('mode') !== 'live';
+
+function makeApiResponse(data, status = 200) {
+  return { ok: status >= 200 && status < 400, status, json: async () => data };
+}
+
+function delayWithSignal(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(new DOMException('Đã dừng', 'AbortError'));
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new DOMException('Đã dừng', 'AbortError'));
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
   });
 }
-function hiddenFields(html){
-  const doc=new DOMParser().parseFromString(html,'text/html');
-  const fields={};
-  doc.querySelectorAll('input[type="hidden"][name]').forEach(input=>{fields[input.name]=input.value||''});
-  return fields;
-}
-function firstValue(html,name){
-  const doc=new DOMParser().parseFromString(html,'text/html');
-  const input=Array.from(doc.querySelectorAll('input[name]')).find(el=>el.name===name&&el.value);
-  if(input)return input.value;
-  const select=Array.from(doc.querySelectorAll('select[name]')).find(el=>el.name===name);
-  const option=select&&select.querySelector('option[value]');
-  return option?option.value:null;
-}
-function extractOrderCode(html){
-  const doc=new DOMParser().parseFromString(html,'text/html');
-  const link=Array.from(doc.querySelectorAll('a[href]')).find(anchor=>
-    /(?:^|\/)ThanhToan\.php(?:\?|$)/i.test(anchor.getAttribute('href')||''));
-  if(!link)return '';
-  try{
-    const base=(currentConfig&&currentConfig.base?currentConfig.base:window.location.origin)+'/Website_Customer/pages/DatVe.php';
-    const order=new URL(link.getAttribute('href'),base).searchParams.get('order')||'';
-    return /^[\w-]{1,64}$/.test(order)?order:'';
-  }catch{
-    return '';
+
+async function apiFetch(url, opt = {}) {
+  if (!DEMO_MODE) {
+    const response = await window.fetch(url, opt);
+    if (!response.ok) throw new Error(`HTTP ${response.status} khi gọi ${url}`);
+    return response;
   }
-}
-function responseErrorMessage(html){
-  if(!html)return '';
-  const doc=new DOMParser().parseFromString(html,'text/html');
-  const alert=doc.querySelector('.alert-bad[role="alert"]');
-  return alert?alert.textContent.replace(/\s+/g,' ').trim():'';
-}
-function scenarioFailure(bot,label,message){
-  S.bad++;
-  const actor=actors.get(bot.id);
-  if(actor)actor.err=90;
-  line({id:bot.id,kind:bot.kind,label,ok:false,status:'Lỗi kịch bản',err:message,ms:0});
-}
-function think(min=1,max=4,token=runToken){
-  return new Promise(resolve=>setTimeout(()=>resolve(token===runToken&&running),(min+Math.random()*(max-min))*1000));
-}
-function addBot(bot,stationName){
-  const s=station(stationName,bot.kind==='staff');
-  let actor=actors.get(bot.id);
-  if(!actor){
-    actor={kind:bot.kind,x:Math.random()*W,y:bot.kind==='staff'?H:0,err:0};
-    actors.set(bot.id,actor);
+
+  if (url.includes('action=config')) {
+    return makeApiResponse({ databaseName: 'DEMO · dữ liệu giả lập', backupAvailable: true, base: 'demo', allowDemoWrites: false });
   }
-  place(actor,s);
+  if (url.includes('action=start')) return makeApiResponse({ runToken: `demo-${Date.now()}` });
+  if (url.includes('action=backup') || url.includes('action=restore')) {
+    return makeApiResponse({ message: 'Chế độ DEMO: không có dữ liệu thật nào được thay đổi.' });
+  }
+  if (url.includes('action=proxy')) {
+    const q = JSON.parse(opt.body || '{}');
+    const ms = Math.round(420 + Math.random() * 520);
+    await delayWithSignal(ms, opt.signal);
+    const locked = String(q.path || '').includes('TaiKhoan') ||
+      (String(q.path || '').includes('/admin/') && !String(q.path || '').includes('login'));
+    return makeApiResponse({ status: locked ? 302 : 200, ms });
+  }
+  return makeApiResponse({ message: 'DEMO: thao tác đã được mô phỏng.' });
 }
-async function request(bot,token,method,path,stationName,label,data={}){
-  if(token!==runToken||!running)return null;
-  addBot(bot,stationName);
-  const started=performance.now();
-  try{
-    const result=await api('proxy',{
-      runToken:token,botId:bot.id,kind:bot.kind,method,path,data,cookies:bot.cookies,
-      confirmLocalDataWrites:$('#confirmLocalDataWrites').checked
-    });
-    if(token!==runToken||!running)return null;
-    bot.cookies=result.cookies||bot.cookies;
-    const businessError=responseErrorMessage(result.body||'');
-    const ok=result.status>0&&result.status<400&&!businessError;
-    S[ok?'ok':'bad']++;S.sum+=result.ms;S.max=Math.max(S.max,result.ms);
-    const booked=ok&&label==='Xem kết quả đặt vé'&&!!extractOrderCode(result.body||'');
-    if(booked)S.bk++;
-    const actor=actors.get(bot.id);
-    if(actor&&!ok)actor.err=90;
-    line({id:bot.id,kind:bot.kind,label,ok,status:result.status,err:result.error||businessError,ms:result.ms,booked});
-    return ok?[result.body||'',result.location||'']:null;
-  }catch(error){
-    if(token!==runToken)return null;
-    const ms=Math.round(performance.now()-started);
-    S.bad++;S.sum+=ms;S.max=Math.max(S.max,ms);
-    const actor=actors.get(bot.id);
-    if(actor)actor.err=90;
-    line({id:bot.id,kind:bot.kind,label,ok:false,status:0,err:error.message,ms});
-    return null;
-  }
-}
-async function login(bot,email,password,area,token){
-  const path='/Website_Customer/pages/Login.php'+(area==='staff'?'?area=staff':'');
-  let result=await request(bot,token,'GET',path,area==='customer'?'Đăng nhập':'Đăng nhập NV','Mở trang đăng nhập');
-  if(!result)return false;
-  await think(0.5,2,token);
-  const fields=hiddenFields(result[0]);
-  Object.assign(fields,{action:'login',area,email,password});
-  result=await request(bot,token,'POST',path,area==='customer'?'Đăng nhập':'Đăng nhập NV','Đăng nhập',fields);
-  return !!result;
-}
-async function customerRun(number,token){
-  const bot={kind:'customer',id:'K'+number,cookies:{}};
-  const email='bot'+number+'_'+Array.from({length:5},()=>String.fromCharCode(97+Math.floor(Math.random()*26))).join('')+'@test.local';
-  const phone='09'+Array.from({length:8},()=>Math.floor(Math.random()*10)).join('');
-  const name='Bot Khach '+number;
-  try{
-    if(!await think(0.2,3,token))return;
-    let result=await request(bot,token,'GET','/Website_Customer/pages/Login.php?mode=register','Đăng ký','Mở trang đăng ký');
-    if(!result)return;
-    if(!await think(1,4,token))return;
-    let fields=hiddenFields(result[0]);
-    Object.assign(fields,{action:'register',name,phone,email,password:'Bot@12345',confirm_password:'Bot@12345',terms:'1'});
-    await request(bot,token,'POST','/Website_Customer/pages/Login.php?mode=register','Đăng ký','Đăng ký',fields);
-    if(Math.random()<0.12)return;
-    if(!await think(1,4,token))return;
-    if(!await login(bot,email,'Bot@12345','customer',token))return;
-    if(!await think(1,4,token))return;
-    result=await request(bot,token,'GET','/Website_Customer/pages/DatVe.php','Đặt vé','Mở trang đặt vé');
-    if(!result)return;
-    if(!await think(2,6,token))return;
-    fields=hiddenFields(result[0]);
-    Object.assign(fields,{ten:name,sdt:phone,email,sl:'1',ghi_chu:'bot test'});
-    for(const key of ['ghe','tuyen','ngay','trip_id','loai','thanh_toan']){
-      const value=firstValue(result[0],key);
-      if(value&&!fields[key])fields[key]=value;
-    }
-    result=    result=await request(bot,token,'POST','/Website_Customer/pages/DatVe.php','Đặt vé','Gửi đặt vé',fields);
-    if(!result)return;
-    if(!await think(1,3,token))return;
-    result=await request(bot,token,'GET','/Website_Customer/pages/DatVe.php','Đặt vé','Xem kết quả đặt vé');
-    if(!result)return;
-    const orderId=extractOrderCode(result[0]);
-    if(!orderId){
-      scenarioFailure(bot,'Xác nhận thanh toán mô phỏng','Không tìm thấy link thanh toán trong kết quả đặt vé.');
-      return;
-    }
-    if(!await think(2,5,token))return;
-    if(Math.random()<0.85){
-      result=await request(bot,token,'GET','/Website_Customer/pages/ThanhToan.php?order='+encodeURIComponent(orderId),'Thanh toán','Mở trang thanh toán');
-      if(result){
-        const paymentForm=hiddenFields(result[0]);
-        if(!paymentForm.csrf_token||!paymentForm.order){
-          scenarioFailure(bot,'Mở trang thanh toán','Trang không trả về biểu mẫu thanh toán hợp lệ cho đơn '+orderId+'.');
-          return;
-        }
-        if(!await think(2,5,token))return;
-        fields=paymentForm;
-        const action=Math.random()<0.9?'confirm':'cancel';
-        Object.assign(fields,{order:orderId,action});
-        const paymentMethod=firstValue(result[0],'phuong_thuc');
-        if(paymentMethod)fields.phuong_thuc=paymentMethod;
-        result=await request(
-          bot,token,'POST','/Website_Customer/pages/ThanhToan.php','Thanh toán',
-          action==='confirm'?'Xác nhận thanh toán mô phỏng':'Hủy thanh toán mô phỏng',fields
-        );
-        if(!result)return;
-      }
-    }
-    if(Math.random()<0.3){
-      if(!await think(1,4,token))return;
-      result=await request(bot,token,'GET','/Website_Customer/pages/LienHe.php','Liên hệ','Mở trang liên hệ');
-      if(result){
-        if(!await think(2,5,token))return;
-        fields=hiddenFields(result[0]);
-        Object.assign(fields,{request_type:'lien_he',ten:name,email,chu_de:'Hỏi giờ xe',noi_dung:'Tin nhắn thử từ bot.'});
-        await request(bot,token,'POST','/Website_Customer/pages/LienHe.php','Liên hệ','Gửi liên hệ',fields);
-      }
-    }
-  }finally{
-    await finishBot(bot,token);
-  }
-}
-async function staffRun(number,token){
-  const bot={kind:'staff',id:'NV'+number,cookies:{}};
-  try{
-    if(!await think(0.2,2,token))return;
-    if(!await login(bot,'','','staff',token))return;
-    if(!await think(0.5,1.5,token))return;
-    await request(bot,token,'GET','/Website_Manage/admin/modules/bookings/bookings.php','Duyệt vé','Duyệt vé');
-  }finally{
-    await finishBot(bot,token);
-  }
-}
-async function finishBot(bot,token){
-  actors.delete(bot.id);
-  if(token!==runToken)return;
-  try{
-    await api('done',{runToken:token,botId:bot.id});
-  }catch(error){
-    if(token===runToken)$('#status').textContent='Không thể hoàn tất bot '+bot.id+': '+error.message;
-  }
-}
-function setBatchControls(active){
-  $('#nc').disabled=active;$('#ns').disabled=active;
-  resetButton.disabled=active||requestPending;
-  updateDatabaseControls();
-}
-async function runBatch(token,customers,staff){
-  const workers=[];
-  for(let i=1;i<=customers;i++)workers.push(customerRun(i,token));
-  for(let i=1;i<=staff;i++)workers.push(staffRun(i,token));
-  try{
-    await Promise.all(workers);
-  }catch(error){
-    if(token!==runToken)return;
-    let stopError='';
-    try{
-      await api('stop',{runToken:token});
-    }catch(stopFailure){
-      stopError=stopFailure.message;
-    }
-    running=false;runToken='';actors.clear();goButton.textContent='Bắt đầu';goButton.className='';
-    setBatchControls(false);
-    $('#status').textContent=stopError?'Lỗi lượt thử nghiệm: '+error.message+'; không thể dừng API: '+stopError:'Lỗi lượt thử nghiệm: '+error.message;
-    return;
-  }
-  if(token!==runToken)return;
-  running=false;runToken='';goButton.textContent='Bắt đầu';goButton.className='';
-  setBatchControls(false);
-  $('#status').textContent='Lượt thử nghiệm đã hoàn tất.';
-}
-function updateDatabaseControls(){
-  const canManage=currentConfig&&currentConfig.allowDemoWrites&&currentConfig.databaseManageable;
-  const otherRunActive=currentConfig&&currentConfig.runActive&&!running;
-  backupButton.disabled=!canManage||otherRunActive||running||requestPending;
-  restoreButton.disabled=!canManage||!currentConfig.backupAvailable||otherRunActive||running||requestPending;
-  goButton.disabled=requestPending||Boolean(otherRunActive);
-}
-async function refreshConfig(){
-  currentConfig=await api('config');
-  $('#base').textContent='Web đích: '+currentConfig.base;
-  if(currentConfig.backupAvailable){
-    const timestamp=currentConfig.backupCreatedAt?new Date(currentConfig.backupCreatedAt).toLocaleString('vi-VN'):'';
-    $('#backupStatus').textContent='Backup chuẩn: '+currentConfig.databaseName+(timestamp?' · tạo lúc '+timestamp:'')+'. Mỗi lượt chạy sẽ khôi phục bản này.';
-  }else{
-    $('#backupStatus').textContent='Database: '+(currentConfig.databaseName||'không xác định')+' · Chưa có backup chuẩn.';
-  }
-  if(!currentConfig.allowDemoWrites){
-    $('#status').textContent='Đang khóa thao tác database. Chỉ bật ALLOW_DEMO_WRITES=1 cho database thử nghiệm local.';
-  }else if(!currentConfig.databaseManageable){
-    $('#status').textContent='Backup/khôi phục chỉ được phép với database có host localhost và tên hợp lệ.';
-  }else if(currentConfig.runActive&&!running){
-    $('#status').textContent='Một lượt bot đang chạy hoặc đang chờ request cuối kết thúc; thao tác database tạm khóa.';
-  }else if(!currentConfig.backupAvailable){
-    $('#status').textContent='Hãy xác nhận database thử nghiệm rồi tạo backup chuẩn trước khi chạy bot.';
-  }else if($('#status').textContent.startsWith('Một lượt bot đang chạy')
-    ||$('#status').textContent.startsWith('Đã dừng. Chờ tối đa')){
-    $('#status').textContent='Backup chuẩn đã sẵn sàng. Chỉ chạy bot trên database thử nghiệm local.';
-  }
-  updateDatabaseControls();
-}
-refreshConfig().catch(error=>{
-  $('#status').textContent='Không đọc được cấu hình PHP: '+error.message;
-});
-setInterval(()=>{
-  if(currentConfig&&currentConfig.runActive&&!running&&!requestPending){
-    refreshConfig().catch(error=>{
-      $('#status').textContent='Không cập nhật được trạng thái lượt bot: '+error.message;
-    });
-  }
-},5000);
-$('#nc').oninput=e=>$('#vc').textContent=e.target.value;
-$('#ns').oninput=e=>$('#vs').textContent=e.target.value;
-async function runDatabaseAction(action){
-  if(requestPending||running)return;
-  if(currentConfig&&currentConfig.runActive){
-    $('#status').textContent='Một lượt bot đang chạy hoặc đang chờ request cuối kết thúc.';
-    return;
-  }
-  if(!$('#confirmLocalDataWrites').checked){
-    $('#status').textContent='Hãy xác nhận đây là database thử nghiệm local.';
-    return;
-  }
-  const databaseName=currentConfig&&currentConfig.databaseName?currentConfig.databaseName:'database local';
-  if(action==='restore'&&!window.confirm('Khôi phục toàn bộ database "'+databaseName+'" từ backup chuẩn? Mọi thay đổi trong database kể từ lúc tạo backup sẽ bị ghi đè.'))return;
-  if(action==='backup'&&currentConfig&&currentConfig.backupAvailable
-    &&!window.confirm('Tạo backup mới từ database hiện tại và thay thế backup chuẩn đang có?'))return;
-  requestPending=true;goButton.disabled=true;resetButton.disabled=true;updateDatabaseControls();
-  $('#status').textContent=action==='backup'?'Đang tạo backup cục bộ ngoài thư mục web…':'Đang khôi phục toàn bộ database từ backup chuẩn…';
-  try{
-    const result=await api(action,{
-      confirmLocalDataWrites:true,
-      confirmRestoreDatabase:action==='restore',
-      confirmReplaceBackup:action==='backup'&&currentConfig&&currentConfig.backupAvailable
-    });
-    $('#status').textContent=result.message;
-    try{
-      await refreshConfig();
-    }catch(error){
-      $('#status').textContent+=' Không cập nhật được trạng thái backup: '+error.message;
-    }
-  }catch(error){
-    $('#status').textContent='Không thể '+(action==='backup'?'tạo backup':'khôi phục database')+': '+error.message;
-  }finally{
-    requestPending=false;goButton.disabled=false;resetButton.disabled=running;updateDatabaseControls();
-  }
-}
-backupButton.onclick=()=>runDatabaseAction('backup');
-restoreButton.onclick=()=>runDatabaseAction('restore');
-goButton.onclick=async()=>{
-  const b=goButton;
-  if(requestPending)return;
-  if(!running){
-    if(!$('#confirmLocalDataWrites').checked){
-      $('#status').textContent='Hãy xác nhận database local này là dữ liệu thử nghiệm.';
-      return;
-    }
-    if(!currentConfig||!currentConfig.backupAvailable){
-      $('#status').textContent='Chưa có backup chuẩn. Hãy tạo backup trước khi chạy bot.';
-      return;
-    }
-    if(currentConfig.runActive){
-      $('#status').textContent='Một lượt bot đang chạy hoặc đang chờ request cuối kết thúc.';
-      return;
-    }
-    const databaseName=currentConfig.databaseName||'database thử nghiệm';
-    if(!window.confirm('Trước khi chạy bot, toàn bộ database "'+databaseName+'" sẽ được khôi phục từ backup chuẩn. Mọi thay đổi sau thời điểm backup sẽ bị xóa. Tiếp tục?'))return;
-    requestPending=true;b.disabled=true;resetButton.disabled=true;
-    updateDatabaseControls();
-    $('#status').textContent='Đang khôi phục database từ backup chuẩn trước khi chạy bot…';
-    try{
-      const customers=+$('#nc').value,staff=+$('#ns').value;
-      const started=await api('start',{
-        customers,staff,confirmLocalDataWrites:$('#confirmLocalDataWrites').checked,
-        restoreFromBackup:true,confirmRestoreDatabase:true
-      });
-      runToken=started.runToken;running=true;
-      b.textContent='Dừng';b.className='stop';
-      setBatchControls(true);
-      $('#status').textContent='Đã khôi phục database; đang chạy một lượt giới hạn tới localhost.';
-      void runBatch(runToken,customers,staff);
-    }catch(e){
-      $('#status').textContent='Không thể bắt đầu: '+e.message;
-    }finally{
-      requestPending=false;b.disabled=false;resetButton.disabled=running;updateDatabaseControls();
-    }
-  }else{
-    const token=runToken;
-    requestPending=true;b.disabled=true;resetButton.disabled=true;
-    let stopError='';
-    let cooldownSeconds=0;
-    try{
-      const stopped=await api('stop',{runToken:token});
-      cooldownSeconds=stopped.cooldownSeconds||0;
-    }catch(e){
-      stopError=e.message;
-    }
-    running=false;runToken='';actors.clear();b.textContent='Bắt đầu';b.className='';
-    requestPending=false;setBatchControls(false);b.disabled=false;
-    if(stopError){
-      $('#status').textContent='Đã dừng trên trang nhưng API PHP báo lỗi: '+stopError;
-    }else if(cooldownSeconds>0){
-      $('#status').textContent='Đã dừng. Chờ tối đa '+cooldownSeconds+' giây để request đang xử lý kết thúc trước khi chạy/khôi phục lại.';
-      try{
-        await refreshConfig();
-      }catch(error){
-        $('#status').textContent+=' Không cập nhật được trạng thái: '+error.message;
-      }
-    }else{
-      $('#status').textContent='Đã dừng lượt thử nghiệm.';
-    }
-  }
-};
 </script>
+
+<div class="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 rounded-full bg-slate-900/90 text-white/90 shadow-lg px-4 py-2 text-[10px] md:text-xs font-medium backdrop-blur pointer-events-none">
+  Nhấn thẻ theo dõi để mở bot và nhật ký · Nhấn cụm chức năng để xem luồng con
+</div>
+
+  <!-- Khung dashboard chính -->
+  <div id="dashboard-root" class="w-full max-w-[1600px] bg-white rounded-[26px] shadow-[0_24px_80px_-28px_rgba(15,23,42,.28)] border border-white/80 overflow-hidden">
+
+    <!-- 1. TOP BAR + HEADER TÍCH HỢP GỌN -->
+    <div class="bg-white border-b border-slate-200 px-4 md:px-5 py-4">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <!-- Nút Play & Tiêu đề -->
+        <div class="flex items-center gap-3">
+          <div class="hidden sm:flex items-center gap-1.5 mr-1">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#FF5F56]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#27C93F]"></span>
+          </div>
+
+          <button id="btn-toggle-run" onclick="toggleRun()" title="Bắt đầu / Dừng chạy bot"
+            class="w-11 h-11 rounded-2xl border border-slate-200 flex items-center justify-center bg-slate-900 text-white hover:bg-indigo-600 hover:border-indigo-600 transition-all shadow-lg shadow-slate-900/10 cursor-pointer shrink-0">
+            <svg id="icon-play" class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="icon-stop" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
+          </button>
+
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base font-bold tracking-tight text-gray-900">Bot Tài Nguyên Terminal</h1>
+              <span class="mono text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 border border-gray-200">v3.1-live-flow</span>
+              <span id="active-step-pill" class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 uppercase">CHỜ LỆNH</span>
+            </div>
+            <div class="flex items-center gap-2 mt-0.5 text-[11px] mono text-gray-500">
+              <span id="status-dot" class="w-2 h-2 rounded-full bg-gray-400"></span>
+              <span id="status-text" class="font-semibold">idle</span>
+              <span>·</span>
+              <span id="timer-display">00:00:00</span>
+              <span>·</span>
+              <span id="db-name-badge" class="text-gray-700 font-medium">localhost</span>
+              <span id="mode-badge" class="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2 py-0.5 text-[9px] font-bold tracking-wider text-cyan-300">DEMO AUTO</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chỉ số tổng quan tích hợp ngang -->
+        <div class="flex items-center gap-4 md:gap-7 bg-slate-50 px-4 py-2 rounded-2xl border border-slate-200/80">
+          <div>
+            <div class="text-base font-bold mono text-gray-900 leading-none" id="stat-tickets">0</div>
+            <div class="text-[10px] uppercase text-gray-400 font-semibold mt-1">Đặt vé</div>
+          </div>
+          <div class="h-6 w-px bg-gray-200"></div>
+          <div>
+            <div class="text-base font-bold mono text-emerald-600 leading-none" id="stat-ok">0</div>
+            <div class="text-[10px] uppercase text-gray-400 font-semibold mt-1">OK (2xx)</div>
+          </div>
+          <div class="h-6 w-px bg-gray-200"></div>
+          <div>
+            <div class="text-base font-bold mono text-rose-600 leading-none" id="stat-err">0</div>
+            <div class="text-[10px] uppercase text-gray-400 font-semibold mt-1">Lỗi</div>
+          </div>
+          <div class="h-6 w-px bg-gray-200"></div>
+          <div>
+            <div class="text-base font-bold mono text-gray-800 leading-none" id="stat-latency">0 <span class="text-[11px] font-normal text-gray-400">ms</span></div>
+            <div class="text-[10px] uppercase text-gray-400 font-semibold mt-1">TB Phản hồi</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. THANH CẤU HÌNH TÍCH HỢP NGAY BÊN DƯỚI HEADER -->
+      <div class="mt-3 pt-2.5 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="flex items-center gap-1.5 font-medium text-gray-700 bg-gray-50 px-2.5 py-1 rounded-lg border border-gray-200">
+            <span>Khách (K):</span>
+            <input id="input-customers" type="number" min="1" max="20" value="6" class="w-10 bg-transparent mono font-bold text-center focus:outline-none">
+          </label>
+          <label class="flex items-center gap-1.5 font-medium text-gray-700 bg-gray-50 px-2.5 py-1 rounded-lg border border-gray-200">
+            <span>Nhân viên (NV):</span>
+            <input id="input-staff" type="number" min="0" max="5" value="5" class="w-10 bg-transparent mono font-bold text-center focus:outline-none">
+          </label>
+          <label class="flex items-center gap-1.5 text-gray-600 cursor-pointer select-none">
+            <input id="chk-confirm-local" type="checkbox" checked class="rounded text-emerald-600 focus:ring-0">
+            <span>DB Local thử nghiệm</span>
+          </label>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span id="backup-status" class="mono text-[11px] text-gray-500 mr-1 hidden md:inline">Kiểm tra backup...</span>
+          <button onclick="manageDb('backup')" class="px-2.5 py-1 bg-white hover:bg-gray-50 text-gray-700 font-medium rounded-md border border-gray-300 transition cursor-pointer">
+            💾 Backup
+          </button>
+          <button onclick="manageDb('restore')" class="px-2.5 py-1 bg-white hover:bg-gray-50 text-gray-700 font-medium rounded-md border border-gray-300 transition cursor-pointer">
+            ↺ Khôi phục
+          </button>
+          <button onclick="resetStats()" class="px-2.5 py-1 bg-white hover:bg-gray-50 text-gray-700 font-medium rounded-md border border-gray-300 transition cursor-pointer">
+            🧹 Xóa log
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. KHU VỰC ĐIỀU KHIỂN: TIẾN TRÌNH + LOG ĐƯỢC ĐƯA LÊN TRÊN -->
+    <main class="bg-slate-50/80 p-3 md:p-5 space-y-4">
+
+      <!-- Các bảng theo dõi được thu gọn: nhấn thẻ để xem chi tiết -->
+      <div aria-label="Các bảng theo dõi nhanh" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
+        <!-- Tiến trình bot: mặc định ẩn danh sách các nhóm -->
+        <div id="quick-panel-agents" class="quick-panel rounded-xl border border-slate-200 bg-white overflow-hidden">
+          <button type="button" onclick="togglePanel('agents')" id="quick-toggle-agents" aria-expanded="false" aria-controls="bpane-agents"
+            class="quick-panel-toggle w-full flex items-center justify-between gap-3 p-3 text-left hover:bg-slate-50 transition">
+            <span class="flex items-center gap-2.5 min-w-0">
+              <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center text-sm">◉</span>
+              <span class="min-w-0">
+                <span class="block text-xs font-bold text-slate-800">Tiến trình Bot</span>
+                <span class="block text-[10px] text-slate-400">5 nhóm xử lý · Nhấn để xem</span>
+              </span>
+            </span>
+            <span class="flex items-center gap-2 shrink-0">
+              <span id="agents-online-badge" class="mono text-[10px] font-bold text-emerald-700">0 online</span>
+              <span class="quick-chevron text-slate-400 text-xs">▼</span>
+            </span>
+          </button>
+          <div id="bpane-agents" class="hidden border-t border-slate-100 p-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div id="agent-card-auth" class="agent-mini min-w-0 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2 transition-all">
+                <div class="min-w-0">
+                  <div class="font-bold text-[11px] text-slate-800">🔐 Account & Session</div>
+                  <div class="agent-subtitle text-[10px] text-slate-500">Đăng nhập & xác thực</div>
+                </div>
+                <div class="text-right shrink-0">
+                  <span id="badge-auth" class="mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-500">IDLE</span>
+                  <div id="count-auth" class="mono text-[10px] font-bold text-slate-700 mt-1">0 bot</div>
+                </div>
+              </div>
+
+              <div id="agent-card-book" class="agent-mini min-w-0 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2 transition-all">
+                <div class="min-w-0">
+                  <div class="font-bold text-[11px] text-slate-800">🎫 Customer Journey</div>
+                  <div class="agent-subtitle text-[10px] text-slate-500">Tra cứu & đặt vé</div>
+                </div>
+                <div class="text-right shrink-0">
+                  <span id="badge-book" class="mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-500">IDLE</span>
+                  <div id="count-book" class="mono text-[10px] font-bold text-slate-700 mt-1">0 bot</div>
+                </div>
+              </div>
+
+              <div id="agent-card-pay" class="agent-mini min-w-0 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2 transition-all">
+                <div class="min-w-0">
+                  <div class="font-bold text-[11px] text-slate-800">💳 Services & CSKH</div>
+                  <div class="agent-subtitle text-[10px] text-slate-500">Gửi hàng, hỗ trợ, đánh giá</div>
+                </div>
+                <div class="text-right shrink-0">
+                  <span id="badge-pay" class="mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-500">IDLE</span>
+                  <div id="count-pay" class="mono text-[10px] font-bold text-slate-700 mt-1">0 bot</div>
+                </div>
+              </div>
+
+              <div id="agent-card-admin" class="agent-mini min-w-0 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2 transition-all">
+                <div class="min-w-0">
+                  <div class="font-bold text-[11px] text-slate-800">🛡️ Staff & Admin</div>
+                  <div class="agent-subtitle text-[10px] text-slate-500">Điều hành, phòng vé, quản trị</div>
+                </div>
+                <div class="text-right shrink-0">
+                  <span id="badge-admin" class="mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-500">IDLE</span>
+                  <div id="count-admin" class="mono text-[10px] font-bold text-slate-700 mt-1">0 bot</div>
+                </div>
+              </div>
+
+              <div id="agent-card-done" class="agent-mini min-w-0 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2 transition-all sm:col-span-2">
+                <div class="min-w-0">
+                  <div class="font-bold text-[11px] text-slate-800">📜 Hoàn tất</div>
+                  <div class="agent-subtitle text-[10px] text-slate-500">Kết thúc kịch bản</div>
+                </div>
+                <div class="text-right shrink-0">
+                  <span id="badge-done" class="mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-500">IDLE</span>
+                  <div id="count-done" class="mono text-[10px] font-bold text-slate-700 mt-1">0 bot</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-slate-100">
+              <div class="rounded-lg bg-emerald-50 border border-emerald-100 px-3 py-1.5 flex items-center gap-2">
+                <span class="text-[10px] font-semibold text-emerald-800">Tiến độ khách</span>
+                <span id="kpi-cust-progress" class="mono text-xs font-bold text-emerald-700">0 / 0</span>
+              </div>
+              <div class="rounded-lg bg-blue-50 border border-blue-100 px-3 py-1.5 flex items-center gap-2">
+                <span class="text-[10px] font-semibold text-blue-800">Tiến độ nhân viên</span>
+                <span id="kpi-staff-progress" class="mono text-xs font-bold text-blue-700">0 / 0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      <!-- Các khung log đặt ở đầu trang, mặc định thu gọn -->
+        <div id="quick-panel-activity" class="quick-panel rounded-xl border border-slate-200 bg-white overflow-hidden">
+          <button type="button" onclick="togglePanel('activity')" id="quick-toggle-activity" aria-expanded="false" aria-controls="bpane-activity"
+            class="quick-panel-toggle w-full flex items-center justify-between gap-3 p-3 text-left hover:bg-slate-50 transition">
+            <span class="flex items-center gap-2.5 min-w-0">
+              <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-sm">⚡</span>
+              <span class="min-w-0">
+                <span class="block text-xs font-bold text-slate-800">Hoạt động trực tiếp</span>
+                <span class="block text-[10px] text-slate-400">Các thao tác mới nhất của bot</span>
+              </span>
+            </span>
+            <span class="flex items-center gap-2 shrink-0">
+              <span id="activity-panel-count" class="mono text-[10px] font-bold text-slate-500">0 sự kiện</span>
+              <span class="quick-chevron text-slate-400 text-xs">▼</span>
+            </span>
+          </button>
+          <div id="bpane-activity" class="hidden border-t border-slate-100 p-3">
+            <div id="live-activity" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 max-h-[220px] overflow-y-auto log-scroll">
+              <div class="col-span-full py-6 text-center text-xs text-slate-400">Hoạt động của bot sẽ hiển thị tại đây khi chạy...</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="quick-panel-bots" class="quick-panel rounded-xl border border-slate-200 bg-white overflow-hidden">
+          <button type="button" onclick="togglePanel('bots')" id="quick-toggle-bots" aria-expanded="false" aria-controls="bpane-bots"
+            class="quick-panel-toggle w-full flex items-center justify-between gap-3 p-3 text-left hover:bg-slate-50 transition">
+            <span class="flex items-center gap-2.5 min-w-0">
+              <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-sm">🤖</span>
+              <span class="min-w-0">
+                <span class="block text-xs font-bold text-slate-800">Danh sách Bot</span>
+                <span class="block text-[10px] text-slate-400">Theo dõi từng khách và nhân viên ảo</span>
+              </span>
+            </span>
+            <span class="flex items-center gap-2 shrink-0">
+              <span id="bot-list-count" class="mono text-[10px] font-bold text-slate-500">0</span>
+              <span class="quick-chevron text-slate-400 text-xs">▼</span>
+            </span>
+          </button>
+          <div id="bpane-bots" class="hidden border-t border-slate-100 p-3">
+            <div id="bot-cards-container" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 max-h-[220px] overflow-y-auto log-scroll">
+              <div class="col-span-full py-6 text-center text-xs text-slate-400">Chưa có bot nào khởi chạy.</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="quick-panel-terminal" class="quick-panel rounded-xl border border-slate-200 bg-white overflow-hidden">
+          <button type="button" onclick="togglePanel('terminal')" id="quick-toggle-terminal" aria-expanded="false" aria-controls="bpane-terminal"
+            class="quick-panel-toggle w-full flex items-center justify-between gap-3 p-3 text-left hover:bg-slate-50 transition">
+            <span class="flex items-center gap-2.5 min-w-0">
+              <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-sm">⌘</span>
+              <span class="min-w-0">
+                <span class="block text-xs font-bold text-slate-800">Terminal Log</span>
+                <span class="block text-[10px] text-slate-400">Nhật ký request và phản hồi HTTP</span>
+              </span>
+            </span>
+            <span class="flex items-center gap-2 shrink-0">
+              <span id="log-counter" class="mono text-[10px] font-bold text-slate-500">0</span>
+              <span class="quick-chevron text-slate-400 text-xs">▼</span>
+            </span>
+          </button>
+          <div id="bpane-terminal" class="hidden border-t border-slate-100 p-3">
+            <div id="terminal-log" class="mono text-[10px] leading-relaxed bg-slate-950 text-slate-100 rounded-lg p-3 h-[220px] overflow-y-auto log-scroll space-y-1">
+              <div class="text-slate-400">[SYSTEM] Sẵn sàng kết nối tới api.php...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sơ đồ luồng là khu vực chính, chiếm toàn bộ chiều ngang -->
+      <section class="relative overflow-hidden bg-white rounded-2xl border border-slate-200 p-3.5 md:p-5 shadow-[0_12px_40px_-28px_rgba(15,23,42,.35)]">
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+          <div class="min-w-0 flex-1">
+            <div class="inline-flex items-center gap-2 rounded-full bg-indigo-50 border border-indigo-100 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[.16em] text-indigo-700">
+              <span class="relative flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-70"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span></span>
+              Live workflow monitor
+            </div>
+            <h2 class="mt-2 text-base md:text-xl font-extrabold tracking-tight text-slate-950 leading-snug">
+              <span class="text-indigo-600">LIVE FLOW</span><span class="text-slate-300 mx-1.5">·</span><span>LUỒNG TƯƠNG TÁC</span>
+              <span class="block sm:inline text-slate-700 font-bold">KHÁCH HÀNG <span class="text-indigo-500">➔</span> NHÂN VIÊN <span class="text-indigo-500">➔</span> ADMIN</span>
+            </h2>
+            <p class="text-[11px] text-slate-500 mt-1">Theo dõi hành trình nghiệp vụ xuyên suốt hệ thống. Nhấn từng cụm để xem chi tiết các bước bot thực hiện.</p>
+            <div class="flex flex-wrap items-center gap-3 text-[10px] text-slate-500 mt-2.5">
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-slate-900"></span>Đang gọi</span>
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>2xx OK</span>
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span>302 Chuyển hướng</span>
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Lỗi</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="toggleAllModules(true)" class="text-[10px] md:text-[11px] font-semibold px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">＋ Mở tất cả</button>
+            <button onclick="toggleAllModules(false)" class="text-[10px] md:text-[11px] font-semibold px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">－ Thu gọn</button>
+            <span id="svg-db-count" class="mono text-[11px] font-bold px-3 py-2 rounded-lg bg-slate-900 text-white">0 req</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 mb-4 border-b border-slate-100 pb-3">
+          <button type="button" onclick="switchRoleTab('cust')" id="tab-btn-cust" class="role-tab px-3.5 py-2 rounded-xl text-[11px] font-bold bg-slate-900 text-white transition cursor-pointer">
+            Khách hàng (5 cụm) <span id="tab-badge-cust" class="ml-1 text-emerald-300"></span>
+          </button>
+          <button type="button" onclick="switchRoleTab('staff')" id="tab-btn-staff" class="role-tab px-3.5 py-2 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">
+            Nhân viên nghiệp vụ (4 nhánh) <span id="tab-badge-staff" class="ml-1 text-blue-600"></span>
+          </button>
+          <button type="button" onclick="switchRoleTab('boss')" id="tab-btn-boss" class="role-tab px-3.5 py-2 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">
+            Tài xế & Quản trị viên <span id="tab-badge-boss" class="ml-1 text-cyan-600"></span>
+          </button>
+        </div>
+
+        <div id="flow-board" class="space-y-2.5"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    let isRunning = false;
+    let runToken = null;
+    let runController = null;
+    let runSequence = 0;
+    let timerInterval = null;
+    let secondsElapsed = 0;
+    let currentRoleTab = 'cust';
+
+    let stats = { tickets: 0, ok: 0, err: 0, totalMs: 0, maxMs: 0 };
+    let botsState = {};
+    let activityCount = 0;
+    let logCount = 0;
+
+    // CẤU TRÚC SƠ ĐỒ PHÂN CẤP (CỤM CHA -> CÁC BƯỚC CON)
+    // Mặc định collapsed: true (ẩn bớt các chi tiết phụ, chỉ hiện khi click hoặc hover xem trước)
+    const HIERARCHY_DATA = {
+      cust: [
+        {
+          id: 'c-nav',
+          title: '1. Trang chủ & Điều hướng chung',
+          subtitle: 'Cổng thông tin, tra cứu tuyến, tin tức, giới thiệu & liên hệ',
+          color: '#3b82f6',
+          expanded: false, // Thu gọn mặc định
+          nodes: [
+            { id: 'Index', label: 'Trang chủ' },
+            { id: 'LichTrinh', label: 'Tra cứu lịch trình' },
+            { id: 'TinTuc', label: 'Tin tức & Ưu đãi' },
+            { id: 'GioiThieu', label: 'Giới thiệu' },
+            { id: 'TuyenDung', label: 'Tuyển dụng' },
+            { id: 'HoTro', label: 'Hỗ trợ' },
+            { id: 'LienHe', label: 'Liên hệ' }
+          ]
+        },
+        {
+          id: 'c-book',
+          title: '2. Luồng Đặt vé & Hành trình (Core)',
+          subtitle: 'Tìm chuyến ➔ Chọn ghế ➔ Nhập thông tin ➔ Thanh toán & Xuất vé',
+          color: '#10b981',
+          expanded: true, // Luồng quan trọng nhất: mặc định mở sẵn để quan sát
+          nodes: [
+            { id: 'LichTrinh', label: 'Tìm lịch trình' },
+            { id: 'DatVe', label: 'Chọn chuyến & Ghế' },
+            { id: 'DatVe_info', label: 'Thông tin khách & Trung chuyển', alias: 'DatVe' },
+            { id: 'DatVe_pay', label: 'Xác nhận & Thanh toán', alias: 'DatVe' }
+          ]
+        },
+        {
+          id: 'c-cargo',
+          title: '3. Luồng Gửi hàng & Trung chuyển',
+          subtitle: 'Khai báo hàng hóa, chọn điểm giao nhận và tạo đơn dịch vụ',
+          color: '#06b6d4',
+          expanded: false,
+          nodes: [
+            { id: 'DichVu', label: 'Danh mục dịch vụ' },
+            { id: 'DatDichVu', label: 'Tạo đơn & Khai báo hàng' },
+            { id: 'DatDichVu_track', label: 'Điểm gửi/nhận & Vận đơn', alias: 'DatDichVu' }
+          ]
+        },
+        {
+          id: 'c-auth',
+          title: '4. Hệ thống Tài khoản & Xác thực',
+          subtitle: 'Đăng nhập, đăng ký và khu vực quản lý hồ sơ cá nhân',
+          color: '#f59e0b',
+          expanded: false,
+          nodes: [
+            { id: 'Login', label: 'Đăng ký / Đăng nhập' },
+            { id: 'TaiKhoan', label: 'Hồ sơ & Lịch sử vé (302 nếu chưa login)' }
+          ]
+        },
+        {
+          id: 'c-care',
+          title: '5. Chăm sóc khách hàng & Đánh giá',
+          subtitle: 'Gửi phản hồi chất lượng chuyến đi và xem đánh giá',
+          color: '#8b5cf6',
+          expanded: false,
+          nodes: [
+            { id: 'DanhGia', label: 'Đánh giá dịch vụ' },
+            { id: 'LienHe_cskh', label: 'Gửi khiếu nại / Góp ý', alias: 'LienHe' }
+          ]
+        }
+      ],
+      staff: [
+        {
+          id: 's-dh', role: 'dieu_hanh',
+          title: 'NV Điều hành vận tải',
+          subtitle: 'Quản lý lịch chạy xe, đội xe và phân công tài xế',
+          color: '#2563eb', expanded: true,
+          nodes: [
+            { id: 'dashboard', label: 'Tổng quan' },
+            { id: 'trips', label: 'Chuyến xe' },
+            { id: 'fleet', label: 'Đội xe' },
+            { id: 'drivers', label: 'Tài xế' }
+          ]
+        },
+        {
+          id: 's-pv', role: 'phong_ve',
+          title: 'NV Phòng vé & CSKH',
+          subtitle: 'Bán vé tại quầy, xuất vé, thanh toán và phản hồi khách',
+          color: '#8b5cf6', expanded: false,
+          nodes: [
+            { id: 'dashboard', label: 'Tổng quan' },
+            { id: 'counter', label: 'Bán vé quầy' },
+            { id: 'bookings', label: 'Đặt vé' },
+            { id: 'ticket', label: 'In vé' },
+            { id: 'payments', label: 'Thanh toán' },
+            { id: 'customers', label: 'Khách hàng' },
+            { id: 'contacts', label: 'Liên hệ' },
+            { id: 'reviews', label: 'Đánh giá' }
+          ]
+        },
+        {
+          id: 's-lg', role: 'logistics',
+          title: 'NV Logistics & Hàng hóa',
+          subtitle: 'Tiếp nhận và điều phối đơn vận chuyển hàng hóa',
+          color: '#f97316', expanded: false,
+          nodes: [
+            { id: 'dashboard', label: 'Tổng quan' },
+            { id: 'services', label: 'Đơn dịch vụ' }
+          ]
+        },
+        {
+          id: 's-mk', role: 'marketing',
+          title: 'NV Marketing & Nội dung',
+          subtitle: 'Quản lý tin tức, tour du lịch và banner khuyến mãi',
+          color: '#ec4899', expanded: false,
+          nodes: [
+            { id: 'dashboard', label: 'Tổng quan' },
+            { id: 'news', label: 'Tin tức' },
+            { id: 'tours', label: 'Tour' },
+            { id: 'service-banners', label: 'Banner' }
+          ]
+        }
+      ],
+      boss: [
+        {
+          id: 'b-driver', role: 'driver',
+          title: 'Phân hệ Tài xế',
+          subtitle: 'Nhận lịch phân công chuyến từ điều hành',
+          color: '#d97706', expanded: true,
+          nodes: [
+            { id: 'trips', label: 'Lịch chuyến được giao' },
+            { id: 'drivers', label: 'Hồ sơ & GPLX' }
+          ]
+        },
+        {
+          id: 'b-admin', role: 'quan_tri',
+          title: 'Quản trị viên hệ thống (Toàn quyền)',
+          subtitle: 'Kiểm soát toàn bộ 20 module nghiệp vụ, nhân sự và nhật ký hệ thống',
+          color: '#0891b2', expanded: false,
+          nodes: [
+            { id: 'dashboard', label: 'Tổng quan' },
+            { id: 'counter', label: 'Bán vé quầy' },
+            { id: 'bookings', label: 'Đặt vé' },
+            { id: 'ticket', label: 'In vé' },
+            { id: 'payments', label: 'Thanh toán' },
+            { id: 'trips', label: 'Chuyến xe' },
+            { id: 'fleet', label: 'Đội xe' },
+            { id: 'services', label: 'Đơn dịch vụ' },
+            { id: 'reports', label: 'Báo cáo' },
+            { id: 'staff', label: 'Nhân viên' },
+            { id: 'customers', label: 'Khách hàng' },
+            { id: 'drivers', label: 'Tài xế' },
+            { id: 'news', label: 'Tin tức' },
+            { id: 'tours', label: 'Tour' },
+            { id: 'service-banners', label: 'Banner' },
+            { id: 'reviews', label: 'Đánh giá' },
+            { id: 'contacts', label: 'Liên hệ' },
+            { id: 'audit', label: 'Nhật ký' },
+            { id: 'profile', label: 'Hồ sơ' },
+            { id: 'preview-role', label: 'Xem thử quyền' }
+          ]
+        }
+      ]
+    };
+
+    // Lưu trạng thái thống kê từng node
+    let nodeStats = {};
+
+    function renderFlowBoard() {
+      const board = document.getElementById('flow-board');
+      const groups = HIERARCHY_DATA[currentRoleTab] || [];
+      const isCustomerFlow = currentRoleTab === 'cust';
+
+      const cardsHtml = groups.map((grp, groupIndex) => {
+        const roleKey = grp.role || 'cust';
+        const childListPreview = grp.nodes.map(n => n.label).join(' • ');
+        const nodesHtml = grp.nodes.map((n, idx) => {
+          const pageKey = n.alias || n.id;
+          const uniqueKey = `${roleKey}:${pageKey}`;
+          const st = nodeStats[uniqueKey] || { state: '', count: 0, activeBots: new Set() };
+          const badgeTxt = st.activeBots.size > 0
+            ? [...st.activeBots].join(', ')
+            : (st.count > 0 ? `×${st.count}` : '');
+          const stateAttr = st.state ? `data-s="${st.state}"` : '';
+          return `
+            <div class="journey-node" data-key="${uniqueKey}" ${stateAttr}>
+              <span class="journey-node-index">${String(idx + 1).padStart(2, '0')}</span>
+              <span class="journey-node-label">${n.label}</span>
+              ${badgeTxt ? `<span class="journey-node-count">${badgeTxt}</span>` : ''}
+            </div>
+          `;
+        }).join('');
+
+        let workingCount = 0;
+        let totalHits = 0;
+        grp.nodes.forEach(n => {
+          const pageKey = n.alias || n.id;
+          const st = nodeStats[`${roleKey}:${pageKey}`];
+          if (st) {
+            workingCount += st.activeBots.size;
+            totalHits += st.count;
+          }
+        });
+
+        const stageNumber = String(groupIndex + 1).padStart(2, '0');
+        const stageTotal = String(groups.length).padStart(2, '0');
+        const stageStatus = workingCount > 0
+          ? `<span class="journey-status is-live"><i></i>${workingCount} bot đang xử lý</span>`
+          : totalHits > 0
+            ? `<span class="journey-status is-done">✓ ${totalHits} lượt</span>`
+            : `<span class="journey-status">Chưa chạy</span>`;
+
+        const moduleCard = `
+          <article id="mod-${grp.id}" class="journey-card module-card ${workingCount > 0 ? 'is-working' : ''}" style="--mc:${grp.color}">
+            <button type="button" class="journey-card-header module-header" onclick="toggleModule('${grp.id}')"
+                    aria-expanded="${grp.expanded ? 'true' : 'false'}" aria-controls="body-${grp.id}">
+              <span class="journey-heading-main">
+                <span class="journey-card-title">${grp.title}</span>
+                <span class="journey-card-subtitle">${grp.subtitle}</span>
+              </span>
+              <span class="journey-card-meta">
+                <span class="journey-step-count">${grp.nodes.length} bước</span>
+                ${stageStatus}
+                <span class="journey-chevron ${grp.expanded ? 'is-open' : ''}" aria-hidden="true">⌄</span>
+              </span>
+            </button>
+            <div id="body-${grp.id}" class="journey-card-body ${grp.expanded ? '' : 'hidden'}">
+              <div class="journey-node-list">${nodesHtml}</div>
+            </div>
+          </article>
+        `;
+
+        if (!isCustomerFlow) return moduleCard;
+        return `
+          <div class="journey-step" style="--mc:${grp.color}">
+            <span class="journey-marker">${stageNumber}</span>
+            ${moduleCard}
+          </div>
+        `;
+      }).join('');
+
+      if (isCustomerFlow) {
+        const delay = -((secondsElapsed * 1.15) % 11);
+        board.innerHTML = `
+          <section class="journey-shell" aria-label="Luồng xử lý khách hàng gồm năm giai đoạn">
+            <header class="journey-intro">
+              <div>
+                <div class="journey-eyebrow"><span class="journey-live-dot"></span> CUSTOMER JOURNEY</div>
+                <h3 class="journey-title">Một hành trình · Năm giai đoạn</h3>
+                <p class="journey-description">Theo dõi liên tục từ điều hướng, đặt vé, dịch vụ đến chăm sóc khách hàng.</p>
+              </div>
+              <div class="journey-total"><strong>05</strong><span>GIAI ĐOẠN</span></div>
+            </header>
+            <div class="journey-timeline">
+              <div class="journey-rail" aria-hidden="true">
+                <span class="journey-runner" style="animation-delay:${delay}s"></span>
+              </div>
+              <div class="journey-steps">${cardsHtml}</div>
+            </div>
+            <footer class="journey-footer">
+              <span><i class="journey-legend-dot"></i> Đường nối thể hiện thứ tự xử lý</span>
+              <span>Chọn từng giai đoạn để xem chi tiết</span>
+            </footer>
+          </section>
+        `;
+      } else {
+        board.innerHTML = cardsHtml;
+      }
+    }
+
+    function toggleModule(modId) {
+      for (const tabKey of Object.keys(HIERARCHY_DATA)) {
+        const found = HIERARCHY_DATA[tabKey].find(m => m.id === modId);
+        if (found) {
+          found.expanded = !found.expanded;
+          renderFlowBoard();
+          break;
+        }
+      }
+    }
+
+    function toggleAllModules(expandState) {
+      const groups = HIERARCHY_DATA[currentRoleTab] || [];
+      groups.forEach(g => g.expanded = expandState);
+      renderFlowBoard();
+    }
+
+    function switchRoleTab(tabKey) {
+      currentRoleTab = tabKey;
+      document.querySelectorAll('.role-tab').forEach(btn => {
+        btn.className = 'role-tab px-3.5 py-1.5 rounded-full text-xs font-bold bg-gray-100 text-gray-600 hover:bg-gray-200 transition cursor-pointer';
+      });
+      const activeBtn = document.getElementById(`tab-btn-${tabKey}`);
+      if (activeBtn) {
+        activeBtn.className = 'role-tab px-3.5 py-1.5 rounded-full text-xs font-bold bg-gray-900 text-white transition cursor-pointer';
+      }
+      renderFlowBoard();
+    }
+
+    function togglePanel(panelName) {
+      const pane = document.getElementById(`bpane-${panelName}`);
+      const toggle = document.getElementById(`quick-toggle-${panelName}`);
+      const card = document.getElementById(`quick-panel-${panelName}`);
+      if (!pane || !toggle || !card) return;
+      const willOpen = pane.classList.contains('hidden');
+      pane.classList.toggle('hidden', !willOpen);
+      toggle.setAttribute('aria-expanded', String(willOpen));
+      card.classList.toggle('is-open', willOpen);
+    }
+
+    // Cập nhật trạng thái node khi bot chạy qua
+    function flowMark(bot, path, state) {
+      const page = path.split('?')[0].split('/').pop().replace('.php', '');
+      const roles = bot.kind === 'customer' ? ['cust'] : [bot.role];
+      if (['dieu_hanh', 'quan_tri'].includes(bot.role)) roles.push('driver');
+
+      roles.forEach(r => {
+        const key = `${r}:${page}`;
+        const st = nodeStats[key] ||= { state: '', count: 0, activeBots: new Set() };
+        if (state === 'working') {
+          st.activeBots.add(bot.id);
+          st.state = 'working';
+        } else {
+          st.activeBots.delete(bot.id);
+          st.count++;
+          st.state = st.activeBots.size > 0 ? 'working' : state;
+        }
+      });
+
+      renderFlowBoard();
+      updateTabBadges();
+    }
+
+    function updateTabBadges() {
+      let custActive = 0, staffActive = 0, bossActive = 0;
+      Object.entries(nodeStats).forEach(([k, st]) => {
+        if (st.activeBots.size > 0) {
+          if (k.startsWith('cust:')) custActive += st.activeBots.size;
+          else if (k.startsWith('driver:') || k.startsWith('quan_tri:')) bossActive += st.activeBots.size;
+          else staffActive += st.activeBots.size;
+        }
+      });
+      document.getElementById('tab-badge-cust').textContent = custActive ? `● ${custActive}` : '';
+      document.getElementById('tab-badge-staff').textContent = staffActive ? `● ${staffActive}` : '';
+      document.getElementById('tab-badge-boss').textContent = bossActive ? `● ${bossActive}` : '';
+    }
+
+    // ================= LOGIC GIẢ LẬP & API =================
+    const ADMIN_BASE = '/Website_Manage/admin/';
+
+    function addActivity(bot, title, detail, path = '', state = 'working', httpStatus = '') {
+      const box = document.getElementById('live-activity');
+      if (!box) return;
+      if (activityCount === 0) box.innerHTML = '';
+      activityCount++;
+      const activityCounter = document.getElementById('activity-panel-count');
+      if (activityCounter) activityCounter.textContent = `${activityCount} sự kiện`;
+
+      const isCustomer = bot.kind === 'customer';
+      const badgeColor = isCustomer ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800';
+      const stateClass = state === 'success' ? 'text-emerald-700'
+        : state === 'error' ? 'text-rose-600'
+        : state === 'redirect' ? 'text-amber-700' : 'text-sky-700';
+
+      const card = document.createElement('div');
+      card.className = 'rounded-lg border border-gray-200 bg-gray-50/50 p-2.5 text-xs';
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-1">
+          <div class="flex items-center gap-1.5">
+            <span class="mono text-[10px] font-bold px-1.5 py-0.5 rounded ${badgeColor}">${bot.id}</span>
+            <span class="text-[10px] text-gray-500 truncate">${bot.roleLabel}</span>
+          </div>
+          <span class="mono text-[9px] font-bold ${stateClass}">${httpStatus || state.toUpperCase()}</span>
+        </div>
+        <div class="font-semibold text-gray-800 mt-1.5 truncate">${title}</div>
+        <div class="text-[10px] text-gray-500 truncate mt-0.5">${detail}</div>
+      `;
+      box.prepend(card);
+      while (box.children.length > 45) box.removeChild(box.lastElementChild);
+      const panelCount = document.getElementById('activity-panel-count');
+      if (panelCount) panelCount.textContent = `${activityCount} sự kiện`;
+    }
+
+    async function loadConfig() {
+      try {
+        const res = await apiFetch('api.php?action=config');
+        const data = await res.json();
+        if (data.databaseName) document.getElementById('db-name-badge').textContent = data.databaseName;
+        const modeBadge = document.getElementById('mode-badge');
+        if (modeBadge) { modeBadge.textContent = DEMO_MODE ? 'DEMO · MÔ PHỎNG' : 'LIVE API'; modeBadge.className = DEMO_MODE ? 'rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2 py-0.5 text-[9px] font-bold tracking-wider text-cyan-300' : 'rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[9px] font-bold tracking-wider text-emerald-300'; }
+        const bStatus = document.getElementById('backup-status');
+        bStatus.innerHTML = data.backupAvailable
+          ? `<span class="text-emerald-600 font-semibold">● Backup sẵn sàng</span>`
+          : `<span class="text-amber-600 font-semibold">▲ Chưa có backup</span>`;
+      } catch (e) {}
+    }
+
+    async function manageDb(action) {
+      appendLog('DB', `Đang thực hiện ${action}...`);
+      const res = await apiFetch(`api.php?action=${action}`, { method: 'POST', body: '{}' });
+      const data = await res.json();
+      appendLog('DB', data.message || 'Hoàn tất thao tác DB');
+    }
+
+    async function toggleRun() {
+      if (isRunning || runController) await stopRun();
+      else await startRun();
+    }
+
+    async function startRun() {
+      if (isRunning || runController) return;
+      const customers = Math.min(20, Math.max(1, parseInt(document.getElementById('input-customers').value, 10) || 1));
+      const staff = Math.min(5, Math.max(0, parseInt(document.getElementById('input-staff').value, 10) || 0));
+      document.getElementById('input-customers').value = customers;
+      document.getElementById('input-staff').value = staff;
+
+      const thisRun = ++runSequence;
+      runController = new AbortController();
+      resetStats();
+
+      try {
+        const res = await apiFetch('api.php?action=start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ customers, staff }),
+          signal: runController.signal
+        });
+        const data = await res.json();
+        if (thisRun !== runSequence) return;
+        runToken = data.runToken;
+        isRunning = true;
+        updateRunningUI(true);
+        startTimer();
+
+        botsState = {};
+        for (let i = 1; i <= customers; i++) {
+          botsState['K' + i] = { id: 'K' + i, kind: 'customer', roleLabel: 'Khách hàng', step: 'AUTH', status: 'running', cookies: {}, detail: 'Khởi tạo...' };
+        }
+        for (let i = 1; i <= staff; i++) {
+          const scenario = STAFF_SCENARIOS[(i - 1) % STAFF_SCENARIOS.length];
+          botsState['NV' + i] = { id: 'NV' + i, kind: 'staff', role: scenario.role, roleLabel: scenario.label, scenario, step: 'AUTH', status: 'running', cookies: {}, detail: 'Khởi tạo...' };
+        }
+
+        renderBotCards();
+        updatePipelineUI();
+        const jobs = Object.values(botsState).map(bot =>
+          bot.kind === 'customer' ? runCustomerWorkflow(bot) : runStaffWorkflow(bot)
+        );
+        await Promise.all(jobs);
+
+        if (thisRun === runSequence && isRunning) {
+          isRunning = false;
+          stopTimer();
+          updateRunningUI(false, 'HOÀN TẤT');
+          appendLog('DONE', 'Hoàn tất toàn bộ kịch bản kiểm thử.');
+          Object.values(botsState).forEach(bot => { bot.status = 'done'; });
+          renderBotCards();
+          updatePipelineUI();
+        }
+      } catch (error) {
+        if (error?.name !== 'AbortError' && thisRun === runSequence) {
+          appendLog('ERROR', error?.message || 'Không thể khởi chạy luồng.', true);
+          isRunning = false;
+          stopTimer();
+          updateRunningUI(false, 'CÓ LỖI');
+        }
+      } finally {
+        if (thisRun === runSequence) runController = null;
+      }
+    }
+
+    async function stopRun() {
+      if (!isRunning && !runController) return;
+      isRunning = false;
+      ++runSequence;
+      runController?.abort();
+      runController = null;
+      stopTimer();
+      updateRunningUI(false, 'ĐÃ DỪNG');
+      appendLog('STOP', 'Đã dừng luồng chạy.');
+    }
+
+    async function botRequest(bot, method, path, activityTitle) {
+      if (!isRunning) throw new DOMException('Đã dừng', 'AbortError');
+      const requestRun = runSequence;
+      addActivity(bot, activityTitle, path, path, 'working');
+      flowMark(bot, path, 'working');
+
+      const res = await apiFetch('api.php?action=proxy', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ runToken, botId: bot.id, method, path }),
+        signal: runController?.signal
+      });
+      if (!isRunning || requestRun !== runSequence) throw new DOMException('Đã dừng', 'AbortError');
+      const result = await res.json();
+      const ms = result.ms || 300;
+      const isOk = result.status >= 200 && result.status < 400;
+      const state = result.status >= 300 && result.status < 400 ? 'redirect' : (isOk ? 'success' : 'error');
+
+      stats.totalMs += ms;
+      if (ms > stats.maxMs) stats.maxMs = ms;
+      if (isOk) stats.ok++; else stats.err++;
+      updateMetricsUI();
+
+      addActivity(bot, activityTitle, `${ms} ms · ${path}`, path, state, `HTTP ${result.status}`);
+      appendLog(bot.id, `${method} ${path} ➔ ${result.status} (${ms}ms)`, !isOk);
+      flowMark(bot, path, state);
+      return result;
+    }
+
+    async function runCustomerWorkflow(bot) {
+      const steps = [
+        { step: 'BOOK', path: '/Website_Customer/pages/Index.php', title: 'Mở trang chủ' },
+        { step: 'BOOK', path: '/Website_Customer/pages/LichTrinh.php', title: 'Tra cứu lịch trình' },
+        { step: 'BOOK', path: '/Website_Customer/pages/DatVe.php', title: 'Chọn chuyến & đặt vé' },
+        { step: 'PAY', path: '/Website_Customer/pages/DichVu.php', title: 'Xem dịch vụ' },
+        { step: 'PAY', path: '/Website_Customer/pages/DatDichVu.php', title: 'Tạo đơn gửi hàng' },
+        { step: 'PAY', path: '/Website_Customer/pages/TinTuc.php', title: 'Đọc tin tức' },
+        { step: 'PAY', path: '/Website_Customer/pages/HoTro.php', title: 'Xem hỗ trợ' },
+        { step: 'PAY', path: '/Website_Customer/pages/DanhGia.php', title: 'Xem đánh giá' },
+        { step: 'AUTH', path: '/Website_Customer/pages/Login.php', title: 'Trang đăng nhập' },
+        { step: 'AUTH', path: '/Website_Customer/pages/TaiKhoan.php', title: 'Khu vực tài khoản' }
+      ];
+      for (const item of steps) {
+        if (!isRunning) break;
+        setBotStep(bot, item.step, item.title);
+        await botRequest(bot, 'GET', item.path, item.title);
+        if (item.path.endsWith('/DatVe.php')) { stats.tickets++; updateMetricsUI(); }
+        await sleep(900);
+      }
+      if (isRunning) setBotStep(bot, 'DONE', 'Hoàn tất duyệt web', 'done');
+    }
+
+    const STAFF_SCENARIOS = [
+      { role: 'dieu_hanh', label: 'Điều hành', pages: [['dashboard.php', 'Tổng quan'], ['trips.php', 'Chuyến xe'], ['fleet.php', 'Đội xe'], ['drivers.php', 'Tài xế']] },
+      { role: 'phong_ve', label: 'Phòng vé', pages: [['dashboard.php', 'Tổng quan'], ['counter.php', 'Bán vé quầy'], ['bookings.php', 'Đặt vé'], ['payments.php', 'Thanh toán']] },
+      { role: 'logistics', label: 'Logistics', pages: [['dashboard.php', 'Tổng quan'], ['services.php', 'Đơn dịch vụ']] },
+      { role: 'marketing', label: 'Marketing', pages: [['dashboard.php', 'Tổng quan'], ['news.php', 'Tin tức'], ['tours.php', 'Tour']] },
+      { role: 'quan_tri', label: 'Quản trị viên', pages: [['dashboard.php', 'Dashboard QT'], ['reports.php', 'Báo cáo'], ['staff.php', 'Nhân viên'], ['audit.php', 'Nhật ký']] }
+    ];
+
+    async function runStaffWorkflow(bot) {
+      const sc = bot.scenario;
+      for (const [file, title] of sc.pages) {
+        if (!isRunning) break;
+        setBotStep(bot, 'ADMIN', `${sc.label}: ${title}`);
+        await botRequest(bot, 'GET', ADMIN_BASE + file, `${sc.label} · ${title}`);
+        await sleep(700);
+      }
+      if (isRunning) setBotStep(bot, 'DONE', `Xong kịch bản ${sc.label}`, 'done');
+    }
+
+    function setBotStep(bot, step, detail, status = 'running') {
+      bot.step = step;
+      bot.detail = detail;
+      bot.status = status;
+      renderBotCards();
+      updatePipelineUI();
+    }
+
+    function updatePipelineUI() {
+      const allBots = Object.values(botsState);
+      const counts = { AUTH: 0, BOOK: 0, PAY: 0, ADMIN: 0, DONE: 0 };
+      allBots.forEach(b => { if (counts[b.step] !== undefined) counts[b.step]++; });
+
+      ['auth', 'book', 'pay', 'admin', 'done'].forEach(key => {
+        const cnt = counts[key.toUpperCase()];
+        const card = document.getElementById(`agent-card-${key}`);
+        const badge = document.getElementById(`badge-${key}`);
+        document.getElementById(`count-${key}`).textContent = `${cnt} bot`;
+
+        if (cnt > 0 && key !== 'done') {
+          card.className = 'p-2.5 rounded-lg border-2 border-emerald-500 bg-emerald-50/50 flex items-center justify-between transition-all';
+          badge.className = 'mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500 text-white';
+          badge.textContent = 'LIVE';
+        } else {
+          card.className = 'p-2.5 rounded-lg border border-gray-200 bg-white flex items-center justify-between transition-all';
+          badge.className = 'mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-500';
+          badge.textContent = cnt > 0 ? 'DONE' : 'IDLE';
+        }
+      });
+
+      const activeTotal = allBots.filter(b => b.status === 'running').length;
+      document.getElementById('agents-online-badge').textContent = `${activeTotal} online`;
+      const custs = allBots.filter(b => b.kind === 'customer');
+      const staffs = allBots.filter(b => b.kind === 'staff');
+      document.getElementById('kpi-cust-progress').textContent = `${custs.filter(b => b.status === 'done').length} / ${custs.length}`;
+      document.getElementById('kpi-staff-progress').textContent = `${staffs.filter(b => b.status === 'done').length} / ${staffs.length}`;
+    }
+
+    function updateMetricsUI() {
+      const totalReq = stats.ok + stats.err;
+      const avgMs = totalReq > 0 ? Math.round(stats.totalMs / totalReq) : 0;
+      document.getElementById('stat-tickets').textContent = stats.tickets;
+      document.getElementById('stat-ok').textContent = stats.ok;
+      document.getElementById('stat-err').textContent = stats.err;
+      document.getElementById('stat-latency').innerHTML = `${avgMs} <span class="text-[11px] font-normal text-gray-400">ms</span>`;
+      document.getElementById('svg-db-count').textContent = `${totalReq} req`;
+    }
+
+    function renderBotCards() {
+      const container = document.getElementById('bot-cards-container');
+      const list = Object.values(botsState);
+      document.getElementById('bot-list-count').textContent = list.length;
+      if (!list.length) return;
+
+      container.innerHTML = list.map(bot => {
+        const isCust = bot.kind === 'customer';
+        const dot = bot.status === 'done' ? 'bg-emerald-500' : 'bg-amber-400 animate-pulse';
+        return `
+          <div class="p-2.5 rounded-lg border border-gray-200 bg-gray-50/70 text-xs">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full ${dot}"></span>
+                <span class="mono font-bold px-1.5 py-0.5 rounded text-[10px] ${isCust ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}">${bot.id}</span>
+                <span class="text-[10px] text-gray-500">${bot.roleLabel}</span>
+              </div>
+              <span class="mono text-[9px] font-bold text-gray-400">${bot.status.toUpperCase()}</span>
+            </div>
+            <div class="mt-1.5 text-[11px] text-gray-700 truncate">${bot.detail}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function appendLog(tag, msg, isError = false) {
+      const box = document.getElementById('terminal-log');
+      const now = new Date().toTimeString().split(' ')[0];
+      const color = isError ? 'text-rose-400' : (tag.startsWith('NV') ? 'text-sky-400' : 'text-emerald-400');
+      const line = document.createElement('div');
+      line.className = color;
+      line.textContent = `${now} [${tag}] ${msg}`;
+      box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
+      logCount++;
+      document.getElementById('log-counter').textContent = logCount;
+    }
+
+    function updateRunningUI(running, label = null) {
+      document.getElementById('icon-play').classList.toggle('hidden', running);
+      document.getElementById('icon-stop').classList.toggle('hidden', !running);
+      document.getElementById('status-dot').className = running ? 'w-2 h-2 rounded-full bg-emerald-500 animate-ping' : 'w-2 h-2 rounded-full bg-gray-400';
+      document.getElementById('status-text').textContent = running ? 'running' : (label === 'HOÀN TẤT' ? 'completed' : label === 'CÓ LỖI' ? 'error' : 'idle');
+      document.getElementById('active-step-pill').textContent = running ? 'ĐANG CHẠY' : (label || 'CHỜ LỆNH');
+    }
+
+    function startTimer() {
+      secondsElapsed = 0;
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        secondsElapsed++;
+        const h = String(Math.floor(secondsElapsed / 3600)).padStart(2, '0');
+        const m = String(Math.floor((secondsElapsed % 3600) / 60)).padStart(2, '0');
+        const s = String(secondsElapsed % 60).padStart(2, '0');
+        document.getElementById('timer-display').textContent = `${h}:${m}:${s}`;
+      }, 1000);
+    }
+
+    function stopTimer() { clearInterval(timerInterval); }
+
+    function resetStats() {
+      stats = { tickets: 0, ok: 0, err: 0, totalMs: 0, maxMs: 0 };
+      nodeStats = {};
+      logCount = 0;
+      activityCount = 0;
+      document.getElementById('terminal-log').innerHTML = '';
+      document.getElementById('live-activity').innerHTML = '<div class="col-span-full py-6 text-center text-xs text-gray-400">Đang chờ hoạt động...</div>';
+      document.getElementById('activity-panel-count').textContent = '0 sự kiện';
+      document.getElementById('log-counter').textContent = '0';
+      const activityPanelCount = document.getElementById('activity-panel-count');
+      if (activityPanelCount) activityPanelCount.textContent = '0 sự kiện';
+      updateMetricsUI();
+      renderFlowBoard();
+    }
+
+    function sleep(ms) {
+      const expectedRun = runSequence;
+      const signal = runController?.signal;
+      return new Promise((resolve, reject) => {
+        const onAbort = () => {
+          clearTimeout(timer);
+          reject(new DOMException('Đã dừng', 'AbortError'));
+        };
+        const timer = setTimeout(() => {
+          signal?.removeEventListener('abort', onAbort);
+          if (!isRunning || expectedRun !== runSequence) reject(new DOMException('Đã dừng', 'AbortError'));
+          else resolve();
+        }, ms);
+        signal?.addEventListener('abort', onAbort, { once: true });
+      });
+    }
+    window.addEventListener('DOMContentLoaded', () => {
+      renderFlowBoard();
+      loadConfig();
+      if (DEMO_MODE) setTimeout(() => { if (!isRunning) startRun(); }, 850);
+    });
+  </script>
 </body>
 </html>

@@ -1,153 +1,171 @@
 # Báo cáo đánh giá website Tài Nguyên
 
-**Phạm vi:** Website khách hàng (`Website_Customer`), khu vực quản lý (`Website_Manage`) và schema/migration trong `database`.
+**Phạm vi:** Website khách hàng (`Website_Customer`), khu vực quản lý (`Website_Manage`), schema/migration trong `database` và công cụ thử tải cục bộ (`tools/load-test`).
 
-**Mục đích:** Tóm tắt những phần đã triển khai, phân loại theo quản trị viên, nhân viên và khách hàng; chỉ rõ phần nào đang dùng cơ sở dữ liệu, phần nào chỉ là giao diện/dữ liệu mẫu và các hạng mục cần hoàn thiện.
+**Mục đích:** Tổng hợp chính xác các chức năng đã triển khai, phân loại theo quản trị viên, nhân viên theo vai trò và khách hàng; chỉ rõ phần nào đang kết nối cơ sở dữ liệu, phần nào mới ở mức mô phỏng/dữ liệu mẫu và các hạng mục cần hoàn thiện trước khi đưa vào vận hành thực tế.
 
-> Đã chạy PHP lint trên 77 file, smoke test trang chủ và API lịch chuyến (HTTP 200), đồng thời kiểm tra trạng thái rỗng trên trình duyệt. Chưa kiểm thử thao tác ghi đặt vé/dịch vụ hoặc CRUD bằng phiên nhân viên. Dữ liệu tuyến, giá, giờ chạy và nội dung mẫu vẫn cần được doanh nghiệp xác minh trước khi dùng thật.
+> **Ghi nhận kiểm tra thực tế:** Đã chạy `php -l` trên toàn bộ **99 tệp PHP** thuộc `Website_Customer`, `Website_Manage`, `database` và `tools` (đạt 100%, không có lỗi cú pháp). Đã chạy unit test CLI cho helper đặt vé/UI và smoke render (`error_reporting(E_ALL)`) cho các trang khách hàng (`DatVe.php`, `DatDichVu.php`, `HoTro.php`, `LienHe.php`, `TuyenDung.php`). Luồng tương tác trình duyệt trực tiếp và CRUD toàn phần trong khu quản lý chưa chạy lại trên trình duyệt trong lần rà soát này; kết quả chạy demo trước đó xem tại [docs/BAO_CAO_DEMO_KHACH_HANG_NHAN_VIEN.md](./docs/BAO_CAO_DEMO_KHACH_HANG_NHAN_VIEN.md). Dữ liệu tuyến, giá, giờ chạy, thông tin liên hệ doanh nghiệp và tài khoản mẫu vẫn cần được xác minh/thay thế trước khi dùng thật.
+
+---
 
 ## 1. Kết luận chung
 
-Project hiện có nền tảng website PHP tương đối đầy đủ cho demo và quy trình vận hành cơ bản:
+Dự án đã có nền tảng hoàn chỉnh tương đối đầy đủ cho mô hình vận hành nhà xe gồm 2 ứng dụng PHP thuần (`mysqli`) tách biệt phiên làm việc (`TN_CUSTOMER_SESSION` và `TN_STAFF_SESSION`), dùng chung cơ sở dữ liệu MySQL/MariaDB (`website_tainguyen`) và thư mục tệp tải lên tập trung (`storage/uploads/`):
 
-- Có giao diện nhiều trang cho khách hàng, tài khoản khách hàng và khu vực quản lý.
-- Có đăng nhập, phân quyền theo vai trò ở mức khu vực (khách hàng so với nhân viên/quản trị), kiểm tra CSRF ở các thao tác quản trị và tài khoản.
-- Có schema MySQL cho tài khoản, tuyến, xe, chuyến xe, ghế, đặt vé, thanh toán, dịch vụ, liên hệ, tin tức, FAQ và tuyển dụng.
-- Khu quản lý đã đọc/ghi cơ sở dữ liệu để xử lý đặt vé, chuyến xe, đội xe/tuyến, đơn dịch vụ và liên hệ.
-- Khách hàng có thể gửi yêu cầu đặt vé và tin nhắn liên hệ; một số thông tin tài khoản và lịch sử vé được đọc từ CSDL.
+- **Website khách hàng (`Website_Customer`):** Có đầy đủ trang công khai đọc từ CSDL (tuyến, lịch chuyến mở bán theo ngày, tour du lịch, dịch vụ, banner dịch vụ, tin tức, FAQ, tuyển dụng, đánh giá), tài khoản khách hàng, đặt vé chọn chuyến và sơ đồ ghế/giường thật, thanh toán mô phỏng, đặt dịch vụ gửi hàng/trung chuyển, gửi liên hệ/hủy vé, ứng tuyển và gửi đánh giá.
+- **Khu vực quản lý (`Website_Manage`):** Có hệ thống **phân quyền theo 4 vai trò nghiệp vụ cố định** (`dieu_hanh`, `phong_ve`, `logistics`, `marketing`) và quản trị viên (`quan_tri`), kiểm tra lại quyền và trạng thái tài khoản từ CSDL trên mỗi yêu cầu, chống CSRF ở mọi form POST, ghi nhật ký hoạt động chỉ đọc và đầy đủ các module bán vé quầy, xử lý đặt vé, thanh toán/hoàn tiền, điều hành chuyến/đội xe/tuyến/tài xế, đơn dịch vụ, khách hàng, chăm sóc khách hàng, quản trị nội dung và thống kê doanh thu (xuất CSV).
+- **Cơ sở dữ liệu & công cụ:** Schema và chuỗi migration `001`–`014` hỗ trợ cài đặt qua CLI ([install.php](./Website_Customer/backend/tools/install.php)) có bảng `schema_migrations`, kèm công cụ reset lịch demo và bộ chạy bot giả lập tải nội bộ (`tools/load-test/`).
 
-Tuy vậy, các luồng cốt lõi chưa khép kín:
+Tuy nhiên, hệ thống vẫn còn các giới hạn cần giải quyết trước khi đưa lên production:
 
-1. **Đặt vé đã gắn với chuyến cụ thể.** Trang chủ và trang đặt vé lấy chuyến mở bán, chưa khởi hành và còn chỗ từ `chuyen_xe`; giá và ghế lấy từ chuyến/xe tương ứng. Khách không còn tự tạo chuyến ngoài lịch nhân viên. Chưa có cơ chế tự hết hạn giữ ghế hoặc cổng thanh toán bên ngoài.
-2. **Đặt dịch vụ và ứng tuyển đã lưu CSDL.** Form dịch vụ tạo đơn `dat_dich_vu` và chi tiết hàng hóa khi phù hợp; form tuyển dụng lưu hồ sơ trong `ho_so_ung_tuyen`. Các form thành công chuyển hướng sau POST để tránh gửi lặp khi tải lại.
-3. **Quản trị nội dung công khai còn thiếu.** Tuyến được đọc từ CSDL; tin tức, FAQ và vị trí tuyển dụng cũng được nạp từ CSDL ở phía khách hàng. Tuy nhiên, chưa thấy trang quản trị để cập nhật các nội dung này; một số nội dung như dịch vụ và thông tin công ty vẫn khai báo tĩnh.
-4. **Admin và nhân viên dùng chung quyền thao tác.** Tài khoản cả hai vai trò vào cùng khu quản lý, chưa có phân quyền chi tiết theo nghiệp vụ.
-5. **Còn vấn đề trước production:** chưa kiểm thử ghi đặt vé/dịch vụ trong môi trường nghiệp vụ, chưa tích hợp cổng thanh toán/hoàn tiền, cấu hình thông tin kết nối/hotline còn cần xác nhận và dữ liệu mẫu cần được thay thế.
+1. **Thanh toán trực tuyến vẫn là mô phỏng (`MOCK-...`):** `ThanhToan.php` chỉ giả lập trạng thái thanh toán thành công/thất bại để kiểm thử luồng dữ liệu, chưa kết nối cổng thanh toán thật hoặc đối soát ngân hàng tự động.
+2. **Chưa có cơ chế tự động hết hạn giữ chỗ:** Đơn mới tạo ở trạng thái `cho_xac_nhan` / `giu_cho` chưa có tác vụ tự động giải phóng ghế sau thời gian chờ thanh toán.
+3. **Chưa mở bán chiều về / khứ hồi:** Luồng đặt vé chỉ phục vụ các chuyến khởi hành từ Bạc Liêu; cả giao diện lẫn server (`DatVeController.php`) hiện từ chối yêu cầu chiều về.
+4. **Một số bảng/nội dung chưa có giao diện quản trị hoặc chưa gắn nghiệp vụ:** Chưa có module quản trị cho `tuyen_dung` / `ho_so_ung_tuyen`, `hoi_dap` (FAQ), danh mục `dich_vu` (giá tham khảo) và `khuyen_mai`; thông tin doanh nghiệp trong [app.php](./Website_Customer/backend/config/app.php) và phần mô tả tĩnh ở `GioiThieu.php` / `DichVu.php` vẫn đang khai báo mẫu.
+5. **Chưa có thông báo tự động & kiểm thử tự động:** Hệ thống chưa tích hợp gửi email/SMS (`mail()`/PHPMailer); thư mục `Website_Manage/tests/` chưa có bộ test tự động.
 
-## 2. Quản trị viên (admin)
+---
+
+## 2. Quản trị viên (`quan_tri`)
 
 ### Đã có
 
-- Đăng nhập bằng tài khoản có vai trò `quan_tri`; không có luồng tự đăng ký tài khoản quản lý.
-- Dùng chung khu vực nghiệp vụ với nhân viên.
-- Có thể vào các trang quản lý:
-  - **Đặt vé:** tìm kiếm/lọc đơn, xem thông tin đặt vé, tuyến/chuyến/ghế và dữ liệu thanh toán nếu có; cập nhật trạng thái đơn. Trạng thái đơn được đồng bộ sang các vé chi tiết trong giao dịch CSDL.
-  - **Chuyến xe:** tạo/sửa chuyến, chọn tuyến/xe/tài xế, đặt giờ đi/đến, giá vé và trạng thái chuyến; kiểm tra tuyến, xe, tài xế đang hoạt động.
-  - **Tuyến và đội xe:** thêm/sửa điểm dừng, tuyến, xe và ghế; cập nhật trạng thái xe/tuyến và quản lý sơ đồ ghế.
-  - **Đơn dịch vụ:** tìm/lọc đơn, cập nhật trạng thái đơn và trạng thái vận đơn hàng hóa.
-  - **Liên hệ:** xem yêu cầu, ghi nội dung phản hồi, lưu người xử lý và trạng thái.
-- Có thông tin hồ sơ tài khoản quản lý dạng chỉ đọc.
-- Các thao tác ghi trong khu quản lý có kiểm tra CSRF; trang quản trị kiểm tra lại vai trò và trạng thái tài khoản từ CSDL.
+- **Đăng nhập & xác thực:** Đăng nhập riêng tại `Website_Manage/admin/login.php`; không có luồng tự đăng ký tài khoản nội bộ; kiểm tra lại vai trò và trạng thái `hoat_dong` từ CSDL trên mỗi trang.
+- **Toàn quyền & xem thử phân quyền (`preview-role.php`):** Admin có toàn bộ 13 nhóm quyền chức năng và có nút **Xem thử theo nhiệm vụ** trên sidebar để chuyển sang chế độ xem thử chỉ đọc của 4 vai trò nhân viên (mọi thao tác POST đều bị chặn khi đang xem thử).
+- **Quản lý nhân sự & tài khoản (`staff.php`, `customers.php`, `drivers.php`):**
+  - Tạo tài khoản nhân viên mới, gán 1 trong 4 vai trò cố định (`dieu_hanh`, `phong_ve`, `logistics`, `marketing`), cập nhật hồ sơ, khóa/mở khóa và đặt lại mật khẩu.
+  - Xem/sửa thông tin khách hàng, khóa/mở khóa tài khoản khách hàng (`customers.php`).
+  - Quản lý tài khoản tài xế, số/hạng/hạn giấy phép lái xe trong `ho_so_tai_xe` và xem lịch sử phân công (`drivers.php`).
+- **Quản trị nội dung & kiểm duyệt:**
+  - Duyệt xuất bản hoặc ẩn bài viết tin tức (`news.php` — quyền xuất bản/ẩn chỉ dành cho admin).
+  - Thêm/sửa/ẩn/hiện/xóa tour du lịch (`tours.php`) và banner trang Dịch vụ (`service-banners.php`).
+  - Duyệt/ẩn đánh giá khách hàng (`reviews.php`) và xử lý liên hệ (`contacts.php`).
+- **Vận hành, bán vé, tài chính & giám sát:**
+  - Đầy đủ quyền trên `dashboard.php`, `counter.php`, `bookings.php`, `ticket.php`, `payments.php`, `trips.php`, `fleet.php`, `services.php`, `reports.php` (báo cáo doanh thu theo ngày/tháng/năm, tuyến, phương thức thanh toán, hiệu suất xe và xuất CSV).
+  - **Nhật ký hoạt động (`audit.php`):** Xem, lọc theo người dùng/nhóm chức năng/từ khóa/thời gian trên `nhat_ky_hoat_dong`; nhật ký chỉ đọc, không có chức năng sửa/xóa.
+- **Hồ sơ cá nhân (`profile.php`):** Cập nhật họ tên, số điện thoại, địa chỉ và đổi mật khẩu (bắt buộc nhập mật khẩu hiện tại).
+
+### Còn thiếu / cần hoàn thiện
+
+- **Quản trị một số nội dung công khai còn lại:** Chưa có giao diện quản trị cho vị trí tuyển dụng & hồ sơ ứng tuyển (`tuyen_dung`, `ho_so_ung_tuyen`), câu hỏi thường gặp (`hoi_dap`), danh mục dịch vụ & giá gốc (`dich_vu`) và mã khuyến mãi (`khuyen_mai`).
+- **Đối soát & hoàn tiền thực tế:** Mục `payments.php` ghi nhận thu tiền thủ công (yêu cầu mã giao dịch với phương thức ngoài tiền mặt) và hoàn tiền trong hệ thống; chưa tích hợp webhook/API đối soát ngân hàng hoặc cổng thanh toán.
+- **Vận hành nâng cao:** Chưa có chức năng sao lưu/khôi phục CSDL trực tiếp từ giao diện quản trị, chưa có quản lý phiên đăng nhập đa thiết bị hoặc lịch sử đăng nhập thất bại để khóa tự động.
+
+---
+
+## 3. Nhân viên (`dieu_hanh`, `phong_ve`, `logistics`, `marketing`, `nhan_vien`)
+
+### Đã có
+
+- **Tách quyền rõ ràng ở server (`admin_require_permission()`):** Menu chỉ hiển thị mục được phép và mọi endpoint đều kiểm tra quyền ở server (trả HTTP 403 nếu vượt quyền):
+  - **Điều hành (`dieu_hanh`):** Tổng quan (`xem_dashboard`), Chuyến xe (`chuyen_xe`), Phân công tài xế (`phan_cong_tai_xe`), Xe & sơ đồ ghế (`xe`), Tuyến & điểm dừng (`tuyen`), Hồ sơ tài xế (`nhan_vien`). Trong `trips.php` đã chặn tạo/sửa chuyến trùng giờ xe, trùng giờ tài xế và tài xế hết hạn giấy phép.
+  - **Phòng vé (`phong_ve`):** Tổng quan, Bán vé tại quầy (`counter.php` khóa dòng chuyến `FOR UPDATE` + ràng buộc duy nhất `uk_chuyen_ghe_dang_dat`), Đặt vé & in vé (`bookings.php`, `ticket.php`), Thanh toán (`payments.php`), Khách hàng (`customers.php` — sửa hồ sơ, không được khóa tài khoản), Liên hệ & duyệt đánh giá (`contacts.php`, `reviews.php`).
+  - **Logistics (`logistics`):** Tổng quan, Đơn dịch vụ & cập nhật trạng thái vận đơn hàng hóa (`services.php`).
+  - **Marketing (`marketing`):** Tổng quan, Tin tức (`news.php` — tạo/sửa bài ở trạng thái `ban_nhap` chờ admin duyệt, không được sửa bài đã xuất bản hay tự xuất bản), Tour du lịch (`tours.php`), Banner trang Dịch vụ (`service-banners.php`).
+  - **Nhân viên cũ (`nhan_vien`):** Không được tự động cấp quyền module nghiệp vụ nào; chỉ truy cập được `profile.php` cho đến khi admin phân công nhiệm vụ mới.
+- **Tài khoản cá nhân (`profile.php`):** Nhân viên tự sửa họ tên/SĐT/địa chỉ, đổi mật khẩu và đăng xuất qua POST có CSRF.
 
 ### Còn thiếu / cần làm rõ
 
-- **Quản lý người dùng và phân quyền:** chưa thấy giao diện tạo/sửa/khóa tài khoản, cấp vai trò, đặt lại mật khẩu nhân viên/tài xế hoặc phân quyền theo từng chức năng. Hướng dẫn hiện mô tả cấp tài khoản qua database.
-- **Tách quyền admin với nhân viên:** hiện cả `quan_tri` và `nhan_vien` đều vượt qua cùng điều kiện truy cập và thấy cùng menu. Nhân viên có thể truy cập các màn hình tuyến/đội xe/chuyến xe như admin; chưa có quy tắc “admin-only”.
-- **Quản trị nội dung website:** đã có CRUD banner trang Dịch vụ; các nội dung như tin tức, FAQ, vị trí tuyển dụng, thông tin công ty và phần mô tả dịch vụ vẫn cần được rà soát về khả năng quản trị tập trung.
-- **Thanh toán/đối soát:** trang quản lý đặt vé có thể hiển thị giao dịch đã tồn tại, nhưng chưa thấy luồng tạo giao dịch thanh toán từ yêu cầu đặt vé của khách, đối soát với ngân hàng/cổng thanh toán hoặc hoàn tiền tự động.
-- **Báo cáo vận hành:** chưa thấy báo cáo doanh thu, số vé theo tuyến/thời gian, công nợ, tỷ lệ hủy, hiệu suất xe/tài xế hoặc xuất Excel/CSV.
-- **Nhật ký kiểm toán:** chưa thấy lịch sử ai sửa trạng thái nào, thời điểm nào, giá trị trước/sau; thông tin người xử lý hiện có ở liên hệ nhưng chưa phải audit log tổng quát.
-- **Vận hành dữ liệu:** cần quy trình sao lưu/khôi phục, migration an toàn và quản lý cấu hình production; không nên phụ thuộc tài khoản DB mẫu hay import lại SQL demo.
+- **Phân công & theo dõi tác nghiệp cá nhân:** Chưa có cơ chế nhận/gán đơn đặt vé, đơn dịch vụ hoặc yêu cầu liên hệ cho từng nhân viên cụ thể, chưa có SLA hay nhắc việc.
+- **Giao tiếp với khách hàng qua hệ thống:** Phản hồi liên hệ (`lien_he`) hoặc cập nhật trạng thái đơn vé/vận đơn chỉ lưu CSDL, chưa tự động gửi email/SMS thông báo tới khách.
+- **Xử lý biến động vé phức tạp:** Chưa có chức năng đổi ghế/đổi chuyến trực tiếp trên đơn hiện có (hiện nhân viên xác nhận/hủy ở `bookings.php` hoặc hoàn tiền ở `payments.php` rồi tạo đơn mới tại quầy).
 
-## 3. Nhân viên
+---
+
+## 4. Khách hàng (`Website_Customer`)
 
 ### Đã có
 
-- Đăng nhập bằng tài khoản `nhan_vien` được cấp sẵn; không tự đăng ký tài khoản quản lý.
-- Vào cùng khu quản lý như admin để thực hiện các nghiệp vụ hiện có:
-  - tra cứu và cập nhật trạng thái đặt vé;
-  - xem/chỉnh chuyến xe, tuyến, xe và ghế;
-  - cập nhật đơn dịch vụ/vận đơn;
-  - xử lý liên hệ và lưu nội dung phản hồi.
-- Tài khoản phải đang hoạt động; quyền khu quản lý được xác thực lại từ CSDL.
-- Có trang xem hồ sơ cá nhân; đăng xuất qua POST và token CSRF dùng chung.
-
-### Còn thiếu / cần làm rõ
-
-- **Phân quyền công việc:** chưa có giới hạn để nhân viên chỉ xử lý đặt vé/liên hệ mà không sửa tuyến, giá, đội xe hay cấu hình chuyến. Cần xác định vai trò từng nhóm nhân viên trước khi áp dụng thật.
-- **Quản lý ca và phân công:** chưa thấy phân công đơn đặt vé/liên hệ/đơn dịch vụ theo nhân viên, trạng thái “đang xử lý bởi tôi”, SLA hoặc nhắc việc.
-- **Phản hồi khách qua hệ thống:** nội dung phản hồi liên hệ được lưu nhưng chưa thấy gửi email/SMS/thông báo cho khách. Khách cũng chưa có trang xem nội dung phản hồi.
-- **Tác nghiệp đặt vé đầy đủ:** do khách chưa tạo chi tiết vé gắn với chuyến/ghế, nhân viên chưa có quy trình xác nhận chỗ thật, giữ ghế có thời hạn, đổi ghế/chuyến hoặc xử lý xung đột ghế từ luồng khách.
-- **Thu/hoàn tiền:** chưa có luồng nghiệp vụ đầy đủ để ghi nhận thu tiền, xác nhận thanh toán, hoàn tiền và lưu bằng chứng/giao dịch.
-- **Tài khoản và bảo mật vận hành:** khu quản lý có trang hồ sơ chỉ đọc; chưa thấy chức năng đổi mật khẩu quản lý trong khu này, khóa phiên khác hoặc ghi nhận lịch sử đăng nhập.
-
-## 4. Khách hàng
-
-### Đã có
-
-- **Trang thông tin công khai:** trang chủ, giới thiệu, lịch trình, dịch vụ, tin tức, hỗ trợ, liên hệ và tuyển dụng.
-- **Tài khoản khách hàng:** đăng ký, đăng nhập, đăng xuất; mật khẩu được băm; có thể cập nhật họ tên/số điện thoại/địa chỉ và đổi mật khẩu.
-- **Đặt vé theo chuyến đã lập:** chọn tuyến/ngày/chuyến mở bán, ghế hoặc giường còn trống, thông tin khách và phương thức thanh toán; hệ thống lưu đơn, vé chi tiết, ghế và bản ghi thanh toán trong transaction. Chiều về/khứ hồi tạm ẩn và server từ chối yêu cầu chiều về cho đến khi có lịch tuyến ngược chính xác.
-- **Lịch sử vé:** trang tài khoản chỉ đọc đơn gắn với mã người dùng đăng nhập; không ghép vé bằng email hoặc dữ liệu session của tài khoản khác.
-- **Dịch vụ, liên hệ và tuyển dụng:** form đặt dịch vụ, yêu cầu hủy/xem xét hoàn tiền, liên hệ và ứng tuyển ghi vào CSDL; các form thành công dùng PRG và chống CSRF ở các luồng đã xác minh.
-- Có nội dung hướng dẫn về thanh toán, chính sách; tin tức, FAQ và vị trí tuyển dụng được nạp từ CSDL. Một số nội dung giới thiệu/dịch vụ vẫn tĩnh hoặc mẫu và chưa có giao diện quản trị nội dung.
+- **Trang thông tin & tra cứu công khai:**
+  - Trang chủ ([Index.php](./Website_Customer/pages/Index.php)): tìm chuyến theo tuyến và ngày đi từ CSDL, bộ lọc khung giờ, danh sách tour du lịch (`tour_du_lich`), banner ưu đãi/dịch vụ (`dich_vu_banner`), tin khuyến mãi (`tin_tuc`) và bộ đếm khách đang hoạt động (`ActiveCustomers.php`).
+  - Lịch trình ([LichTrinh.php](./Website_Customer/pages/LichTrinh.php)): lọc tuyến và xem danh sách chuyến đang mở bán theo ngày qua JSON.
+  - Dịch vụ ([DichVu.php](./Website_Customer/pages/DichVu.php)), Tin tức ([TinTuc.php](./Website_Customer/pages/TinTuc.php)), Hỗ trợ/FAQ ([HoTro.php](./Website_Customer/pages/HoTro.php)), Tuyển dụng ([TuyenDung.php](./Website_Customer/pages/TuyenDung.php)), Đánh giá ([DanhGia.php](./Website_Customer/pages/DanhGia.php)), Giới thiệu ([GioiThieu.php](./Website_Customer/pages/GioiThieu.php)).
+- **Tài khoản khách hàng (`Login.php`, `TaiKhoan.php`):**
+  - Đăng ký, đăng nhập, đăng xuất qua POST có CSRF; mật khẩu băm `password_hash()`; tự động chuyển hướng nếu tài khoản nội bộ đăng nhập vào khu khách hàng.
+  - Cập nhật họ tên/SĐT/địa chỉ, đổi mật khẩu và xem lịch sử vé gắn đúng `ma_nguoi_dung` đăng nhập (kèm nút mở trang thanh toán mô phỏng cho đơn chưa thanh toán).
+- **Đặt vé theo chuyến thật (`DatVe.php`, `DatVeController.php`):**
+  - Yêu cầu đăng nhập tài khoản khách hàng; lấy tuyến, chuyến đang `mo_ban` chưa khởi hành và số chỗ còn trống từ `chuyen_xe` & `chi_tiet_ve`; giá lấy từ chuyến đã chọn.
+  - Cho phép chọn 1–10 vé, chọn vị trí ghế (`G01`...) hoặc giường tầng dưới/tầng trên (`D01`..., `T01`...), hình thức thanh toán dự kiến và yêu cầu xe trung chuyển. Lưu `dat_ve`, `chi_tiet_ve`, `ghe_xe`, `thanh_toan` trong DB transaction; sử dụng PRG (`303`) sau khi đặt thành công.
+  - Mã nguồn view `DatVe.php` đã được tách gọn thành partials trong `includes/booking/`, helper dùng chung (`helpers/ui.php`, `helpers/booking.php`) và `assets/js/booking.js`.
+- **Thanh toán mô phỏng (`ThanhToan.php`, `ThanhToanController.php`):**
+  - Kiểm tra quyền sở hữu đơn; cho phép xác nhận hoặc hủy giao dịch mô phỏng (`MOCK-...`), cập nhật trạng thái đơn/giao dịch và ghi `lich_su_thanh_toan`.
+- **Dịch vụ, liên hệ, hủy vé, ứng tuyển & đánh giá:**
+  - `DatDichVu.php` lưu `dat_dich_vu` và `chi_tiet_hang` cho hàng hóa/trung chuyển.
+  - `HoTro.php` (hủy vé/hoàn tiền) và `LienHe.php` lưu vào `lien_he`.
+  - `TuyenDung.php` lưu vào `ho_so_ung_tuyen`.
+  - `DanhGia.php` gửi đánh giá vào `danh_gia` ở trạng thái `cho_duyet` (có honeypot chống bot và giới hạn tần suất 60 giây).
 
 ### Còn thiếu / cần làm
 
-- **Lịch chuyến theo ngày:** chỉ hiển thị chuyến do nhân viên lập và còn chỗ. Cần tạo lịch tương lai qua khu quản lý; dữ liệu mẫu hiện không có chuyến mở bán cho ngày smoke test.
-- **Giữ ghế:** hiện ghế được kiểm tra lại và khóa trong transaction khi đặt; vẫn cần quyết định thời hạn giữ ghế và xử lý tự động đơn chưa thanh toán.
-- **Theo dõi/cập nhật đặt chỗ:** cần màn hình trạng thái đáng tin cậy, mã vé, thông tin chuyến/ghế có cấu trúc, lịch sử trạng thái; cân nhắc chức năng hủy/đổi theo chính sách.
-- **Thanh toán trực tuyến hoặc hướng dẫn thanh toán hoàn chỉnh:** hiện phương thức chỉ là lựa chọn dự kiến; chưa tạo bản ghi thanh toán hoặc kết nối cổng. Cần thông báo rõ đơn đang chờ xác nhận và không thể hiện như vé đã thanh toán.
-- **Theo dõi dịch vụ/ứng tuyển:** form tạo dữ liệu nhưng cần kiểm thử luồng quản trị, thông báo cho khách và lịch sử cập nhật.
-- **Tin nhắn hỗ trợ:** khách chưa gửi được phản hồi tiếp theo hoặc xem trạng thái/nội dung trả lời từ trang tài khoản.
-- **Thông tin cá nhân:** tiếp tục rà soát quyền sở hữu ở các thao tác thanh toán/dịch vụ và dữ liệu lưu trong session.
+- **Chiều về / khứ hồi:** Chưa mở bán và chưa có tuyến ngược trong luồng đặt vé.
+- **Giữ ghế có thời hạn & thanh toán trực tuyến thật:** Đơn mới đặt chưa tự hết hạn giải phóng ghế; giao dịch vẫn là mô phỏng.
+- **Theo dõi yêu cầu khác trong `TaiKhoan.php`:** Khách hàng xem được danh sách vé đặt nhưng chưa có tab/màn hình theo dõi **đơn dịch vụ/vận đơn**, **phản hồi liên hệ/yêu cầu hủy vé** hoặc **hồ sơ ứng tuyển**; cũng chưa có thao tác tự hủy/đổi vé trực tiếp trong `TaiKhoan.php`.
+- **Đính kèm CV & áp dụng mã khuyến mãi:** Form ứng tuyển chưa hỗ trợ upload tệp CV; form đặt vé chưa tích hợp nhập/áp dụng mã `khuyen_mai`.
+
+---
 
 ## 5. Đánh giá cơ sở dữ liệu và mức độ tích hợp
 
-### Schema đã có
+### Schema đã có (`database/website_tainguyen.sql` & migrations `001`–`014`)
 
-Các migration định nghĩa được những nhóm dữ liệu chính:
+- **Tài khoản, phân quyền & audit:** `vai_tro`, `nguoi_dung`, `quyen_nguoi_dung`, `ho_so_tai_xe`, `nhat_ky_hoat_dong`.
+- **Tuyến, đội xe & lịch chạy:** `diem_dung`, `tuyen_duong`, `loai_xe`, `xe`, `ghe_xe`, `gio_khoi_hanh_tuyen`, `chuyen_xe`.
+- **Đặt vé & thanh toán:** `dat_ve`, `chi_tiet_ve`, `thanh_toan`, `lich_su_thanh_toan`, `khuyen_mai`, `phuong_thuc_thanh_toan`.
+- **Dịch vụ & vận đơn:** `dich_vu`, `dat_dich_vu`, `chi_tiet_hang`, `dich_vu_banner`.
+- **Nội dung & hỗ trợ:** `tour_du_lich`, `tin_tuc`, `hoi_dap`, `tuyen_dung`, `ho_so_ung_tuyen`, `lien_he`, `danh_gia`.
+- **Theo dõi migration:** `schema_migrations` (được tạo và ghi nhận tự động bởi `Website_Customer/backend/tools/install.php`).
 
-- `vai_tro`, `nguoi_dung`: tài khoản và vai trò.
-- `diem_dung`, `tuyen_duong`, `loai_xe`, `xe`, `ghe_xe`, `gio_khoi_hanh_tuyen`, `chuyen_xe`: tuyến, đội xe và chuyến.
-- `dat_ve`, `chi_tiet_ve`, `thanh_toan`, `khuyen_mai`, `phuong_thuc_thanh_toan`: đặt vé và thanh toán.
-- `dich_vu`, `dat_dich_vu`, `chi_tiet_hang`: dịch vụ và vận đơn hàng hóa.
-- `lien_he`, `tin_tuc`, `hoi_dap`, `tuyen_dung`: hỗ trợ và nội dung.
-- `ho_so_ung_tuyen`: hồ sơ khách hàng nộp cho vị trí tuyển dụng.
-- `lich_su_thanh_toan`: lịch sử thay đổi trạng thái thanh toán cho đơn đặt vé.
+### Tình trạng đồng bộ & tích hợp
 
-### Những điểm chưa đồng bộ với luồng khách
+- **Đã tích hợp hai chiều CSDL:** Tuyến đường, xe, ghế, chuyến xe, đặt vé, thanh toán/lịch sử thanh toán, đơn dịch vụ/vận đơn, khách hàng, nhân viên/tài xế, liên hệ, đánh giá, tin tức, tour du lịch và banner dịch vụ đều đã đọc/ghi đồng bộ giữa `Website_Customer` và `Website_Manage`.
+- **Chỉ đọc ở phía khách (chưa có admin CRUD):** `tuyen_dung`, `ho_so_ung_tuyen`, `hoi_dap`, `dich_vu` (danh mục giá tham khảo).
+- **Schema chưa khai thác hoặc đã chuyển mô hình:**
+  - `khuyen_mai`: có bảng trong schema nhưng chưa gắn vào luồng tính giá đặt vé hoặc module quản trị.
+  - `quyen_nguoi_dung` (migration `009`): đã chuyển sang mô hình phân quyền cố định theo 4 vai trò nhân viên ở migration `014` và `_helpers.php`; `staff.php` xóa các dòng quyền lẻ cũ khi phân công lại vai trò.
+- **Dữ liệu mẫu & tài liệu cần đồng bộ:**
+  - Chuyến xe mở bán phụ thuộc dữ liệu lịch tương lai trong `chuyen_xe` (có script hỗ trợ demo [reset_demo.php](./database/tools/reset_demo.php) và [update_demo_schedule.php](./database/tools/update_demo_schedule.php)).
+  - Tài liệu [docs/permissions.md](./docs/permissions.md) và một phần [docs/architecture.md](./docs/architecture.md) vẫn còn mô tả cũ (nói chưa tách quyền nhân viên hoặc chưa có module mở rộng), cần cập nhật đồng bộ với kiến trúc hiện tại.
 
-- Khu quản lý dùng CSDL cho chuyến/xe/đơn; phía khách cũng nạp danh sách tuyến, giá cơ bản và giờ khởi hành từ `backend/data/routes.php`. Tuy nhiên, trang đặt vé chưa lấy chuyến cụ thể theo ngày từ `chuyen_xe`; sơ đồ ghế vẫn là dữ liệu dựng cố định ở giao diện.
-- Form đặt vé nối `chuyen_xe`, `ghe_xe`, `chi_tiet_ve`, `dat_ve` và `thanh_toan`; giá dùng giá của chuyến đã chọn, không dùng giá tham khảo tuyến.
-- Form dịch vụ tạo `dat_dich_vu` và `chi_tiet_hang` cho vận chuyển hàng hóa.
-- Bảng `tin_tuc`, `hoi_dap`, `tuyen_dung` có schema/seed và nội dung khách hàng được nạp từ các bảng này qua `backend/data/customer-content.php`; hiện chưa thấy giao diện quản trị tương ứng. Một số nội dung công khai khác như dịch vụ/thông tin công ty vẫn khai báo tĩnh.
-- Migration `008_recruitment_applications.sql` đã tạo bảng hồ sơ ứng tuyển và nối hồ sơ với vị trí tuyển dụng qua `slug_vi_tri`; chưa có giao diện quản trị hoặc lưu trữ tệp CV đính kèm.
+---
 
 ## 6. Các vấn đề cần xử lý trước khi đưa vào sử dụng thật
 
-1. **Kiểm thử nghiệp vụ có phiên đăng nhập:** đặt chuyến/ghế, đơn dịch vụ, thao tác nhân viên và các trạng thái lỗi với database local.
-2. **Hoàn thiện thanh toán/giữ ghế:** xác định thời hạn giữ chỗ, luồng hết hạn và chính sách thanh toán/hoàn tiền; hiện chưa có tích hợp ngân hàng.
-3. **Rà soát cấu hình database:** dùng cấu hình môi trường ngoài mã nguồn, hạn chế quyền tài khoản CSDL và không để lộ thông tin thật.
-4. **Thay dữ liệu mẫu:** xác nhận tuyến, giá, giờ, địa chỉ, hotline, email, khuyến mãi, chính sách và tài khoản demo.
-5. **Kiểm thử liên kết session và quyền:** xác nhận nhân viên/quản trị đăng nhập, đăng xuất, bị khóa tài khoản và mất vai trò thì không thể tiếp tục truy cập khu quản lý.
-6. **Kiểm tra installer/migration:** sao lưu trước khi chạy trên database hiện có; không import lại file khởi tạo hoặc chạy migration thủ công lần nữa.
+1. **Hoàn thiện thanh toán thực tế & tự động nhả ghế:** Thay luồng mô phỏng `MOCK-...` bằng cổng thanh toán/chính sách thu tiền rõ ràng và thêm job tự động hủy đơn quá hạn giữ chỗ.
+2. **Kiểm thử nghiệp vụ đầu cuối & kiểm thử tự động:** Bổ sung test tự động trong `Website_Manage/tests/` và kiểm thử trực tiếp toàn bộ luồng ghi (đặt vé, bán vé quầy, xung đột ghế đồng thời, thanh toán, hoàn tiền, phân quyền 4 vai trò, upload ảnh).
+3. **Bảo mật cấu hình & thay dữ liệu mẫu:** Nạp biến môi trường DB an toàn với tài khoản DB quyền tối thiểu; thay thông tin công ty mẫu (`app.php`), xóa tài khoản/seed demo và các file lưu trữ tạm ở gốc repo (`tin tức.zip`, `bản lưu chuân chay với 4 bot/`) trước khi đóng gói triển khai.
+4. **Thông báo cho khách hàng:** Bổ sung gửi email/SMS khi xác nhận/hủy vé, phản hồi liên hệ hoặc cập nhật vận đơn.
+5. **Hoàn thiện các màn hình quản trị còn thiếu:** Quản trị tuyển dụng/hồ sơ ứng tuyển, FAQ, danh mục dịch vụ và khuyến mãi.
+
+---
 
 ## 7. Thứ tự ưu tiên đề xuất
 
-### Ưu tiên 1 — Hoàn thiện nghiệp vụ cốt lõi
+### Ưu tiên 1 — Khép kín nghiệp vụ lõi & kiểm thử
 
-- Kiểm thử mô hình chuyến/ngày/ghế với lịch do nhân viên tạo.
-- Xác minh transaction đặt vé và giá chuyến trong môi trường có phiên đăng nhập.
-- Hoàn thiện chính sách giữ chỗ và thanh toán/hoàn tiền.
+- Thêm cơ chế hết hạn giữ ghế cho đơn `cho_xac_nhan` / `giu_cho`.
+- Tích hợp cổng thanh toán thật (hoặc chuẩn hóa quy trình xác nhận thu/hoàn tiền thực tế).
+- Kiểm thử E2E trên trình duyệt và bổ sung test tự động cho đặt vé, bán vé quầy, xử lý tranh chấp ghế và phân quyền 4 vai trò.
 
-### Ưu tiên 2 — Hoàn thiện quy trình khách hàng
+### Ưu tiên 2 — Hoàn thiện trải nghiệm khách hàng
 
-- Hoàn thiện theo dõi đơn dịch vụ/vận đơn và hồ sơ ứng tuyển.
-- Hoàn thiện tra cứu vé, thông báo xác nhận và chính sách đổi/hủy.
-- Tích hợp thanh toán nếu doanh nghiệp cần thu tiền online; nếu chưa tích hợp, thể hiện rõ là yêu cầu chờ nhân viên xác nhận.
+- Tích hợp gửi thông báo email/SMS khi trạng thái vé, dịch vụ hoặc liên hệ thay đổi.
+- Mở rộng [TaiKhoan.php](./Website_Customer/pages/TaiKhoan.php) để khách theo dõi đơn dịch vụ/vận đơn, phản hồi liên hệ và trạng thái yêu cầu hủy vé.
+- Bổ sung dữ liệu tuyến ngược để mở bán chiều về/khứ hồi nếu cần.
 
-### Ưu tiên 3 — Hoàn thiện công cụ vận hành
+### Ưu tiên 3 — Hoàn thiện quản trị nội dung & vận hành
 
-- Tách quyền admin/nhân viên theo nghiệp vụ; thêm quản lý tài khoản và vai trò.
-- Thêm phân công xử lý, lịch sử cập nhật/audit log và thông báo cho khách.
-- Chuyển tin tức, FAQ, tuyển dụng, dịch vụ và thông tin tuyến sang nguồn quản trị có kiểm soát.
-- Bổ sung báo cáo, sao lưu, logging và kiểm thử nghiệp vụ.
+- Bổ sung CRUD quản trị cho tuyển dụng/hồ sơ ứng tuyển (hỗ trợ đính kèm CV), FAQ, danh mục dịch vụ và khuyến mãi.
+- Thay toàn bộ dữ liệu mẫu, dọn dẹp tài liệu cũ trong `docs/` cho khớp với code hiện tại và chuẩn hóa quy trình sao lưu DB định kỳ.
+
+---
 
 ## 8. Các tài liệu/mã nguồn liên quan
 
-- Hướng dẫn khách hàng: [docs/customer-guide.txt](./docs/customer-guide.txt)
-- Hướng dẫn admin: [docs/admin-guide.txt](./docs/admin-guide.txt)
-- Backend khách hàng: [Website_Customer/backend/](./Website_Customer/backend/)
-- Khu quản lý: [Website_Manage/admin/](./Website_Manage/admin/)
-- Schema và migrations: [database/migrations/](./database/migrations/)
+- Kiến trúc hệ thống: [docs/architecture.md](./docs/architecture.md)
+- Cơ sở dữ liệu & migration: [docs/database.md](./docs/database.md)
+- Danh sách endpoint biểu mẫu: [docs/form-endpoints.md](./docs/form-endpoints.md)
+- Báo cáo chạy demo: [docs/BAO_CAO_DEMO_KHACH_HANG_NHAN_VIEN.md](./docs/BAO_CAO_DEMO_KHACH_HANG_NHAN_VIEN.md)
+- Backend & giao diện khách hàng: [Website_Customer/](./Website_Customer/)
+- Khu vực quản lý: [Website_Manage/admin/](./Website_Manage/admin/)
+- Schema & migrations: [database/migrations/](./database/migrations/)

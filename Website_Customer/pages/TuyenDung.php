@@ -65,19 +65,10 @@ include __DIR__ . '/../includes/header.php';
                 </h2>
                 <p class="hint" style="margin-bottom:18px;">Điền thông tin bên dưới, nhà xe sẽ phản hồi sớm nhất.</p>
 
-                <?php if ($errors): ?>
-                    <div class="alert alert-bad" role="alert">
-                        <p style="font-weight:700; margin-bottom:6px;">Vui lòng kiểm tra lại:</p>
-                        <ul>
-                            <?php foreach ($errors as $detailedErrors): ?>
-                                <li><?= e($detailedErrors) ?></li>
-                            <?php endforeach; ?>
-                        </ul>
-                    </div>
-                <?php endif; ?>
+                <?= render_error_alert($errors, 'Vui lòng kiểm tra lại:', false) ?>
 
                 <form method="post" action="TuyenDung.php#ung-tuyen" novalidate>
-                    <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                    <?= csrf_field() ?>
                     <div class="form-grid">
                         <div class="field">
                             <label for="vi_tri">

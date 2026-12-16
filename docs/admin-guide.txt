@@ -1,27 +1,37 @@
 HUONG DAN KHU VUC QUAN LY
 =========================
 
-Dang nhap bang tai khoan nhan_vien hoac quan_tri tai:
-  Website_Customer/pages/Login.php?area=staff
+Dang nhap tai khoan noi bo tai:
+  Website_Manage/admin/login.php
 
 Database moi tao bang file SQL co tai khoan quan tri demo local. Neu tao
 database bang migration, chay database/seeds/001_demo_admin.sql neu can
 tao tai khoan demo. Doi mat khau sau lan dang nhap dau va khong su dung
 tai khoan demo tren moi truong cong khai.
 
-Tai khoan quan ly do nguoi co tham quyen cap; khong dang ky tu giao dien.
+Tai khoan quan ly do admin cap; khong dang ky tu giao dien. Admin co toan
+quyen; nhan vien chi thay cac muc phu hop voi mot nhiem vu duoc giao:
+  dieu_hanh   Chuyen xe, tuyen, xe va tai xe
+  phong_ve    Dat ve, khach hang, thanh toan va lien he
+  logistics   Don dich vu
+  marketing   Tin tuc, tour du lich va banner
+Tai khoan nhan_vien cu chua duoc phan cong chi thay ho so ca nhan cho den
+khi admin chon mot nhiem vu.
+Admin co the dung cac nut "Xem thu theo nhiem vu" ben duoi nut dang xuat
+de xem menu cua tung vai tro; che do nay chi doc va khong luu thay doi.
+
 Khu vuc nghiep vu:
   Website_Manage/admin/modules/bookings/bookings.php   Don dat ve
   Website_Manage/admin/modules/trips/trips.php         Chuyen xe
   Website_Manage/admin/modules/fleet/fleet.php         Tuyen, xe va ghe
   Website_Manage/admin/modules/services/services.php   Don dich vu
+  Website_Manage/admin/modules/content/tours.php            Tour du lich (quyen noi_dung)
   Website_Manage/admin/modules/content/service-banners.php  Banner trang Dich vu (quyen noi_dung)
   Website_Manage/admin/modules/support/contacts.php    Lien he
   Website_Manage/admin/modules/users/profile.php       Ho so tai khoan
 
-URL cu trong Website_Manage/admin/ van chuyen den cac trang module moi.
-Quan tri vien va nhan vien hien dung chung quyen nghiep vu; khong cap quyen
-quan_tri cho tai khoan khach hang.
+URL cu trong Website_Manage/admin/ van chuyen den trang dang nhap quan ly.
+Khong cap quyen quan_tri cho tai khoan khach hang.
 
 Tao mat khau bang password_hash(), khong luu mat khau goc. Sao luu database
 truoc khi chinh sua truc tiep; khong import lai schema len database dang

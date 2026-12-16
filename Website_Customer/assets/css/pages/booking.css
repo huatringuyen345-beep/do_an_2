@@ -144,6 +144,100 @@
 .form-grid { display: grid; gap: 18px; }
 .form-grid.cols3 { grid-template-columns: repeat(3, 1fr); }
 
+.booking-step1-bar { align-items: start; margin-top: 2px; }
+.passenger-picker-shell {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 58px;
+    padding: 7px 10px 7px 14px;
+    background: #ffffff;
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-md);
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.passenger-picker-shell:hover { border-color: var(--color-border-hover); }
+.passenger-picker-shell:focus-within {
+    border-color: var(--color-primary-light);
+    box-shadow: 0 0 0 3.5px rgba(59, 130, 246, 0.16);
+}
+.passenger-picker {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    margin: 0;
+    cursor: text;
+}
+.passenger-picker > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--color-text-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+.passenger-picker input[type=number] {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--brand-navy);
+    font-family: var(--font-h);
+    font-size: 1.08rem;
+    font-weight: 700;
+    line-height: 1.25;
+    -moz-appearance: textfield;
+}
+.passenger-picker input[type=number]::-webkit-inner-spin-button,
+.passenger-picker input[type=number]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+.passenger-picker input[type=number]:focus { box-shadow: none; }
+.passenger-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+.passenger-step {
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-soft);
+    color: var(--brand-navy);
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+.passenger-step:hover:not(:disabled) {
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+}
+.passenger-step:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+.booking-refresh-btn {
+    width: 100%;
+    min-height: 58px;
+    justify-content: center;
+}
+
 /* ================= Sơ đồ chọn chỗ (Seat Map) ================= */
 .seat-legend {
     display: flex;

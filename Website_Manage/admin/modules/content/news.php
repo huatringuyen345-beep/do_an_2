@@ -13,60 +13,11 @@ $isAdmin = admin_is_admin();
 $editId = admin_int($_GET['edit'] ?? 0);
 $error = '';
 
-function news_slug(string $title): string
-{
-    $slug = mb_strtolower(trim($title), 'UTF-8');
-    $map = [
-        'à'=>'a','á'=>'a','ạ'=>'a','ả'=>'a','ã'=>'a','ă'=>'a','ằ'=>'a','ắ'=>'a','ặ'=>'a','ẳ'=>'a','ẵ'=>'a',
-        'â'=>'a','ầ'=>'a','ấ'=>'a','ậ'=>'a','ẩ'=>'a','ẫ'=>'a','đ'=>'d',
-        'è'=>'e','é'=>'e','ẹ'=>'e','ẻ'=>'e','ẽ'=>'e','ê'=>'e','ề'=>'e','ế'=>'e','ệ'=>'e','ể'=>'e','ễ'=>'e',
-        'ì'=>'i','í'=>'i','ị'=>'i','ỉ'=>'i','ĩ'=>'i',
-        'ò'=>'o','ó'=>'o','ọ'=>'o','ỏ'=>'o','õ'=>'o','ô'=>'o','ồ'=>'o','ố'=>'o','ộ'=>'o','ổ'=>'o','ỗ'=>'o','ơ'=>'o','ờ'=>'o','ớ'=>'o','ợ'=>'o','ở'=>'o','ỡ'=>'o',
-        'ù'=>'u','ú'=>'u','ụ'=>'u','ủ'=>'u','ũ'=>'u','ư'=>'u','ừ'=>'u','ứ'=>'u','ự'=>'u','ử'=>'u','ữ'=>'u',
-        'ỳ'=>'y','ý'=>'y','ỵ'=>'y','ỷ'=>'y','ỹ'=>'y'
-    ];
-    $slug = strtr($slug, $map);
-    $slug = preg_replace('/[^a-z0-9]+/', '-', $slug) ?? '';
-    return trim($slug, '-') ?: 'tin-tuc';
-}
-
-function news_unique_slug(string $slug, int $excludeId = 0): string
-{
-    $base = $slug;
-    $number = 2;
-    while (admin_scalar('SELECT COUNT(*) FROM tin_tuc WHERE slug = ? AND ma_tin_tuc <> ?', 'si', [$slug, $excludeId])) {
-        $slug = $base . '-' . $number++;
-    }
-    return $slug;
-}
-
 function news_upload_image(int $indexId): ?string
 {
-    if (empty($_FILES['image']['name']) || ($_FILES['image']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
-        return null;
-    }
-    if (($_FILES['image']['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
-        throw new InvalidArgumentException('Không thể tải ảnh lên.');
-    }
-    $tmp = $_FILES['image']['tmp_name'];
-    $size = (int) ($_FILES['image']['size'] ?? 0);
-    if ($size > 5 * 1024 * 1024) {
-        throw new InvalidArgumentException('Ảnh không được lớn hơn 5 MB.');
-    }
-    $mime = mime_content_type($tmp);
-    $allowed = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
-    if (!isset($allowed[$mime])) {
-        throw new InvalidArgumentException('Chỉ chấp nhận ảnh JPG, PNG hoặc WebP.');
-    }
-    $dir = dirname(__DIR__, 4) . '/storage/uploads/news';
-    if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
-        throw new RuntimeException('Không thể tạo thư mục lưu ảnh.');
-    }
-    $name = 'news-' . $indexId . '-' . time() . '-' . bin2hex(random_bytes(4)) . '.' . $allowed[$mime];
-    if (!move_uploaded_file($tmp, $dir . '/' . $name)) {
-        throw new RuntimeException('Không thể lưu ảnh bài viết.');
-    }
-    return 'storage/uploads/news/' . $name;
+    $fileName = admin_upload_image('image', 'news', 'news-' . $indexId);
+
+    return $fileName === null ? null : 'storage/uploads/news/' . $fileName;
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -99,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new InvalidArgumentException('Bài đã xuất bản, chỉ admin mới được chỉnh sửa.');
             }
 
-            $slug = news_unique_slug(news_slug($title), $newsId);
+            $slug = admin_unique_slug('tin_tuc', 'ma_tin_tuc', $title, $newsId, 'tin-tuc');
             $tempId = $newsId ?: time();
             $imagePath = news_upload_image((int) $tempId);
             if ($existing && $imagePath === null) {
@@ -198,6 +149,7 @@ require __DIR__ . '/../../../includes/header.php';
         </div>
         <div class="form-actions">
             <button class="button button-primary" type="submit"><?= $edit ? 'Cập nhật' : ($isAdmin ? 'Lưu bản nháp' : 'Gửi chờ duyệt') ?></button>
+            <a class="button button-light" href="<?= admin_e(admin_project_url('Website_Customer/pages/TinTuc.php')) ?>">Mở trang Tin Tức</a>
             <?php if ($edit): ?><a class="button button-light" href="news.php">Thêm bài mới</a><?php endif; ?>
         </div>
     </form>

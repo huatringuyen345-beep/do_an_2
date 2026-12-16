@@ -5,7 +5,7 @@ declare(strict_types=1);
  * - Khởi tạo session an toàn và kết nối cơ sở dữ liệu.
  * - Cung cấp helper escape HTML, CSRF, flash message, redirect và định dạng.
  * - admin_require_staff() kiểm tra lại tài khoản còn hoạt động và chỉ cho
- *   vai trò quan_tri (1) hoặc nhan_vien (2) truy cập.
+ *   vai trò quản trị hoặc nhân viên thuộc các vai trò nghiệp vụ truy cập.
  *
  * File này không xử lý đăng ký/đăng nhập khách hàng hay CRUD tài khoản;
  * đăng nhập và hồ sơ khách hàng được xử lý ở Website_Customer.
@@ -87,9 +87,7 @@ function admin_verify_csrf(): void
 
 /**
  * Yêu cầu phiên đăng nhập hợp lệ và xác minh lại trạng thái/vai trò từ database.
- * Chỉ tài khoản đang hoạt động có vai trò admin (1) hoặc nhân viên (2) được vào.
- * Quyền theo từng chức năng được kiểm tra riêng bằng admin_require_permission()
- * (xem _helpers.php); nhân viên chỉ dùng được các chức năng admin đã cấp.
+ * Nhân viên chưa được phân nhiệm vụ vẫn chỉ truy cập được hồ sơ cá nhân.
  */
 function admin_require_staff(): void
 {
@@ -100,14 +98,19 @@ function admin_require_staff(): void
 
     global $conn;
     $userId = (int) $_SESSION['account']['id'];
+    $allowedRoles = array_merge(['quan_tri', 'nhan_vien'], array_keys(ADMIN_STAFF_ROLE_PERMISSIONS));
+    $rolePlaceholders = implode(', ', array_fill(0, count($allowedRoles), '?'));
     $stmt = $conn->prepare(
         "SELECT nd.ho_ten, vt.ten_vai_tro
          FROM nguoi_dung nd
          INNER JOIN vai_tro vt ON vt.ma_vai_tro = nd.ma_vai_tro
-         WHERE nd.ma_nguoi_dung = ? AND nd.trang_thai = 'hoat_dong' AND nd.ma_vai_tro IN (1, 2)
+         WHERE nd.ma_nguoi_dung = ? AND nd.trang_thai = 'hoat_dong'
+           AND vt.ten_vai_tro IN ($rolePlaceholders)
          LIMIT 1"
     );
-    $stmt->bind_param('i', $userId);
+    $types = 'i' . str_repeat('s', count($allowedRoles));
+    $params = array_merge([$userId], $allowedRoles);
+    $stmt->bind_param($types, ...$params);
     $stmt->execute();
     $staff = $stmt->get_result()->fetch_assoc();
     $stmt->close();
@@ -121,6 +124,16 @@ function admin_require_staff(): void
 
     $_SESSION['account']['name'] = $staff['ho_ten'];
     $_SESSION['account']['role'] = $staff['ten_vai_tro'];
+
+    $requestMethod = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+    $scriptName = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+    if (
+        admin_preview_role() !== null
+        && !in_array($requestMethod, ['GET', 'HEAD'], true)
+        && basename($scriptName) !== 'preview-role.php'
+    ) {
+        admin_forbidden();
+    }
 }
 
 /** Chuyển hướng đến trang khu quản lý rồi kết thúc yêu cầu hiện tại. */

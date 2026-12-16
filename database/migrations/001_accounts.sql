@@ -1,5 +1,5 @@
 -- Migration 001: roles and user accounts
--- Chay mot lan tren database moi truoc migrations 002-008.
+-- Chay mot lan tren database moi truoc migrations 002-014.
 -- Khong chay lai tren database dang co du lieu vi cac lenh tao bang
 -- khong su dung IF NOT EXISTS va co the xung dot voi du lieu da ton tai.
 -- Sau khi migration, chay seed hoac tao tai khoan rieng bang password_hash().
@@ -34,6 +34,10 @@ INSERT INTO `vai_tro` (`ma_vai_tro`, `ten_vai_tro`, `mo_ta`) VALUES
 (1, 'quan_tri', 'Quản trị toàn bộ website'),
 (2, 'nhan_vien', 'Xử lý đặt vé, đơn gửi hàng và liên hệ'),
 (3, 'khach_hang', 'Đặt vé và sử dụng dịch vụ'),
-(4, 'tai_xe', 'Tài xế lái xe');
+(4, 'tai_xe', 'Tài xế lái xe'),
+(5, 'dieu_hanh', 'Quản lý tuyến đường, đội xe và lịch chạy'),
+(6, 'phong_ve', 'Xử lý đặt vé, thanh toán và chăm sóc khách hàng'),
+(7, 'logistics', 'Xử lý đơn dịch vụ và vận đơn hàng hóa'),
+(8, 'marketing', 'Quản lý tin tức, tuyển dụng, khuyến mãi và hỏi đáp');
 
 -- Create user accounts through the application so passwords are hashed with password_hash().

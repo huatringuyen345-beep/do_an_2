@@ -61,17 +61,12 @@ include __DIR__ . '/../includes/header.php';
                 <h2>Gửi câu hỏi hoặc góp ý</h2>
                 <p class="contact-form-intro">Các mục có dấu <span class="required">*</span> là bắt buộc. Số điện thoại không cần thiết.</p>
 
-                <?php if ($errors && $requestType === 'lien_he'): ?>
-                    <div class="alert alert-bad" role="alert">
-                        <p style="font-weight:700;">Vui lòng kiểm tra lại thông tin:</p>
-                        <ul>
-                            <?php foreach ($errors as $detailedErrors): ?><li><?= e($detailedErrors) ?></li><?php endforeach; ?>
-                        </ul>
-                    </div>
+                <?php if ($requestType === 'lien_he'): ?>
+                    <?= render_error_alert($errors, 'Vui lòng kiểm tra lại thông tin:', false) ?>
                 <?php endif; ?>
 
                 <form method="post" action="LienHe.php#gui-tin" class="contact-form">
-                    <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                    <?= csrf_field() ?>
                     <input type="hidden" name="request_type" value="lien_he">
                     <div class="field">
                         <label for="ten">Họ và tên <span class="required">*</span></label>

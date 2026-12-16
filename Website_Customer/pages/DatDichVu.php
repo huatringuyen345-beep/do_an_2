@@ -52,21 +52,10 @@ $selectedServiceInfo = $selectedServiceId === null ? null : $serviceCatalog[$sel
                 </p>
             </div>
         <?php endif; ?>
-        <?php if ($errors): ?>
-            <div class="alert alert-bad" role="alert">
-                <p style="font-weight:700; display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <?= icon('alert-circle', 20) ?> <span>Vui lòng kiểm tra lại thông tin:</span>
-                </p>
-                <ul>
-                    <?php foreach ($errors as $detailedErrors): ?>
-                        <li><?= e($detailedErrors) ?></li>
-                    <?php endforeach; ?>
-                </ul>
-            </div>
-        <?php endif; ?>
+        <?= render_error_alert($errors, 'Vui lòng kiểm tra lại thông tin:') ?>
 
         <form method="post" action="DatDichVu.php" class="booking-card" novalidate>
-            <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token'] ?? '') ?>">
+            <?= csrf_field() ?>
 
             <div class="book-grid">
                 <div class="book-main">
@@ -216,11 +205,11 @@ $selectedServiceInfo = $selectedServiceId === null ? null : $serviceCatalog[$sel
                         <?= icon('check', 18) ?> <span>Gửi yêu cầu dịch vụ</span>
                     </button>
 
-                    <ul class="summary-features">
-                        <li><?= icon('shield-check', 16) ?> <span>Bảo hiểm hàng hóa an toàn</span></li>
-                        <li><?= icon('clock', 16) ?> <span>Giao nhận đúng hẹn trong ngày</span></li>
-                        <li><?= icon('phone', 16) ?> <span>Nhân viên gọi lại báo giá chính xác</span></li>
-                    </ul>
+                    <?= render_summary_features([
+                        ['shield-check', 'Bảo hiểm hàng hóa an toàn'],
+                        ['clock', 'Giao nhận đúng hẹn trong ngày'],
+                        ['phone', 'Nhân viên gọi lại báo giá chính xác'],
+                    ]) ?>
                 </aside>
             </div>
         </form>

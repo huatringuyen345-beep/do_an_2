@@ -123,10 +123,6 @@ include __DIR__ . '/../includes/header.php';
                     </div>
 
                     <div class="search-action-group">
-                        <button class="passenger-picker-btn" id="passengersField" type="button">
-                            <span>Số vé</span>
-                            <strong id="passengersVal">1 vé</strong>
-                        </button>
                         <button class="btn-search-action" id="btnMainSearch" type="button">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
                             <span>TÌM CHUYẾN</span>

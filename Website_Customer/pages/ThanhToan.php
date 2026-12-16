@@ -95,7 +95,7 @@ $alreadyPaid = ($paymentData['payment_status'] ?? '') === 'thanh_cong';
                     <?php if (!$alreadyPaid): ?>
                         <form method="post" action="ThanhToan.php" class="auth-form" style="margin-top:18px;">
                             <input type="hidden" name="order" value="<?= e($paymentData['ma_dat_ve']) ?>">
-                            <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+                            <?= csrf_field() ?>
                             <div class="field">
                                 <label for="phuong_thuc"><?= icon('wallet', 18) ?> Phương thức thanh toán mô phỏng</label>
                                 <select id="phuong_thuc" name="phuong_thuc">

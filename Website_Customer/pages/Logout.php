@@ -5,6 +5,7 @@
  */
 
 require_once __DIR__ . '/../backend/bootstrap.php';
+$isStaffLogout = (($_POST['area'] ?? '') === 'staff');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -29,11 +30,12 @@ unset(
     $_SESSION['booking_result'],
     $_SESSION['service_booking_flash'],
     $_SESSION['recruitment_flash'],
-    $_SESSION['contact_flash']
+    $_SESSION['contact_flash'],
+    $_SESSION['admin_preview_role']
 );
 session_regenerate_id(true);
 $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 $_SESSION['account_flash'] = ['success' => 'Bạn đã đăng xuất tài khoản an toàn thành công!'];
 
-header('Location: Index.php', true, 303);
+header('Location: ' . ($isStaffLogout ? '../../Website_Manage/admin/login.php' : 'Index.php'), true, 303);
 exit;

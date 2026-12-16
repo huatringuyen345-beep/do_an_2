@@ -9,8 +9,7 @@
             today.getFullYear(),
             String(today.getMonth() + 1).padStart(2, '0'),
             String(today.getDate()).padStart(2, '0')
-        ].join('-'),
-        passengers: 1
+        ].join('-')
     };
     var selectedRoute = null;
     var lastSelectedRoute = null;
@@ -53,7 +52,6 @@
         var params = new URLSearchParams();
         params.set('tuyen', route.slug);
         params.set('ngay', state.departDate);
-        params.set('sl', String(state.passengers));
         if (trip) {
             params.set('trip_id', String(trip.ma_chuyen));
             params.set('gio', trip.gio);
@@ -160,7 +158,6 @@
                 var bookingParams = new URLSearchParams({
                     tuyen: tripRoute.slug,
                     ngay: state.departDate,
-                    sl: String(state.passengers),
                     trip_id: String(trip.ma_chuyen),
                     gio: time,
                     loai: trip.loai || ''
@@ -258,23 +255,6 @@
                 }
             });
         });
-
-        var passengerField = document.getElementById('passengersField');
-        var passengerValue = document.getElementById('passengersVal');
-        var openPassengerPicker = function () {
-            var answer = window.prompt('Nhập số vé (1 - 10):', String(state.passengers));
-            if (answer === null) return;
-            var count = parseInt(answer, 10);
-            if (!Number.isInteger(count) || count < 1 || count > 10) {
-                showToast('Số vé phải từ 1 đến 10.', 'error');
-                return;
-            }
-            state.passengers = count;
-            if (passengerValue) passengerValue.textContent = count + ' vé';
-        };
-        if (passengerField) {
-            passengerField.addEventListener('click', openPassengerPicker);
-        }
 
         var searchButton = document.getElementById('btnMainSearch');
         if (searchButton) {

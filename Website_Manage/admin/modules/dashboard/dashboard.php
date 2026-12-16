@@ -11,7 +11,7 @@ admin_require_permission('xem_dashboard');
 
 $canRevenue = admin_can('thong_ke');
 $canBookings = admin_can('dat_ve');
-$canTrips = admin_can(['chuyen_xe', 'phan_cong_tai_xe', 'dat_ve']);
+$canTrips = admin_can(['chuyen_xe', 'phan_cong_tai_xe']);
 $today = date('Y-m-d');
 $monthStart = date('Y-m-01');
 $yearStart = date('Y-01-01');
@@ -39,7 +39,16 @@ if (admin_can('khach_hang')) {
     $metrics[] = ['Khách hàng', number_format((int) admin_scalar("SELECT COUNT(*) FROM nguoi_dung WHERE ma_vai_tro = 3"), 0, ',', '.'), 'Tài khoản đăng ký', ''];
 }
 if (admin_is_admin()) {
-    $metrics[] = ['Nhân viên', number_format((int) admin_scalar("SELECT COUNT(*) FROM nguoi_dung WHERE ma_vai_tro = 2 AND trang_thai = 'hoat_dong'"), 0, ',', '.'), 'Đang hoạt động', ''];
+    $staffRoles = array_merge(['nhan_vien'], array_keys(ADMIN_STAFF_ROLE_PERMISSIONS));
+    $rolePlaceholders = implode(', ', array_fill(0, count($staffRoles), '?'));
+    $activeStaff = admin_scalar(
+        "SELECT COUNT(*) FROM nguoi_dung nd
+         INNER JOIN vai_tro vt ON vt.ma_vai_tro = nd.ma_vai_tro
+         WHERE nd.trang_thai = 'hoat_dong' AND vt.ten_vai_tro IN ($rolePlaceholders)",
+        str_repeat('s', count($staffRoles)),
+        $staffRoles
+    );
+    $metrics[] = ['Nhân viên', number_format((int) $activeStaff, 0, ',', '.'), 'Đang hoạt động', ''];
 }
 if (admin_can('nhan_vien')) {
     $metrics[] = ['Tài xế', number_format((int) admin_scalar("SELECT COUNT(*) FROM nguoi_dung WHERE ma_vai_tro = 4 AND trang_thai = 'hoat_dong'"), 0, ',', '.'), 'Đang hoạt động', ''];

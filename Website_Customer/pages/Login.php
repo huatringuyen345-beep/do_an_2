@@ -1,38 +1,35 @@
 <?php
 /*
- * Trang đăng nhập chung và đăng ký khách hàng.
- * Tham số area=staff giới hạn trang ở chế độ đăng nhập nhân viên, không đăng ký.
+ * Trang đăng nhập và đăng ký khách hàng.
  * Logic xác thực được xử lý trong backend/controllers/TaiKhoanController.php.
  */
 
 require_once __DIR__ . '/../backend/bootstrap.php';
 
-$isStaffLogin = (($_GET['area'] ?? $_POST['area'] ?? '') === 'staff');
-if ($isStaffLogin) {
-    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
-    header('Pragma: no-cache');
+if (($_GET['area'] ?? '') === 'staff' || ($_POST['area'] ?? '') === 'staff') {
+    header('Location: ../../Website_Manage/admin/login.php', true, 302);
+    exit;
 }
 $postLoginRedirect = customer_auth_next($_POST['next'] ?? $_GET['next'] ?? '');
 $currentForm = $_POST['action'] ?? $_GET['mode'] ?? 'login';
-if (!in_array($currentForm, ['login', 'register'], true) || $isStaffLogin) {
+if (!in_array($currentForm, ['login', 'register'], true)) {
     $currentForm = 'login';
 }
 
-if (in_array($_SESSION['account']['role'] ?? '', ['quan_tri', 'nhan_vien'], true)) {
-    header('Location: ../../Website_Manage/admin/modules/bookings/bookings.php', true, 302);
+if (in_array($_SESSION['account']['role'] ?? '', ['quan_tri', 'nhan_vien', 'dieu_hanh', 'phong_ve', 'logistics', 'marketing'], true)) {
+    unset($_SESSION['account']);
+    header('Location: ../../Website_Manage/admin/login.php', true, 302);
     exit;
 }
-if (!empty($_SESSION['account']['id']) && !$isStaffLogin) {
+if (!empty($_SESSION['account']['id'])) {
     header('Location: Index.php', true, 302);
     exit;
 }
 
 require_once __DIR__ . '/../backend/controllers/TaiKhoanController.php';
 
-$pageTitle = $isStaffLogin ? 'Đăng nhập nhân viên' : ($currentForm === 'register' ? 'Tạo tài khoản khách hàng' : 'Đăng nhập tài khoản');
-$pageDesc = $isStaffLogin
-    ? 'Đăng nhập để truy cập khu vực quản lý của nhân viên Tài Nguyên.'
-    : 'Đăng nhập hoặc tạo tài khoản để sử dụng các dịch vụ của Tài Nguyên.';
+$pageTitle = $currentForm === 'register' ? 'Tạo tài khoản khách hàng' : 'Đăng nhập tài khoản';
+$pageDesc = 'Đăng nhập hoặc tạo tài khoản để sử dụng các dịch vụ của Tài Nguyên.';
 ?>
 <!DOCTYPE html>
 <html lang="vi">
@@ -47,7 +44,7 @@ $pageDesc = $isStaffLogin
     <link rel="stylesheet" href="../assets/css/login.css">
     <script src="../assets/js/login.js" defer></script>
 </head>
-<body data-theme="dark" class="<?= $isStaffLogin ? 'staff-login' : '' ?>">
+<body data-theme="dark">
     <div class="login-orb login-orb-one" aria-hidden="true"></div>
     <div class="login-orb login-orb-two" aria-hidden="true"></div>
     <div class="login-orb login-orb-three" aria-hidden="true"></div>
@@ -79,38 +76,34 @@ $pageDesc = $isStaffLogin
             <div class="login-card-glow" aria-hidden="true"></div>
             <header class="login-card-header">
                 <span class="login-icon"><?= icon('bus', 30) ?></span>
-                <p class="login-eyebrow"><?= $isStaffLogin ? 'CỔNG NHÂN VIÊN' : 'TÀI KHOẢN TÀI NGUYÊN' ?></p>
-                <h1 id="authHeading"><?= $isStaffLogin ? 'Chào mừng trở lại' : ($currentForm === 'register' ? 'Tạo tài khoản mới' : 'Chào mừng trở lại') ?></h1>
-                <p id="authSubheading"><?= $isStaffLogin
-                    ? 'Đăng nhập để quản lý hoạt động vận tải.'
-                    : ($currentForm === 'register' ? 'Tạo tài khoản để quản lý vé và sử dụng dịch vụ.' : 'Đăng nhập để đặt vé và quản lý chuyến đi của bạn.') ?></p>
+                <p class="login-eyebrow">TÀI KHOẢN TÀI NGUYÊN</p>
+                <h1 id="authHeading"><?= $currentForm === 'register' ? 'Tạo tài khoản mới' : 'Chào mừng trở lại' ?></h1>
+                <p id="authSubheading"><?= $currentForm === 'register' ? 'Tạo tài khoản để quản lý vé và sử dụng dịch vụ.' : 'Đăng nhập để đặt vé và quản lý chuyến đi của bạn.' ?></p>
             </header>
 
-            <?php if (!$isStaffLogin): ?>
-                <div class="auth-tabs" role="tablist" aria-label="Đăng nhập hoặc tạo tài khoản">
-                    <span class="auth-tab-slider<?= $currentForm === 'register' ? ' is-register' : '' ?>" id="authTabSlider" aria-hidden="true"></span>
-                    <button class="auth-tab<?= $currentForm === 'login' ? ' is-active' : '' ?>" id="loginTab" type="button" role="tab" aria-selected="<?= $currentForm === 'login' ? 'true' : 'false' ?>" aria-controls="loginPanel">
-                        <?= icon('user', 17) ?> Đăng nhập
-                    </button>
-                    <button class="auth-tab<?= $currentForm === 'register' ? ' is-active' : '' ?>" id="registerTab" type="button" role="tab" aria-selected="<?= $currentForm === 'register' ? 'true' : 'false' ?>" aria-controls="registerPanel">
-                        <?= icon('edit', 17) ?> Tạo tài khoản
-                    </button>
-                </div>
-            <?php endif; ?>
+            <div class="auth-tabs" role="tablist" aria-label="Đăng nhập hoặc tạo tài khoản">
+                <span class="auth-tab-slider<?= $currentForm === 'register' ? ' is-register' : '' ?>" id="authTabSlider" aria-hidden="true"></span>
+                <button class="auth-tab<?= $currentForm === 'login' ? ' is-active' : '' ?>" id="loginTab" type="button" role="tab" aria-selected="<?= $currentForm === 'login' ? 'true' : 'false' ?>" aria-controls="loginPanel">
+                    <?= icon('user', 17) ?> Đăng nhập
+                </button>
+                <button class="auth-tab<?= $currentForm === 'register' ? ' is-active' : '' ?>" id="registerTab" type="button" role="tab" aria-selected="<?= $currentForm === 'register' ? 'true' : 'false' ?>" aria-controls="registerPanel">
+                    <?= icon('edit', 17) ?> Tạo tài khoản
+                </button>
+            </div>
 
             <div class="auth-forms">
-                <section class="auth-panel<?= $currentForm === 'login' ? ' is-active' : '' ?>" id="loginPanel" role="tabpanel" aria-labelledby="<?= $isStaffLogin ? 'authHeading' : 'loginTab' ?>"<?= $currentForm === 'login' ? '' : ' hidden' ?>>
-                    <form method="post" action="Login.php<?= $isStaffLogin ? '?area=staff' : '' ?>" class="auth-form">
+                <section class="auth-panel<?= $currentForm === 'login' ? ' is-active' : '' ?>" id="loginPanel" role="tabpanel" aria-labelledby="loginTab"<?= $currentForm === 'login' ? '' : ' hidden' ?>>
+                    <form method="post" action="Login.php" class="auth-form">
                         <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
                         <input type="hidden" name="action" value="login">
-                        <input type="hidden" name="area" value="<?= $isStaffLogin ? 'staff' : 'customer' ?>">
+                        <input type="hidden" name="area" value="customer">
                         <input type="hidden" name="next" value="<?= e($postLoginRedirect) ?>">
 
                         <div class="auth-field">
                             <label for="loginEmail">Email</label>
                             <div class="auth-input-wrap">
                                 <span class="field-icon"><?= icon('mail', 19) ?></span>
-                                <input type="email" id="loginEmail" name="email" class="auth-input" placeholder="admin@example.com" autocomplete="username" maxlength="150" required value="<?= old('email') ?>">
+                                <input type="email" id="loginEmail" name="email" class="auth-input" placeholder="tenban@example.com" autocomplete="username" maxlength="150" required value="<?= old('email') ?>">
                             </div>
                         </div>
 
@@ -125,31 +118,23 @@ $pageDesc = $isStaffLogin
 
                         <div class="auth-form-meta">
                             <label class="remember-option"><input type="checkbox" name="remember" value="1"><span>Ghi nhớ tôi</span></label>
-                            <?php if (!$isStaffLogin): ?><a class="forgot-link" href="#quen-mat-khau" id="forgotLink">Quên mật khẩu?</a><?php endif; ?>
+                            <a class="forgot-link" href="#quen-mat-khau" id="forgotLink">Quên mật khẩu?</a>
                         </div>
 
                         <button class="auth-submit" type="submit">
-                            <span class="submit-label"><?= $isStaffLogin ? 'Đăng nhập khu quản lý' : 'Đăng nhập' ?> <?= icon('chevron-down', 17) ?></span>
+                            <span class="submit-label">Đăng nhập <?= icon('chevron-down', 17) ?></span>
                             <span class="submit-spinner" aria-hidden="true"></span>
                         </button>
                     </form>
 
-                    <?php if (!$isStaffLogin): ?>
-                        <div class="demo-accounts">
-                            <strong>Tài khoản dùng thử</strong>
-                            <p>Tạo tài khoản khách hàng tại đây. Tài khoản nhân viên và quản trị cần được cấp riêng trên môi trường local.</p>
-                        </div>
-                    <?php else: ?>
-                        <div class="demo-accounts">
-                            <strong>Tài khoản quản trị mẫu</strong>
-                            <p>Email: <strong>admin@example.com</strong><br>Mật khẩu: <strong>12345678</strong></p>
-                        </div>
-                    <?php endif; ?>
+                    <div class="demo-accounts">
+                        <strong>Tài khoản dùng thử</strong>
+                        <p>Tạo tài khoản khách hàng tại đây. Tài khoản nhân viên và quản trị cần được cấp riêng trên môi trường local.</p>
+                    </div>
                 </section>
 
-                <?php if (!$isStaffLogin): ?>
-                    <section class="auth-panel<?= $currentForm === 'register' ? ' is-active' : '' ?>" id="registerPanel" role="tabpanel" aria-labelledby="registerTab"<?= $currentForm === 'register' ? '' : ' hidden' ?>>
-                        <form method="post" action="Login.php?mode=register" class="auth-form" id="registerForm">
+                <section class="auth-panel<?= $currentForm === 'register' ? ' is-active' : '' ?>" id="registerPanel" role="tabpanel" aria-labelledby="registerTab"<?= $currentForm === 'register' ? '' : ' hidden' ?>>
+                    <form method="post" action="Login.php?mode=register" class="auth-form" id="registerForm">
                             <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
                             <input type="hidden" name="action" value="register">
                             <input type="hidden" name="next" value="<?= e($postLoginRedirect) ?>">
@@ -202,27 +187,24 @@ $pageDesc = $isStaffLogin
                                 <span class="submit-label">Tạo tài khoản <?= icon('check', 17) ?></span>
                                 <span class="submit-spinner" aria-hidden="true"></span>
                             </button>
-                        </form>
-                    </section>
-                <?php endif; ?>
+                    </form>
+                </section>
             </div>
 
-            <p class="auth-back"><a href="Index.php">← Quay lại trang chủ</a></p>
+            <p class="auth-back"><a href="Index.php">← Quay lại trang chủ</a><span aria-hidden="true"> · </span><a href="../../Website_Manage/admin/login.php">Đăng nhập quản trị</a></p>
         </section>
         <p class="login-footer">© <?= date('Y') ?> <?= e($company['ten']) ?></p>
     </main>
 
-    <?php if (!$isStaffLogin): ?>
-        <div class="auth-modal" id="forgotModal" hidden>
-            <div class="modal-backdrop" data-close-modal></div>
-            <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="forgotHeading">
-                <button class="modal-close" type="button" data-close-modal aria-label="Đóng">×</button>
-                <h2 id="forgotHeading">Quên mật khẩu?</h2>
-                <p>Vui lòng liên hệ hotline để được nhân viên hỗ trợ cấp lại mật khẩu.</p>
-                <a class="modal-hotline" href="tel:<?= preg_replace('/\D/', '', $company['hotline']) ?>"><?= e($company['hotline']) ?></a>
-                <p class="modal-hours">Giờ làm việc: <?= e($company['gio_mo']) ?></p>
-            </section>
-        </div>
-    <?php endif; ?>
+    <div class="auth-modal" id="forgotModal" hidden>
+        <div class="modal-backdrop" data-close-modal></div>
+        <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="forgotHeading">
+            <button class="modal-close" type="button" data-close-modal aria-label="Đóng">×</button>
+            <h2 id="forgotHeading">Quên mật khẩu?</h2>
+            <p>Vui lòng liên hệ hotline để được nhân viên hỗ trợ cấp lại mật khẩu.</p>
+            <a class="modal-hotline" href="tel:<?= preg_replace('/\D/', '', $company['hotline']) ?>"><?= e($company['hotline']) ?></a>
+            <p class="modal-hours">Giờ làm việc: <?= e($company['gio_mo']) ?></p>
+        </section>
+    </div>
 </body>
 </html>

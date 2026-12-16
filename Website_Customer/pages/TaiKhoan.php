@@ -8,8 +8,9 @@
 require_once __DIR__ . '/../backend/bootstrap.php';
 
 // Khu vực hồ sơ chỉ dành cho tài khoản khách hàng.
-if (in_array($_SESSION['account']['role'] ?? '', ['quan_tri', 'nhan_vien'], true)) {
-    header('Location: ../../Website_Manage/admin/modules/bookings/bookings.php', true, 302);
+if (in_array($_SESSION['account']['role'] ?? '', ['quan_tri', 'nhan_vien', 'dieu_hanh', 'phong_ve', 'logistics', 'marketing'], true)) {
+    unset($_SESSION['account']);
+    header('Location: ../../Website_Manage/admin/login.php', true, 302);
     exit;
 }
 if (empty($_SESSION['account']['id'])) {

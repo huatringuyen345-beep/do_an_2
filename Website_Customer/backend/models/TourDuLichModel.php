@@ -9,6 +9,15 @@ class TourDuLichModel
         $this->conn = $conn;
     }
 
+    private function resolveImagePath(string $image): string
+    {
+        if (strpos($image, 'storage/') === 0) {
+            return '../../' . $image;
+        }
+
+        return $image;
+    }
+
     public function layTatCa(): array
     {
         $stmt = $this->conn->prepare(
@@ -30,12 +39,14 @@ class TourDuLichModel
                     'priority' => $row['uu_tien_nhom'] ?: null,
                     'routes' => [],
                 ];
+            } elseif ($groups[$groupTitle]['priority'] === null && !empty($row['uu_tien_nhom'])) {
+                $groups[$groupTitle]['priority'] = $row['uu_tien_nhom'];
             }
 
             $groups[$groupTitle]['routes'][] = [
                 'slug' => $row['slug'],
                 'title' => $row['ten_tour'],
-                'image' => $row['hinh_anh'],
+                'image' => $this->resolveImagePath((string)$row['hinh_anh']),
                 'places' => $row['diem_tham_quan'],
                 'vehicles' => $row['loai_xe'] ?: null,
                 'duration' => $row['thoi_luong'] ?: null,
@@ -56,11 +67,11 @@ class TourDuLichModel
                     diem_tham_quan, loai_xe, thoi_luong, ghi_chu, mo_ta
              FROM tour_du_lich
              WHERE trang_thai = 'hien_thi'
-               AND (slug = ? OR slug_tuyen = ?)
+               AND ((? <> '' AND slug = ?) OR (? <> '' AND slug_tuyen = ?))
              ORDER BY CASE WHEN slug = ? THEN 0 ELSE 1 END, thu_tu ASC
              LIMIT 1"
         );
-        $stmt->bind_param('sss', $slug, $routeSlug, $slug);
+        $stmt->bind_param('sssss', $slug, $slug, $routeSlug, $routeSlug, $slug);
         $stmt->execute();
         $row = $stmt->get_result()->fetch_assoc();
         $stmt->close();
@@ -70,7 +81,7 @@ class TourDuLichModel
         return [
             'slug' => $row['slug'],
             'title' => $row['ten_tour'],
-            'image' => $row['hinh_anh'],
+            'image' => $this->resolveImagePath((string)$row['hinh_anh']),
             'places' => $row['diem_tham_quan'],
             'vehicles' => $row['loai_xe'] ?: null,
             'duration' => $row['thoi_luong'] ?: null,

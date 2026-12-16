@@ -69,6 +69,7 @@ foreach ([
     '011_tour_descriptions.sql',
     '012_service_banners.sql',
     '013_customer_reviews.sql',
+    '014_staff_roles.sql',
 ] as $migrationFile) {
     $migrationPath = __DIR__ . '/../../../database/migrations/' . $migrationFile;
     $migration = file_get_contents($migrationPath);

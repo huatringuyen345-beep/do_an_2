@@ -17,6 +17,7 @@ require_once __DIR__ . '/helpers/security.php';
 require_once __DIR__ . '/helpers/auth.php';
 require_once __DIR__ . '/helpers/active_customers.php';
 require_once __DIR__ . '/helpers/icons.php';
+require_once __DIR__ . '/helpers/ui.php';
 try {
     record_active_customer_activity();
 } catch (RuntimeException | JsonException $error) {

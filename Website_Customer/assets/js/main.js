@@ -92,15 +92,63 @@
         if (search) search.addEventListener('input', apply);
     }
 
+    /* ----- Helper dùng chung cho thẻ <dialog> ----- */
+    var bindDialog = function (dialog, closeSelector, options) {
+        if (!dialog) return null;
+        var opts = options || {};
+
+        var openDialog = function () {
+            if (typeof dialog.showModal === 'function') {
+                dialog.showModal();
+            } else {
+                dialog.setAttribute('open', '');
+            }
+        };
+
+        var closeDialog = function (event) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            if (typeof dialog.close === 'function') {
+                dialog.close();
+            } else {
+                dialog.removeAttribute('open');
+                if (typeof opts.onClose === 'function') opts.onClose();
+            }
+        };
+
+        if (closeSelector) {
+            document.querySelectorAll(closeSelector).forEach(function (button) {
+                button.addEventListener('click', closeDialog);
+            });
+        }
+        if (typeof opts.onClose === 'function') {
+            dialog.addEventListener('close', opts.onClose);
+        }
+        dialog.addEventListener('click', function (event) {
+            if (event.target === dialog) closeDialog();
+        });
+
+        return { open: openDialog, close: closeDialog };
+    };
+
+    window.TaiNguyenUI = window.TaiNguyenUI || {};
+    window.TaiNguyenUI.bindDialog = bindDialog;
+
     /* ----- Danh sach chuyen trong lich trình ----- */
     var tripDialog = document.getElementById('tripDialog');
-    var tripDialogClose = document.getElementById('tripDialogClose');
     var tripDate = document.getElementById('tripDate');
     var tripDialogTitle = document.getElementById('tripDialogTitle');
     var tripDialogStatus = document.getElementById('tripDialogStatus');
     var tripDialogList = document.getElementById('tripDialogList');
     var selectedRoute = 'all';
     var dialogOpener = null;
+    var tripDialogController = bindDialog(tripDialog, '#tripDialogClose', {
+        onClose: function () {
+            if (dialogOpener && typeof dialogOpener.focus === 'function') dialogOpener.focus();
+        }
+    });
 
     var moneyFormatter = new Intl.NumberFormat('vi-VN');
 
@@ -111,17 +159,13 @@
     };
 
     var openTripDialog = function (routeSlug, routeName, opener) {
-        if (!tripDialog) return;
+        if (!tripDialogController) return;
         selectedRoute = routeSlug || 'all';
         dialogOpener = opener || null;
         tripDialogTitle.textContent = routeName
             ? 'Chuyến đi: Bạc Liêu – ' + routeName
             : 'Danh sách chuyến đi miền Nam';
-        if (typeof tripDialog.showModal === 'function') {
-            tripDialog.showModal();
-        } else {
-            tripDialog.setAttribute('open', '');
-        }
+        tripDialogController.open();
         loadTrips();
     };
 
@@ -177,28 +221,5 @@
     });
 
     if (tripDate) tripDate.addEventListener('change', loadTrips);
-    if (tripDialogClose && tripDialog) {
-        tripDialogClose.addEventListener('click', function (event) {
-            event.preventDefault();
-            event.stopPropagation();
-            if (typeof tripDialog.close === 'function') {
-                tripDialog.close();
-            } else {
-                tripDialog.removeAttribute('open');
-                if (dialogOpener && typeof dialogOpener.focus === 'function') dialogOpener.focus();
-            }
-        });
-    }
-    if (tripDialog) {
-        tripDialog.addEventListener('close', function () {
-            if (dialogOpener && typeof dialogOpener.focus === 'function') dialogOpener.focus();
-        });
-        tripDialog.addEventListener('click', function (event) {
-            if (event.target === tripDialog) {
-                if (typeof tripDialog.close === 'function') tripDialog.close();
-                else tripDialog.removeAttribute('open');
-            }
-        });
-    }
 
 })();

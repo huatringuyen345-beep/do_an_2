@@ -42,7 +42,11 @@ $pageDesc  = $pageDesc ?? 'Nhà xe Tài Nguyên: đặt vé online, xe ghế ng�
 
 $roleNames = [
     'quan_tri'   => 'Quản trị viên',
-    'nhan_vien'  => 'Nhân viên',
+    'nhan_vien'  => 'Nhân viên chưa phân nhiệm vụ',
+    'dieu_hanh'  => 'Điều hành',
+    'phong_ve'   => 'Phòng vé & chăm sóc khách hàng',
+    'logistics'  => 'Logistics',
+    'marketing'  => 'Marketing & nội dung',
     'khach_hang' => 'Khách hàng',
 ];
 ?>
@@ -172,7 +176,7 @@ $roleNames = [
                 <?php elseif ($account): ?>
                     <!-- Trạng thái ĐÃ ĐĂNG NHẬP (Nhân viên / Quản trị) -->
                     <div class="guest-auth-group">
-                        <a class="btn-auth-link" href="../../Website_Manage/admin/modules/bookings/bookings.php">
+                        <a class="btn-auth-link" href="../../Website_Manage/admin/login.php">
                             <?= icon('user', 16) ?> <span>Khu vực nhân viên</span>
                         </a>
                         <form method="post" action="Logout.php">

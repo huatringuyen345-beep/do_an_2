@@ -4,8 +4,8 @@ declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
-const MAX_CUSTOMERS = 3;
-const MAX_STAFF = 1;
+const MAX_CUSTOMERS = 20;
+const MAX_STAFF = 4;
 const MAX_REQUESTS_PER_BOT = 20;
 
 function respond(array $data, int $status = 200): never
@@ -601,9 +601,9 @@ if ($action === 'start') {
     $staff = filter_var($body['staff'] ?? null, FILTER_VALIDATE_INT);
     if ($customers === false || $customers < 1 || $customers > MAX_CUSTOMERS
         || $staff === false || $staff < 0 || $staff > MAX_STAFF) {
-        respond(['error' => 'Giới hạn: 1-3 khách hàng và 0-1 nhân viên.'], 400);
+        respond(['error' => 'Giới hạn: 1-20 khách hàng và 0-4 nhân viên.'], 400);
     }
-    if ($staff === 1 && (!getenv('LOAD_TEST_STAFF_EMAIL') || !getenv('LOAD_TEST_STAFF_PASSWORD'))) {
+    if ($staff >= 1 && (!getenv('LOAD_TEST_STAFF_EMAIL') || !getenv('LOAD_TEST_STAFF_PASSWORD'))) {
         respond(['error' => 'Hãy cấu hình LOAD_TEST_STAFF_EMAIL và LOAD_TEST_STAFF_PASSWORD trong Apache để chạy bot nhân viên.'], 400);
     }
 
@@ -636,8 +636,8 @@ if ($action === 'start') {
     for ($i = 1; $i <= $customers; $i++) {
         $bots['K' . $i] = 'customer';
     }
-    if ($staff === 1) {
-        $bots['NV1'] = 'staff';
+    for ($i = 1; $i <= $staff; $i++) {
+        $bots['NV' . $i] = 'staff';
     }
     $_SESSION['load_test_run'] = [
         'token' => $token,
@@ -715,7 +715,10 @@ $allowedPaths = [
     '/Website_Customer/pages/DatVe.php',
     '/Website_Customer/pages/ThanhToan.php',
     '/Website_Customer/pages/LienHe.php',
-    '/Website_Manage/admin/modules/bookings/bookings.php',
+\1    '/Website_Manage/admin/modules/payments/payments.php',
+    '/Website_Manage/admin/modules/trips/trips.php',
+    '/Website_Manage/admin/modules/services/services.php',
+    '/Website_Manage/admin/modules/news/news.php',
 ];
 
 if (!isset($run['bots'][$botId]) || $run['bots'][$botId] !== $kind) {
