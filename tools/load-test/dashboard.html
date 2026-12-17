@@ -9,87 +9,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Inter', sans-serif; background: radial-gradient(circle at 8% 0%, #dbeafe 0, transparent 30%), radial-gradient(circle at 95% 12%, #d1fae5 0, transparent 24%), linear-gradient(135deg,#f8fafc,#eef2ff 55%,#ecfdf5); color: #111827; }
-    .mono { font-family: 'JetBrains Mono', monospace; }
-
-    .log-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
-    .log-scroll::-webkit-scrollbar-track { background: #F9FAFB; }
-    .log-scroll::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 9999px; }
-
-    .dashboard-shell { backdrop-filter: blur(18px); }
-    .quick-panel { transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease; }
-    .quick-panel:hover { border-color: #cbd5e1; box-shadow: 0 10px 26px -18px rgba(15,23,42,.35); transform: translateY(-1px); }
-    .quick-panel.is-open { border-color: #94a3b8; box-shadow: 0 12px 30px -22px rgba(15,23,42,.4); }
-    .quick-panel-toggle[aria-expanded="true"] .quick-chevron { transform: rotate(180deg); }
-    .quick-chevron { transition: transform .2s ease; }
-    .agent-mini { min-width: 0; }
-    .agent-mini .agent-subtitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    @media (max-width: 640px) { .agent-mini .agent-subtitle { display: none; } }
-
-    /* Hiệu ứng cụm cha (Collapsible Module) */
-    .module-card {
-      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-      position: relative;
-    }
-    .module-card.is-working {
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--mc) 30%, transparent);
-      border-color: var(--mc);
-    }
-
-    /* Tooltip khi hover vào nút cha */
-    .module-tooltip {
-      visibility: hidden;
-      opacity: 0;
-      transform: translateY(6px);
-      transition: all 0.18s ease;
-      pointer-events: none;
-    }
-    .module-header:hover .module-tooltip {
-      visibility: visible;
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    /* Nút con bên trong khi mở rộng */
-    .sub-node {
-      transition: all 0.2s ease;
-    }
-    .sub-node[data-s="working"] {
-      background-color: #111827 !important;
-      color: #ffffff !important;
-      border-color: #111827 !important;
-      transform: scale(1.03);
-      box-shadow: 0 4px 10px -2px rgba(0,0,0,0.2);
-    }
-    .sub-node[data-s="success"] {
-      background-color: #ecfdf5 !important;
-      color: #047857 !important;
-      border-color: #10b981 !important;
-    }
-    .sub-node[data-s="redirect"] {
-      background-color: #fffbeb !important;
-      color: #b45309 !important;
-      border-color: #f59e0b !important;
-    }
-    .sub-node[data-s="error"] {
-      background-color: #fff1f2 !important;
-      color: #be123c !important;
-      border-color: #f43f5e !important;
-    }
-
-    /* Đường nối ngang giữa các bước con */
-    .flow-chain {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-
-    /* ===== LIVE FLOW · cinematic dark UI ===== */
     :root { color-scheme: dark; }
     html { scroll-behavior: smooth; }
     body {
+      font-family: 'Inter', sans-serif;
       color: #e6f2ff !important;
       background:
         radial-gradient(ellipse at 12% 8%, rgba(0, 225, 207, .16), transparent 34%),
@@ -104,13 +27,28 @@
                   linear-gradient(115deg, transparent 20%, rgba(0, 220, 205, .08) 48%, transparent 72%);
       filter: blur(18px); opacity: .42; animation: auroraDrift 38s ease-in-out infinite alternate;
     }
-    @keyframes auroraDrift { from { transform: translate3d(-.7%,0,0) rotate(-.7deg); } to { transform: translate3d(.7%,.5%,0) rotate(.7deg); } }
-    @keyframes softPulse { 0%,100% { opacity: .72; filter: drop-shadow(0 0 4px currentColor); } 50% { opacity: 1; filter: drop-shadow(0 0 11px currentColor); } }
-    @keyframes cardEnter { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes borderGlow { 0%,100% { box-shadow: 0 0 0 1px rgba(45,212,191,.18), 0 0 18px rgba(45,212,191,.06); } 50% { box-shadow: 0 0 0 1px rgba(168,85,247,.32), 0 0 25px rgba(168,85,247,.11); } }
+    @keyframes auroraDrift {
+      from { transform: translate3d(-.7%,0,0) rotate(-.7deg); }
+      to { transform: translate3d(.7%,.5%,0) rotate(.7deg); }
+    }
+
+    .mono { font-family: 'JetBrains Mono', monospace; letter-spacing: .025em; }
+    .log-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .log-scroll::-webkit-scrollbar-track { background: #0b1530 !important; }
+    .log-scroll::-webkit-scrollbar-thumb { background: #31506d !important; border-radius: 9999px; }
+
+    .quick-panel { transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease; }
+    .quick-panel:hover { border-color: rgba(65,230,216,.58) !important; box-shadow: 0 12px 32px rgba(0,0,0,.28), 0 0 20px rgba(45,212,191,.1) !important; transform: translateY(-1px); }
+    .quick-panel.is-open { border-color: rgba(45,212,191,.65) !important; }
+    .quick-panel-toggle[aria-expanded="true"] .quick-chevron { transform: rotate(180deg); }
+    .quick-chevron { transition: transform .2s ease; color: #75a9c5 !important; }
+    .agent-mini { min-width: 0; }
+    .agent-mini .agent-subtitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 640px) { .agent-mini .agent-subtitle { display: none; } }
 
     #dashboard-root {
-      color: #e6f2ff !important; background: rgba(7, 13, 32, .94) !important;
+      color: #e6f2ff !important;
+      background: rgba(7, 13, 32, .94) !important;
       border: 1px solid rgba(107, 232, 232, .22) !important;
       border-radius: 24px !important;
       box-shadow: 0 28px 100px rgba(0,0,0,.56), 0 0 55px rgba(22,213,201,.08) !important;
@@ -138,26 +76,12 @@
       color: #e5f3ff !important;
       box-shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 12px 34px rgba(0,0,0,.18);
     }
-    #dashboard-root .quick-panel:hover { border-color: rgba(65,230,216,.58) !important; box-shadow: 0 12px 32px rgba(0,0,0,.28), 0 0 20px rgba(45,212,191,.1) !important; }
-    #dashboard-root .quick-panel.is-open { border-color: rgba(45,212,191,.65) !important; }
-    #dashboard-root .module-card { animation: none !important; }
-    #dashboard-root .module-card.is-working { border-color: var(--mc) !important; animation: none !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--mc) 20%, transparent), 0 8px 22px rgba(0,0,0,.18) !important; }
+    #dashboard-root .quick-panel, #dashboard-root section { border-radius: 16px !important; }
     #dashboard-root .module-header:hover,
     #dashboard-root .quick-panel-toggle:hover { background: rgba(47, 69, 111, .28) !important; }
     #dashboard-root .module-card .border-t,
     #dashboard-root .quick-panel .border-t { border-color: rgba(113, 170, 205, .18) !important; }
-    #dashboard-root .module-card .bg-gray-50\/40 { background: rgba(7, 15, 34, .72) !important; }
-    #dashboard-root .sub-node {
-      background: rgba(13, 31, 53, .92) !important; border-color: rgba(77, 190, 204, .35) !important;
-      color: #c7e8f4 !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
-    }
-    #dashboard-root .sub-node[data-s="working"] {
-      background: linear-gradient(110deg, #062f3c, #17224a) !important; color: #efffff !important;
-      border-color: rgba(56,232,213,.78) !important; box-shadow: 0 0 7px rgba(45,212,191,.13) !important; transform: none !important;
-    }
-    #dashboard-root .sub-node[data-s="success"] { background: rgba(5, 55, 54, .9) !important; color: #7fffe2 !important; border-color: #24d6ae !important; }
-    #dashboard-root .sub-node[data-s="redirect"] { background: rgba(65, 42, 12, .9) !important; color: #ffd58a !important; border-color: #edac45 !important; }
-    #dashboard-root .sub-node[data-s="error"] { background: rgba(66, 15, 42, .92) !important; color: #ff9bbd !important; border-color: #fb4e89 !important; }
+
     #dashboard-root .text-gray-900, #dashboard-root .text-gray-800,
     #dashboard-root .text-slate-950, #dashboard-root .text-slate-900,
     #dashboard-root .text-slate-800, #dashboard-root .text-gray-700,
@@ -171,151 +95,153 @@
     #dashboard-root .bg-slate-900 { background: #101d38 !important; }
     #dashboard-root .text-indigo-600 { color: #54e7df !important; }
     #dashboard-root .text-indigo-500 { color: #a78bfa !important; }
+
     #dashboard-root .role-tab { border: 1px solid rgba(120,160,202,.24); }
-    #dashboard-root .role-tab.bg-slate-900 { background: linear-gradient(100deg,#0c5964,#35265f) !important; border-color: rgba(65,230,216,.6) !important; color: white !important; box-shadow: 0 0 18px rgba(45,212,191,.13); }
+    #dashboard-root .role-tab.is-active-tab {
+      background: linear-gradient(100deg,#0c5964,#35265f) !important;
+      border-color: rgba(65,230,216,.6) !important;
+      color: white !important;
+      box-shadow: 0 0 18px rgba(45,212,191,.13);
+    }
     #dashboard-root button { transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease, background .18s ease; }
     #dashboard-root button:hover { filter: brightness(1.12); }
     #dashboard-root button:active { transform: translateY(1px) scale(.985); }
     #dashboard-root input[type="number"] { color: #9bf5ec !important; }
     #dashboard-root input[type="checkbox"] { accent-color: #2dd4bf; }
-    #dashboard-root .module-tooltip { background: #0a1429 !important; border-color: rgba(45,212,191,.35) !important; box-shadow: 0 12px 34px rgba(0,0,0,.45); }
     #dashboard-root #terminal-log { background: #030712 !important; border: 1px solid rgba(94, 234, 212, .18); }
-    #dashboard-root .quick-chevron { color: #75a9c5 !important; }
-    #dashboard-root #btn-toggle-run { background: linear-gradient(135deg,#0c5260,#30275d) !important; border-color: rgba(85,232,222,.45) !important; box-shadow: 0 0 24px rgba(45,212,191,.18) !important; }
+    #dashboard-root #btn-toggle-run {
+      background: linear-gradient(135deg,#0c5260,#30275d) !important;
+      border-color: rgba(85,232,222,.45) !important;
+      box-shadow: 0 0 24px rgba(45,212,191,.18) !important;
+    }
     #dashboard-root #btn-toggle-run:hover { background: linear-gradient(135deg,#087f82,#6942a8) !important; }
-    #dashboard-root .module-tooltip { z-index: 40; }
-    .log-scroll::-webkit-scrollbar-track { background: #0b1530 !important; }
-    .log-scroll::-webkit-scrollbar-thumb { background: #31506d !important; }
-    #dashboard-root .quick-panel, #dashboard-root section { border-radius: 16px !important; }
-    #dashboard-root .mono { letter-spacing: .025em; }
-    #dashboard-root h1, #dashboard-root h2 { text-shadow: 0 0 22px rgba(69,229,218,.12); }
-    /* Chuyen dong nhe: tranh chop/tat lien tuc khi nhieu bot cap nhat */
-    #dashboard-root .animate-ping,
-    #dashboard-root .animate-pulse {
-      animation: none !important;
-      opacity: .92 !important;
-    }
-    #dashboard-root .module-card,
-    #dashboard-root .quick-panel,
-    #dashboard-root .sub-node,
-    #dashboard-root button {
-      transition-duration: .32s !important;
-      transition-timing-function: ease !important;
-    }
-    #dashboard-root .module-card.is-working,
-    #dashboard-root .sub-node[data-s="working"] {
-      animation: none !important;
-    }
-    #dashboard-root .sub-node[data-s="working"] { transform: none !important; }
-    #dashboard-root .animate-ping { color: #4fffe0; }
     #dashboard-root #active-step-pill { background: rgba(6, 78, 79, .55) !important; color: #7fffe6 !important; border: 1px solid rgba(45,212,191,.35); }
-    @media (max-width: 700px) {
-      body { padding: 8px !important; }
-      #dashboard-root { border-radius: 16px !important; }
-      #dashboard-root > div:first-child { padding: 12px !important; }
-      #dashboard-root section { padding: 12px !important; }
-      #dashboard-root .module-header { padding: 11px !important; }
-      #dashboard-root .flow-chain { gap: 6px; }
-      #dashboard-root .sub-node { font-size: 10px !important; }
+    #dashboard-root h1, #dashboard-root h2 { text-shadow: 0 0 22px rgba(69,229,218,.12); }
+
+    .agent-mini.is-live-agent {
+      border-color: rgba(45, 212, 191, 0.7) !important;
+      box-shadow: 0 0 18px rgba(45, 212, 191, 0.16) !important;
     }
 
-    /* ===== ONE CONTINUOUS CUSTOMER FLOW · dashed track + travelling dot ===== */
-    #dashboard-root .customer-flow-shell { position: relative; padding: 2px 2px 4px; }
-    #dashboard-root .customer-flow-heading {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 9px;
-      margin: 0 0 14px 2px;
+    /* ===== VISUAL NODE GRAPH MODE (LIVE FLOW SVG) ===== */
+    .node-graph-canvas {
+      position: relative;
+      border-radius: 22px;
+      padding: 18px 20px 16px;
+      background-color: #050b1b;
+      background-image:
+        radial-gradient(ellipse at 50% 0%, rgba(45,212,191,.07), transparent 55%),
+        radial-gradient(rgba(125,179,214,.13) 1px, transparent 1px);
+      background-size: 100% 100%, 22px 22px;
+      border: 1px solid rgba(94,234,212,.2);
+      overflow: hidden;
     }
-    #dashboard-root .customer-flow-kicker {
-      color: #72e9df; font: 700 10px 'JetBrains Mono', monospace;
-      letter-spacing: .13em;
+    #node-graph-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; overflow: visible; }
+    #wire-badges-layer { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+
+    .gg-bar { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-bottom: 26px; }
+    .gg-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 500 11px 'Inter', sans-serif; color: #8fa6c2; }
+    .gg-steps b { font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(21,40,70,.75); border: 1px solid rgba(112,166,205,.22); color: #c9e0f0; }
+    .gg-steps i { font-style: normal; color: #4f7088; }
+    .gg-now { font: 600 11px 'JetBrains Mono', monospace; color: #7fffe6; display: inline-flex; align-items: center; gap: 7px; }
+    .gg-now::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #475b73; }
+    .gg-now.is-live::before { background: #2dd4bf; box-shadow: 0 0 0 4px rgba(45,212,191,.18); animation: ringPulse 1.6s ease-out infinite; }
+
+    .gg-stack { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 72px; }
+    .gg-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 768px) {
+      .gg-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+      .gg-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
     }
-    #dashboard-root .customer-flow-caption { color: #8fa9c2; font-size: 11px; }
-    #dashboard-root .customer-flow-track-wrap { position: relative; }
-    #dashboard-root .customer-flow-grid {
-      position: relative; z-index: 1;
-      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px;
+    .gg-hubs { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 44px 150px; }
+    .gg-legend { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 26px; padding-top: 12px; border-top: 1px solid rgba(117,162,196,.14); font: 500 10.5px 'Inter', sans-serif; color: #7f98b3; }
+    .gg-legend span { display: inline-flex; align-items: center; gap: 7px; }
+    .gg-legend i { width: 18px; height: 0; border-top: 2px solid; }
+    .gg-legend i.idle { border-top: 2px dotted #5f7d99; }
+    .gg-legend i.run { border-color: #2dd4bf; }
+    .gg-legend i.redir { border-color: #f59e0b; }
+
+    .hub-node {
+      position: relative; z-index: 2; min-width: 156px; padding: 14px 18px 13px; border-radius: 20px;
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px;
+      background: linear-gradient(160deg, #11264a, #0a1428);
+      border: 1.5px solid rgba(125,179,214,.32);
+      transition: border-color .25s ease, box-shadow .25s ease;
     }
-    #dashboard-root .customer-flow-track {
-      position: absolute; z-index: 0; top: 11px; left: 10%; right: 10%;
-      border-top: 2px dashed rgba(77, 199, 208, .42);
-      pointer-events: none;
+    .hub-node .hub-ico { font-size: 20px; line-height: 1; margin-bottom: 3px; }
+    .hub-node .hub-name { font: 600 13px 'Inter', sans-serif; color: #eaf5ff; }
+    .hub-node .hub-sub { font: 600 10px 'JetBrains Mono', monospace; color: #8fa6c2; }
+    .hub-node.is-live-green { border-color: #10b981; box-shadow: 0 0 0 6px rgba(16,185,129,.12), 0 0 30px rgba(16,185,129,.35); }
+    .hub-node.is-live-green .hub-sub { color: #6ee7b7; }
+    .hub-node.is-live-amber { border-color: #f59e0b; box-shadow: 0 0 0 6px rgba(245,158,11,.12), 0 0 28px rgba(245,158,11,.34); }
+    .hub-node.is-live-amber .hub-sub { color: #fcd34d; }
+
+    .graph-node-card {
+      position: relative; z-index: 2; border-radius: 16px; padding: 13px 14px 14px;
+      background: linear-gradient(165deg, color-mix(in srgb, var(--mc, #2dd4bf) 9%, #0c1830), #09112a 70%);
+      border: 1px solid rgba(112,166,205,.2);
+      border-top: 3px solid color-mix(in srgb, var(--mc, #2dd4bf) 75%, #0b1530);
+      transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
     }
-    #dashboard-root .customer-flow-runner {
-      position: absolute; top: -4px; left: 0; width: 7px; height: 7px;
-      border-radius: 50%; background: #70eee2;
-      box-shadow: 0 0 7px rgba(75, 226, 216, .55);
-      transform: translateX(-50%);
-      animation: customerDotTravel 7s ease-in-out infinite alternate;
+    .graph-node-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--mc) 45%, transparent); }
+    .graph-node-card.is-working {
+      border-color: color-mix(in srgb, var(--mc, #2dd4bf) 70%, transparent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--mc, #2dd4bf) 18%, transparent), 0 14px 30px rgba(0,0,0,.4);
     }
-    @keyframes customerDotTravel {
-      0% { left: 0%; opacity: .72; }
-      100% { left: 100%; opacity: 1; }
+    .graph-node-card::after {
+      content: ""; position: absolute; left: 50%; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%;
+      background: #0a1226; border: 2px solid color-mix(in srgb, var(--mc) 80%, #fff 0%);
     }
-    #dashboard-root .customer-flow-step { position: relative; min-width: 0; padding-top: 29px; }
-    #dashboard-root .customer-flow-marker {
-      position: absolute; top: 0; left: 50%; transform: translateX(-50%);
-      display: grid; place-items: center; width: 23px; height: 23px;
-      border-radius: 50%; border: 1px solid rgba(91, 222, 219, .55);
-      background: #0c2038; color: #a8f5ee;
-      font: 700 9px 'JetBrains Mono', monospace;
-      box-shadow: 0 0 0 4px rgba(7, 16, 35, .92);
+    .graph-node-card[data-tier="top"]::after { bottom: -6px; }
+    .graph-node-card[data-tier="bottom"]::after { top: -9px; }
+    .gn-branches { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: visible; }
+    .gn-head, .gn-pills { position: relative; z-index: 1; }
+    .graph-node-card[data-tier="top"] { padding-bottom: 26px; }
+    .graph-node-card[data-tier="bottom"] .gn-head { margin-bottom: 20px; }
+    .gn-head { display: flex; align-items: center; gap: 10px; margin-bottom: 11px; }
+    .gn-badge {
+      flex: 0 0 auto; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px;
+      font: 700 12px 'JetBrains Mono', monospace; color: #fff;
+      background: color-mix(in srgb, var(--mc) 32%, #0b1530); border: 1px solid color-mix(in srgb, var(--mc) 60%, transparent);
     }
-    #dashboard-root .customer-flow-step .module-card { height: 100%; }
-    #dashboard-root .customer-flow-step .module-header { min-height: 90px; align-items: flex-start; }
-    #dashboard-root .customer-flow-step .module-header > div:first-child { min-width: 0; }
-    #dashboard-root .customer-flow-step .module-header > div:first-child > div { white-space: normal; }
-    #dashboard-root .customer-flow-step .module-header p { white-space: normal; line-height: 1.45; }
-    #dashboard-root .flow-chain { gap: 7px; }
-    #dashboard-root .flow-link {
-      position: relative; display: inline-block; flex: 0 0 20px; width: 20px;
-      height: 1px; margin: 0 1px; align-self: center;
-      border-top: 1.5px dashed rgba(88, 183, 198, .62);
+    .gn-titles { min-width: 0; flex: 1 1 auto; }
+    .gn-title { font: 650 13px/1.25 'Inter', sans-serif; color: #f0f7ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gn-sub { margin-top: 2px; font: 400 10.5px/1.3 'Inter', sans-serif; color: #8398b4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gn-status {
+      flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px;
+      font: 600 9.5px 'JetBrains Mono', monospace; color: #7f98b3; background: rgba(44,65,94,.4); border: 1px solid rgba(121,162,196,.16);
     }
-    #dashboard-root .flow-link-dot {
-      position: absolute; left: 0; top: -3px; width: 5px; height: 5px;
-      border-radius: 50%; background: #7ce6dd;
-      box-shadow: 0 0 5px rgba(80, 221, 213, .4);
-      animation: connectorDotTravel 2.8s ease-in-out infinite alternate;
+    .gn-status.is-live { color: #8cf0dc; background: rgba(16,120,100,.28); border-color: rgba(45,212,191,.45); }
+    .gn-status.is-live i { width: 6px; height: 6px; border-radius: 50%; background: #2dd4bf; animation: ringPulse 1.6s ease-out infinite; }
+    .gn-status.is-done { color: #a7e8cb; border-color: rgba(71,174,132,.3); background: rgba(28,77,66,.3); }
+    .gn-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .mini-pill {
+      font: 500 11px 'Inter', sans-serif; padding: 4px 9px; border-radius: 8px;
+      background: rgba(18,38,68,.85); border: 1px solid rgba(94,168,204,.2); color: #bcd6e8;
+      transition: background .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease;
     }
-    @keyframes connectorDotTravel {
-      from { left: 0; opacity: .72; }
-      to { left: calc(100% - 5px); opacity: 1; }
+    .mini-pill .pill-count { margin-left: 5px; font: 600 9.5px 'JetBrains Mono', monospace; opacity: .65; }
+    .mini-pill[data-s="working"] { background: #0d4a54; border-color: #2dd4bf; color: #fff; box-shadow: 0 0 12px rgba(45,212,191,.4); }
+    .mini-pill[data-s="success"] { border-color: rgba(16,185,129,.7); color: #86efc6; background: rgba(12,60,53,.5); }
+    .mini-pill[data-s="redirect"] { border-color: rgba(245,158,11,.7); color: #fcd34d; background: rgba(67,48,17,.5); }
+    .mini-pill[data-s="error"] { border-color: rgba(244,63,94,.7); color: #fda4af; background: rgba(68,24,43,.5); }
+
+    .flow-wire { fill: none; stroke: rgba(125,179,214,.32); stroke-width: 1.6; stroke-dasharray: 1 7; stroke-linecap: round; }
+    .flow-wire.is-active { stroke-dasharray: 7 6; stroke-width: 2.4; stroke-linecap: butt; animation: none; }
+    .flow-glow { fill: none; stroke-width: 9; opacity: .16; stroke-linecap: round; }
+    .wire-badge {
+      position: absolute; transform: translate(-50%, -50%); padding: 3px 10px; border-radius: 999px;
+      font: 700 9.5px 'JetBrains Mono', monospace; background: #07192c; color: #7fffe6;
+      border: 1px solid rgba(45,212,191,.5); box-shadow: 0 4px 14px rgba(0,0,0,.5); white-space: nowrap;
     }
-    @media (max-width: 1100px) and (min-width: 701px) {
-      #dashboard-root .customer-flow-shell { overflow-x: auto; padding-bottom: 10px; }
-      #dashboard-root .customer-flow-track-wrap { min-width: 1230px; }
-    }
-    @media (max-width: 700px) {
-      #dashboard-root .customer-flow-track-wrap { padding-left: 0; }
-      #dashboard-root .customer-flow-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-      #dashboard-root .customer-flow-track {
-        top: 11px; bottom: 12px; left: 11px; right: auto; height: auto;
-        border-top: 0; border-left: 2px dashed rgba(77, 199, 208, .42);
-      }
-      #dashboard-root .customer-flow-runner {
-        top: 0; left: -4px; transform: translateY(-50%);
-        animation-name: customerDotTravelVertical;
-      }
-      @keyframes customerDotTravelVertical {
-        0% { top: 0%; }
-        100% { top: 100%; }
-      }
-      #dashboard-root .customer-flow-step { padding: 0 0 0 31px; }
-      #dashboard-root .customer-flow-marker { top: 13px; left: 11px; transform: translate(-50%, -50%); }
-      #dashboard-root .customer-flow-step .module-header { min-height: 0; }
-    }
+    @keyframes wireDashFlow { to { stroke-dashoffset: -26; } }
+    @keyframes ringPulse { 0% { box-shadow: 0 0 0 0 rgba(45,212,191,.5); } 100% { box-shadow: 0 0 0 7px rgba(45,212,191,0); } }
     @media (prefers-reduced-motion: reduce) {
-      #dashboard-root .customer-flow-runner,
-      #dashboard-root .flow-link-dot { animation: none !important; }
+      .flow-wire.is-active, .gn-status.is-live i, .gg-now.is-live::before { animation: none; }
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
-    }
-
-
-
-    /* ===== CLEAN SINGLE JOURNEY TIMELINE ===== */
+    /* ===== LIST TIMELINE VIEW MODE ===== */
     #dashboard-root .journey-shell {
       position: relative;
       max-width: 1180px;
@@ -324,7 +250,6 @@
       border: 1px solid rgba(104, 176, 205, .20);
       border-radius: 22px;
       background: linear-gradient(145deg, rgba(9, 20, 40, .98), rgba(10, 15, 34, .98));
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 18px 44px rgba(0,0,0,.22);
     }
     #dashboard-root .journey-intro {
       display: flex;
@@ -344,95 +269,39 @@
       letter-spacing: .16em;
     }
     #dashboard-root .journey-live-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #66d7c9;
-      box-shadow: 0 0 0 3px rgba(102,215,201,.10);
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #66d7c9; box-shadow: 0 0 0 3px rgba(102,215,201,.10);
     }
     #dashboard-root .journey-title {
-      margin: 7px 0 0;
-      color: #f0f6ff;
-      font-size: clamp(17px, 2vw, 22px);
-      line-height: 1.25;
-      font-weight: 750;
-      letter-spacing: -.025em;
-      text-shadow: none;
+      margin: 7px 0 0; color: #f0f6ff;
+      font-size: clamp(17px, 2vw, 22px); line-height: 1.25; font-weight: 750;
     }
-    #dashboard-root .journey-description {
-      margin: 5px 0 0;
-      color: #8fa6c2;
-      font-size: 11px;
-      line-height: 1.55;
-    }
+    #dashboard-root .journey-description { margin: 5px 0 0; color: #8fa6c2; font-size: 11px; }
     #dashboard-root .journey-total {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      padding: 9px 12px;
-      border: 1px solid rgba(88, 211, 208, .20);
-      border-radius: 12px;
-      background: rgba(21, 48, 66, .40);
-      flex: 0 0 auto;
+      display: flex; align-items: center; gap: 9px; padding: 9px 12px;
+      border: 1px solid rgba(88, 211, 208, .20); border-radius: 12px; background: rgba(21, 48, 66, .40);
     }
-    #dashboard-root .journey-total strong {
-      color: #82e5dc;
-      font: 700 23px 'JetBrains Mono', monospace;
-      line-height: 1;
-    }
-    #dashboard-root .journey-total span {
-      color: #8ea9c2;
-      font: 700 8px 'JetBrains Mono', monospace;
-      letter-spacing: .10em;
-    }
+    #dashboard-root .journey-total strong { color: #82e5dc; font: 700 23px 'JetBrains Mono', monospace; line-height: 1; }
+    #dashboard-root .journey-total span { color: #8ea9c2; font: 700 8px 'JetBrains Mono', monospace; letter-spacing: .10em; }
     #dashboard-root .journey-timeline { position: relative; padding: 13px 0 7px; }
     #dashboard-root .journey-rail {
-      position: absolute;
-      top: 34px;
-      bottom: 37px;
-      left: 21px;
-      width: 1px;
-      border-left: 2px dashed rgba(104, 201, 207, .42);
-      pointer-events: none;
-      z-index: 0;
+      position: absolute; top: 34px; bottom: 37px; left: 21px; width: 1px;
+      border-left: 2px dashed rgba(104, 201, 207, .42); pointer-events: none; z-index: 0;
     }
     #dashboard-root .journey-runner {
-      position: absolute;
-      top: 0;
-      left: -4px;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #7ce7df;
-      box-shadow: 0 0 0 3px rgba(124,231,223,.10), 0 0 9px rgba(124,231,223,.36);
+      position: absolute; top: 0; left: -4px; width: 7px; height: 7px; border-radius: 50%;
+      background: #7ce7df; box-shadow: 0 0 9px rgba(124,231,223,.36);
       animation: journeyRunnerTravel 10s ease-in-out infinite alternate;
     }
-    @keyframes journeyRunnerTravel {
-      from { top: 0%; }
-      to { top: 100%; }
-    }
+    @keyframes journeyRunnerTravel { from { top: 0%; } to { top: 100%; } }
     #dashboard-root .journey-steps { display: flex; flex-direction: column; gap: 11px; }
-    #dashboard-root .journey-step {
-      position: relative;
-      z-index: 1;
-      min-width: 0;
-      padding-left: 58px;
-    }
+    #dashboard-root .journey-step { position: relative; z-index: 1; min-width: 0; padding-left: 58px; }
     #dashboard-root .journey-marker {
-      position: absolute;
-      top: 26px;
-      left: 21px;
-      transform: translate(-50%, -50%);
-      display: grid;
-      place-items: center;
-      width: 31px;
-      height: 31px;
+      position: absolute; top: 26px; left: 21px; transform: translate(-50%, -50%);
+      display: grid; place-items: center; width: 31px; height: 31px;
       border: 1px solid color-mix(in srgb, var(--mc) 66%, #9ecad9 34%);
-      border-radius: 50%;
-      background: #101f38;
-      color: #d9f4f5;
-      box-shadow: 0 0 0 5px #0a1429;
-      font: 700 9px 'JetBrains Mono', monospace;
+      border-radius: 50%; background: #101f38; color: #d9f4f5;
+      box-shadow: 0 0 0 5px #0a1429; font: 700 9px 'JetBrains Mono', monospace;
     }
     #dashboard-root .journey-card {
       overflow: hidden;
@@ -440,261 +309,65 @@
       border-left: 3px solid color-mix(in srgb, var(--mc) 70%, #65c8d0 30%) !important;
       border-radius: 15px !important;
       background: linear-gradient(110deg, rgba(13, 27, 49, .98), rgba(13, 19, 41, .98)) !important;
-      box-shadow: 0 7px 19px rgba(0,0,0,.15) !important;
-      transition: border-color .25s ease, background .25s ease, box-shadow .25s ease;
     }
-    #dashboard-root .journey-card.is-working {
-      border-color: color-mix(in srgb, var(--mc) 62%, #82d9df 38%) !important;
-      box-shadow: 0 0 0 1px rgba(97,205,208,.10), 0 8px 22px rgba(0,0,0,.20) !important;
-    }
+    #dashboard-root .journey-card.is-working { border-color: color-mix(in srgb, var(--mc) 62%, #82d9df 38%) !important; }
     #dashboard-root .journey-card-header {
-      width: 100%;
-      min-height: 0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 18px;
-      padding: 15px 17px;
-      text-align: left;
-      background: transparent !important;
-      border: 0;
-      border-radius: 0;
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      gap: 18px; padding: 15px 17px; text-align: left; background: transparent !important; border: 0;
     }
-    #dashboard-root .journey-card-header:hover { background: rgba(54, 91, 121, .13) !important; }
     #dashboard-root .journey-heading-main { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-    #dashboard-root .journey-card-title {
-      color: #eef6ff;
-      font-size: 13px;
-      font-weight: 700;
-      line-height: 1.35;
-    }
-    #dashboard-root .journey-card-subtitle {
-      color: #91a8c3;
-      font-size: 10px;
-      font-weight: 400;
-      line-height: 1.45;
-    }
-    #dashboard-root .journey-card-meta {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 9px;
-      flex: 0 0 auto;
-    }
+    #dashboard-root .journey-card-title { color: #eef6ff; font-size: 13px; font-weight: 700; }
+    #dashboard-root .journey-card-subtitle { color: #91a8c3; font-size: 10px; }
+    #dashboard-root .journey-card-meta { display: flex; align-items: center; gap: 9px; flex: 0 0 auto; }
     #dashboard-root .journey-step-count,
     #dashboard-root .journey-status {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      white-space: nowrap;
-      border-radius: 999px;
-      padding: 5px 8px;
-      font: 600 9px 'JetBrains Mono', monospace;
-      color: #92aac5;
-      background: rgba(44, 65, 94, .42);
-      border: 1px solid rgba(121, 162, 196, .15);
+      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+      border-radius: 999px; padding: 5px 8px; font: 600 9px 'JetBrains Mono', monospace;
+      color: #92aac5; background: rgba(44, 65, 94, .42); border: 1px solid rgba(121, 162, 196, .15);
     }
-    #dashboard-root .journey-status.is-live {
-      color: #91e8dc;
-      background: rgba(19, 75, 75, .34);
-      border-color: rgba(71, 194, 179, .25);
-    }
-    #dashboard-root .journey-status.is-live i {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #65d6c5;
-    }
-    #dashboard-root .journey-status.is-done {
-      color: #b8d8c8;
-      background: rgba(28, 77, 66, .28);
-      border-color: rgba(71, 174, 132, .20);
-    }
+    #dashboard-root .journey-status.is-live { color: #91e8dc; background: rgba(19, 75, 75, .34); border-color: rgba(71, 194, 179, .25); }
+    #dashboard-root .journey-status.is-live i { width: 6px; height: 6px; border-radius: 50%; background: #65d6c5; }
+    #dashboard-root .journey-status.is-done { color: #b8d8c8; background: rgba(28, 77, 66, .28); border-color: rgba(71, 174, 132, .20); }
     #dashboard-root .journey-chevron {
-      display: grid;
-      place-items: center;
-      width: 25px;
-      height: 25px;
-      color: #91a9c4;
-      font-size: 17px;
-      line-height: 1;
-      border: 1px solid rgba(114, 155, 189, .19);
-      border-radius: 8px;
-      transform: rotate(0deg);
+      display: grid; place-items: center; width: 25px; height: 25px; color: #91a9c4;
+      font-size: 17px; border: 1px solid rgba(114, 155, 189, .19); border-radius: 8px;
       transition: transform .22s ease, color .22s ease;
     }
     #dashboard-root .journey-chevron.is-open { transform: rotate(180deg); color: #8fe5dc; }
-    #dashboard-root .journey-card-body {
-      padding: 0 16px 15px;
-      border-top: 1px solid rgba(115, 160, 192, .13);
-      background: rgba(5, 13, 29, .36);
-    }
-    #dashboard-root .journey-node-list {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-      gap: 7px;
-      padding-top: 13px;
-    }
+    #dashboard-root .journey-card-body { padding: 0 16px 15px; border-top: 1px solid rgba(115, 160, 192, .13); background: rgba(5, 13, 29, .36); }
+    #dashboard-root .journey-node-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 7px; padding-top: 13px; }
     #dashboard-root .journey-node {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      min-width: 0;
-      min-height: 38px;
-      padding: 8px 10px;
-      border: 1px solid rgba(91, 158, 182, .20);
-      border-radius: 9px;
-      background: rgba(14, 31, 52, .72);
-      color: #c8deed;
-      transition: background .22s ease, border-color .22s ease;
+      display: flex; align-items: center; gap: 9px; min-height: 38px; padding: 8px 10px;
+      border: 1px solid rgba(91, 158, 182, .20); border-radius: 9px; background: rgba(14, 31, 52, .72); color: #c8deed;
     }
-    #dashboard-root .journey-node-index {
-      flex: 0 0 auto;
-      color: #7196b2;
-      font: 600 9px 'JetBrains Mono', monospace;
-    }
-    #dashboard-root .journey-node-label {
-      min-width: 0;
-      flex: 1 1 auto;
-      color: inherit;
-      font-size: 10px;
-      line-height: 1.4;
-    }
-    #dashboard-root .journey-node-count {
-      flex: 0 0 auto;
-      color: #8edfd6;
-      font: 600 9px 'JetBrains Mono', monospace;
-    }
-    #dashboard-root .journey-node[data-s="working"] {
-      background: rgba(14, 68, 74, .56) !important;
-      color: #e3fffc !important;
-      border-color: rgba(91, 215, 207, .54) !important;
-      box-shadow: inset 0 0 0 1px rgba(91,215,207,.06) !important;
-    }
-    #dashboard-root .journey-node[data-s="success"] {
-      background: rgba(12, 60, 53, .55) !important;
-      color: #a7efdc !important;
-      border-color: rgba(71, 190, 153, .42) !important;
-    }
-    #dashboard-root .journey-node[data-s="redirect"] {
-      background: rgba(67, 48, 17, .52) !important;
-      color: #f4d9a2 !important;
-      border-color: rgba(205, 158, 79, .40) !important;
-    }
-    #dashboard-root .journey-node[data-s="error"] {
-      background: rgba(68, 24, 43, .54) !important;
-      color: #ffc0d1 !important;
-      border-color: rgba(214, 88, 130, .42) !important;
-    }
-    #dashboard-root .journey-footer {
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px 16px;
-      padding: 13px 4px 0 62px;
-      color: #7189a6;
-      font-size: 9px;
-    }
-    #dashboard-root .journey-legend-dot {
-      display: inline-block;
-      width: 6px;
-      height: 6px;
-      margin-right: 5px;
-      border-radius: 50%;
-      background: #78dcd4;
-      vertical-align: 1px;
-    }
-    @media (max-width: 700px) {
-      #dashboard-root .journey-shell { padding: 15px 11px 13px; border-radius: 16px !important; }
-      #dashboard-root .journey-intro { align-items: flex-start; padding: 0 3px 13px; }
-      #dashboard-root .journey-description { max-width: 260px; }
-      #dashboard-root .journey-total { padding: 7px 8px; gap: 6px; }
-      #dashboard-root .journey-total strong { font-size: 19px; }
-      #dashboard-root .journey-total span { font-size: 7px; }
-      #dashboard-root .journey-rail { left: 15px; top: 32px; bottom: 34px; }
-      #dashboard-root .journey-step { padding-left: 42px; }
-      #dashboard-root .journey-marker { left: 15px; top: 23px; width: 27px; height: 27px; box-shadow: 0 0 0 4px #0a1429; }
-      #dashboard-root .journey-steps { gap: 9px; }
-      #dashboard-root .journey-card-header { align-items: flex-start; padding: 12px 11px; gap: 8px; }
-      #dashboard-root .journey-card-title { font-size: 11px; }
-      #dashboard-root .journey-card-subtitle { font-size: 9px; }
-      #dashboard-root .journey-card-meta { flex-wrap: wrap; gap: 5px; }
-      #dashboard-root .journey-step-count { display: none; }
-      #dashboard-root .journey-status { font-size: 8px; padding: 4px 6px; }
-      #dashboard-root .journey-chevron { width: 22px; height: 22px; }
-      #dashboard-root .journey-card-body { padding: 0 10px 11px; }
-      #dashboard-root .journey-node-list { grid-template-columns: minmax(0,1fr); gap: 6px; }
-      #dashboard-root .journey-footer { padding-left: 43px; font-size: 8px; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      #dashboard-root .journey-runner { animation: none !important; }
-    }
+    #dashboard-root .journey-node-index { color: #7196b2; font: 600 9px 'JetBrains Mono', monospace; }
+    #dashboard-root .journey-node-label { flex: 1 1 auto; font-size: 10px; }
+    #dashboard-root .journey-node-count { color: #8edfd6; font: 600 9px 'JetBrains Mono', monospace; }
+    #dashboard-root .journey-node[data-s="working"] { background: rgba(14, 68, 74, .56) !important; color: #e3fffc !important; border-color: rgba(91, 215, 207, .54) !important; }
+    #dashboard-root .journey-node[data-s="success"] { background: rgba(12, 60, 53, .55) !important; color: #a7efdc !important; border-color: rgba(71, 190, 153, .42) !important; }
+    #dashboard-root .journey-node[data-s="redirect"] { background: rgba(67, 48, 17, .52) !important; color: #f4d9a2 !important; border-color: rgba(205, 158, 79, .40) !important; }
+    #dashboard-root .journey-node[data-s="error"] { background: rgba(68, 24, 43, .54) !important; color: #ffc0d1 !important; border-color: rgba(214, 88, 130, .42) !important; }
+    #dashboard-root .journey-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding: 13px 4px 0 62px; color: #7189a6; font-size: 9px; }
+    #dashboard-root .journey-legend-dot { display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: #78dcd4; vertical-align: 1px; }
 
+    @media (max-width: 700px) {
+      body { padding: 8px !important; }
+      #dashboard-root { border-radius: 16px !important; }
+      #dashboard-root > div:first-child { padding: 12px !important; }
+      #dashboard-root section { padding: 12px !important; }
+      .node-graph-canvas { padding: 12px; }
+      .gg-hubs { gap: 40px 60px; } .hub-node { min-width: 130px; } .gg-stack { gap: 60px; }
+    }
   </style>
 </head>
 <body class="p-3 md:p-6 min-h-screen flex items-start justify-center pb-10">
 
-<script>
-// DEMO mặc định để xem hoạt ảnh ngay khi mở trang.
-// Thêm ?mode=live vào URL để dùng API thật (api.php trên máy chủ của bạn).
-const DEMO_MODE = new URLSearchParams(window.location.search).get('mode') !== 'live';
-
-function makeApiResponse(data, status = 200) {
-  return { ok: status >= 200 && status < 400, status, json: async () => data };
-}
-
-function delayWithSignal(ms, signal) {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) return reject(new DOMException('Đã dừng', 'AbortError'));
-    const onAbort = () => {
-      clearTimeout(timer);
-      reject(new DOMException('Đã dừng', 'AbortError'));
-    };
-    const timer = setTimeout(() => {
-      signal?.removeEventListener('abort', onAbort);
-      resolve();
-    }, ms);
-    signal?.addEventListener('abort', onAbort, { once: true });
-  });
-}
-
-async function apiFetch(url, opt = {}) {
-  if (!DEMO_MODE) {
-    const response = await window.fetch(url, opt);
-    if (!response.ok) throw new Error(`HTTP ${response.status} khi gọi ${url}`);
-    return response;
-  }
-
-  if (url.includes('action=config')) {
-    return makeApiResponse({ databaseName: 'DEMO · dữ liệu giả lập', backupAvailable: true, base: 'demo', allowDemoWrites: false });
-  }
-  if (url.includes('action=start')) return makeApiResponse({ runToken: `demo-${Date.now()}` });
-  if (url.includes('action=backup') || url.includes('action=restore')) {
-    return makeApiResponse({ message: 'Chế độ DEMO: không có dữ liệu thật nào được thay đổi.' });
-  }
-  if (url.includes('action=proxy')) {
-    const q = JSON.parse(opt.body || '{}');
-    const ms = Math.round(420 + Math.random() * 520);
-    await delayWithSignal(ms, opt.signal);
-    const locked = String(q.path || '').includes('TaiKhoan') ||
-      (String(q.path || '').includes('/admin/') && !String(q.path || '').includes('login'));
-    return makeApiResponse({ status: locked ? 302 : 200, ms });
-  }
-  return makeApiResponse({ message: 'DEMO: thao tác đã được mô phỏng.' });
-}
-</script>
-
-<div class="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 rounded-full bg-slate-900/90 text-white/90 shadow-lg px-4 py-2 text-[10px] md:text-xs font-medium backdrop-blur pointer-events-none">
-  Nhấn thẻ theo dõi để mở bot và nhật ký · Nhấn cụm chức năng để xem luồng con
-</div>
-
   <!-- Khung dashboard chính -->
-  <div id="dashboard-root" class="w-full max-w-[1600px] bg-white rounded-[26px] shadow-[0_24px_80px_-28px_rgba(15,23,42,.28)] border border-white/80 overflow-hidden">
+  <div id="dashboard-root" class="w-full max-w-[1600px] bg-white rounded-[26px] border border-white/80 overflow-hidden">
 
-    <!-- 1. TOP BAR + HEADER TÍCH HỢP GỌN -->
+    <!-- 1. TOP BAR + HEADER -->
     <div class="bg-white border-b border-slate-200 px-4 md:px-5 py-4">
       <div class="flex flex-wrap items-center justify-between gap-4">
-        <!-- Nút Play & Tiêu đề -->
         <div class="flex items-center gap-3">
           <div class="hidden sm:flex items-center gap-1.5 mr-1">
             <span class="w-2.5 h-2.5 rounded-full bg-[#FF5F56]"></span>
@@ -703,7 +376,7 @@ async function apiFetch(url, opt = {}) {
           </div>
 
           <button id="btn-toggle-run" onclick="toggleRun()" title="Bắt đầu / Dừng chạy bot"
-            class="w-11 h-11 rounded-2xl border border-slate-200 flex items-center justify-center bg-slate-900 text-white hover:bg-indigo-600 hover:border-indigo-600 transition-all shadow-lg shadow-slate-900/10 cursor-pointer shrink-0">
+            class="hidden w-11 h-11 rounded-2xl border border-slate-200 flex items-center justify-center bg-slate-900 text-white transition-all shadow-lg cursor-pointer shrink-0">
             <svg id="icon-play" class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
             <svg id="icon-stop" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
           </button>
@@ -711,8 +384,8 @@ async function apiFetch(url, opt = {}) {
           <div>
             <div class="flex items-center gap-2">
               <h1 class="text-base font-bold tracking-tight text-gray-900">Bot Tài Nguyên Terminal</h1>
-              <span class="mono text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 border border-gray-200">v3.1-live-flow</span>
-              <span id="active-step-pill" class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 uppercase">CHỜ LỆNH</span>
+              <span class="mono text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 border border-gray-200">v3.2-node-flow</span>
+              <span id="active-step-pill" class="px-2 py-0.5 rounded text-[10px] font-bold uppercase">CHỜ LỆNH</span>
             </div>
             <div class="flex items-center gap-2 mt-0.5 text-[11px] mono text-gray-500">
               <span id="status-dot" class="w-2 h-2 rounded-full bg-gray-400"></span>
@@ -721,12 +394,12 @@ async function apiFetch(url, opt = {}) {
               <span id="timer-display">00:00:00</span>
               <span>·</span>
               <span id="db-name-badge" class="text-gray-700 font-medium">localhost</span>
-              <span id="mode-badge" class="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2 py-0.5 text-[9px] font-bold tracking-wider text-cyan-300">DEMO AUTO</span>
+              <span id="mode-badge" class="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2 py-0.5 text-[9px] font-bold tracking-wider text-cyan-300">BOT THẬT</span>
             </div>
           </div>
         </div>
 
-        <!-- Chỉ số tổng quan tích hợp ngang -->
+        <!-- Chỉ số tổng quan -->
         <div class="flex items-center gap-4 md:gap-7 bg-slate-50 px-4 py-2 rounded-2xl border border-slate-200/80">
           <div>
             <div class="text-base font-bold mono text-gray-900 leading-none" id="stat-tickets">0</div>
@@ -734,12 +407,12 @@ async function apiFetch(url, opt = {}) {
           </div>
           <div class="h-6 w-px bg-gray-200"></div>
           <div>
-            <div class="text-base font-bold mono text-emerald-600 leading-none" id="stat-ok">0</div>
+            <div class="text-base font-bold mono text-emerald-400 leading-none" id="stat-ok">0</div>
             <div class="text-[10px] uppercase text-gray-400 font-semibold mt-1">OK (2xx)</div>
           </div>
           <div class="h-6 w-px bg-gray-200"></div>
           <div>
-            <div class="text-base font-bold mono text-rose-600 leading-none" id="stat-err">0</div>
+            <div class="text-base font-bold mono text-rose-400 leading-none" id="stat-err">0</div>
             <div class="text-[10px] uppercase text-gray-400 font-semibold mt-1">Lỗi</div>
           </div>
           <div class="h-6 w-px bg-gray-200"></div>
@@ -750,7 +423,7 @@ async function apiFetch(url, opt = {}) {
         </div>
       </div>
 
-      <!-- 2. THANH CẤU HÌNH TÍCH HỢP NGAY BÊN DƯỚI HEADER -->
+      <!-- 2. THANH CẤU HÌNH -->
       <div class="mt-3 pt-2.5 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex flex-wrap items-center gap-3">
           <label class="flex items-center gap-1.5 font-medium text-gray-700 bg-gray-50 px-2.5 py-1 rounded-lg border border-gray-200">
@@ -759,134 +432,133 @@ async function apiFetch(url, opt = {}) {
           </label>
           <label class="flex items-center gap-1.5 font-medium text-gray-700 bg-gray-50 px-2.5 py-1 rounded-lg border border-gray-200">
             <span>Nhân viên (NV):</span>
-            <input id="input-staff" type="number" min="0" max="5" value="5" class="w-10 bg-transparent mono font-bold text-center focus:outline-none">
+            <input id="input-staff" type="number" min="0" max="4" value="4" class="w-10 bg-transparent mono font-bold text-center focus:outline-none">
           </label>
           <label class="flex items-center gap-1.5 text-gray-600 cursor-pointer select-none">
-            <input id="chk-confirm-local" type="checkbox" checked class="rounded text-emerald-600 focus:ring-0">
+            <input id="chk-confirm-local" type="checkbox" checked class="rounded focus:ring-0">
             <span>DB Local thử nghiệm</span>
           </label>
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5">
           <span id="backup-status" class="mono text-[11px] text-gray-500 mr-1 hidden md:inline">Kiểm tra backup...</span>
-          <button onclick="manageDb('backup')" class="px-2.5 py-1 bg-white hover:bg-gray-50 text-gray-700 font-medium rounded-md border border-gray-300 transition cursor-pointer">
+          <button onclick="manageDb('backup')" class="px-2.5 py-1 bg-white text-gray-700 font-medium rounded-md border border-gray-300 transition cursor-pointer">
             💾 Backup
           </button>
-          <button onclick="manageDb('restore')" class="px-2.5 py-1 bg-white hover:bg-gray-50 text-gray-700 font-medium rounded-md border border-gray-300 transition cursor-pointer">
+          <button onclick="manageDb('restore')" class="px-2.5 py-1 bg-white text-gray-700 font-medium rounded-md border border-gray-300 transition cursor-pointer">
             ↺ Khôi phục
           </button>
-          <button onclick="resetStats()" class="px-2.5 py-1 bg-white hover:bg-gray-50 text-gray-700 font-medium rounded-md border border-gray-300 transition cursor-pointer">
+          <button onclick="resetStats()" class="px-2.5 py-1 bg-white text-gray-700 font-medium rounded-md border border-gray-300 transition cursor-pointer">
             🧹 Xóa log
           </button>
         </div>
       </div>
     </div>
 
-    <!-- 3. KHU VỰC ĐIỀU KHIỂN: TIẾN TRÌNH + LOG ĐƯỢC ĐƯA LÊN TRÊN -->
+    <div id="run-notice" role="alert" class="hidden px-5 py-2 text-xs text-rose-300 border-b border-rose-500/30"></div>
+    <!-- 3. KHU VỰC ĐIỀU KHIỂN CHÍNH -->
     <main class="bg-slate-50/80 p-3 md:p-5 space-y-4">
 
-      <!-- Các bảng theo dõi được thu gọn: nhấn thẻ để xem chi tiết -->
+      <!-- 4 Bảng theo dõi thu gọn -->
       <div aria-label="Các bảng theo dõi nhanh" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
-        <!-- Tiến trình bot: mặc định ẩn danh sách các nhóm -->
         <div id="quick-panel-agents" class="quick-panel rounded-xl border border-slate-200 bg-white overflow-hidden">
           <button type="button" onclick="togglePanel('agents')" id="quick-toggle-agents" aria-expanded="false" aria-controls="bpane-agents"
-            class="quick-panel-toggle w-full flex items-center justify-between gap-3 p-3 text-left hover:bg-slate-50 transition">
+            class="quick-panel-toggle w-full flex items-center justify-between gap-3 p-3 text-left transition">
             <span class="flex items-center gap-2.5 min-w-0">
-              <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center text-sm">◉</span>
+              <span class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-300 flex items-center justify-center text-sm">◉</span>
               <span class="min-w-0">
                 <span class="block text-xs font-bold text-slate-800">Tiến trình Bot</span>
-                <span class="block text-[10px] text-slate-400">5 nhóm xử lý · Nhấn để xem</span>
+                <span class="block text-[10px] text-slate-400">5 nhóm xử lý · Cập nhật trực tiếp</span>
               </span>
             </span>
             <span class="flex items-center gap-2 shrink-0">
-              <span id="agents-online-badge" class="mono text-[10px] font-bold text-emerald-700">0 online</span>
+              <span id="agents-online-badge" class="mono text-[10px] font-bold text-emerald-300">0 online</span>
               <span class="quick-chevron text-slate-400 text-xs">▼</span>
             </span>
           </button>
           <div id="bpane-agents" class="hidden border-t border-slate-100 p-3">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div id="agent-card-auth" class="agent-mini min-w-0 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2 transition-all">
+              <div id="agent-card-auth" class="agent-mini min-w-0 p-2.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2 transition-all">
                 <div class="min-w-0">
                   <div class="font-bold text-[11px] text-slate-800">🔐 Account & Session</div>
                   <div class="agent-subtitle text-[10px] text-slate-500">Đăng nhập & xác thực</div>
                 </div>
                 <div class="text-right shrink-0">
-                  <span id="badge-auth" class="mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-500">IDLE</span>
-                  <div id="count-auth" class="mono text-[10px] font-bold text-slate-700 mt-1">0 bot</div>
+                  <span id="badge-auth" class="mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">IDLE</span>
+                  <div id="count-auth" class="mono text-[10px] font-bold text-slate-300 mt-1">0 bot</div>
                 </div>
               </div>
 
-              <div id="agent-card-book" class="agent-mini min-w-0 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2 transition-all">
+              <div id="agent-card-book" class="agent-mini min-w-0 p-2.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2 transition-all">
                 <div class="min-w-0">
                   <div class="font-bold text-[11px] text-slate-800">🎫 Customer Journey</div>
                   <div class="agent-subtitle text-[10px] text-slate-500">Tra cứu & đặt vé</div>
                 </div>
                 <div class="text-right shrink-0">
-                  <span id="badge-book" class="mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-500">IDLE</span>
-                  <div id="count-book" class="mono text-[10px] font-bold text-slate-700 mt-1">0 bot</div>
+                  <span id="badge-book" class="mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">IDLE</span>
+                  <div id="count-book" class="mono text-[10px] font-bold text-slate-300 mt-1">0 bot</div>
                 </div>
               </div>
 
-              <div id="agent-card-pay" class="agent-mini min-w-0 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2 transition-all">
+              <div id="agent-card-pay" class="agent-mini min-w-0 p-2.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2 transition-all">
                 <div class="min-w-0">
                   <div class="font-bold text-[11px] text-slate-800">💳 Services & CSKH</div>
                   <div class="agent-subtitle text-[10px] text-slate-500">Gửi hàng, hỗ trợ, đánh giá</div>
                 </div>
                 <div class="text-right shrink-0">
-                  <span id="badge-pay" class="mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-500">IDLE</span>
-                  <div id="count-pay" class="mono text-[10px] font-bold text-slate-700 mt-1">0 bot</div>
+                  <span id="badge-pay" class="mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">IDLE</span>
+                  <div id="count-pay" class="mono text-[10px] font-bold text-slate-300 mt-1">0 bot</div>
                 </div>
               </div>
 
-              <div id="agent-card-admin" class="agent-mini min-w-0 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2 transition-all">
+              <div id="agent-card-admin" class="agent-mini min-w-0 p-2.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2 transition-all">
                 <div class="min-w-0">
                   <div class="font-bold text-[11px] text-slate-800">🛡️ Staff & Admin</div>
                   <div class="agent-subtitle text-[10px] text-slate-500">Điều hành, phòng vé, quản trị</div>
                 </div>
                 <div class="text-right shrink-0">
-                  <span id="badge-admin" class="mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-500">IDLE</span>
-                  <div id="count-admin" class="mono text-[10px] font-bold text-slate-700 mt-1">0 bot</div>
+                  <span id="badge-admin" class="mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">IDLE</span>
+                  <div id="count-admin" class="mono text-[10px] font-bold text-slate-300 mt-1">0 bot</div>
                 </div>
               </div>
 
-              <div id="agent-card-done" class="agent-mini min-w-0 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2 transition-all sm:col-span-2">
+              <div id="agent-card-done" class="agent-mini min-w-0 p-2.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2 transition-all sm:col-span-2">
                 <div class="min-w-0">
                   <div class="font-bold text-[11px] text-slate-800">📜 Hoàn tất</div>
                   <div class="agent-subtitle text-[10px] text-slate-500">Kết thúc kịch bản</div>
                 </div>
                 <div class="text-right shrink-0">
-                  <span id="badge-done" class="mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-500">IDLE</span>
-                  <div id="count-done" class="mono text-[10px] font-bold text-slate-700 mt-1">0 bot</div>
+                  <span id="badge-done" class="mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">IDLE</span>
+                  <div id="count-done" class="mono text-[10px] font-bold text-slate-300 mt-1">0 bot</div>
                 </div>
               </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-slate-100">
-              <div class="rounded-lg bg-emerald-50 border border-emerald-100 px-3 py-1.5 flex items-center gap-2">
-                <span class="text-[10px] font-semibold text-emerald-800">Tiến độ khách</span>
-                <span id="kpi-cust-progress" class="mono text-xs font-bold text-emerald-700">0 / 0</span>
+              <div class="rounded-lg bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 flex items-center gap-2">
+                <span class="text-[10px] font-semibold text-emerald-300">Tiến độ khách</span>
+                <span id="kpi-cust-progress" class="mono text-xs font-bold text-emerald-300">0 / 0</span>
               </div>
-              <div class="rounded-lg bg-blue-50 border border-blue-100 px-3 py-1.5 flex items-center gap-2">
-                <span class="text-[10px] font-semibold text-blue-800">Tiến độ nhân viên</span>
-                <span id="kpi-staff-progress" class="mono text-xs font-bold text-blue-700">0 / 0</span>
+              <div class="rounded-lg bg-sky-500/10 border border-sky-500/30 px-3 py-1.5 flex items-center gap-2">
+                <span class="text-[10px] font-semibold text-sky-300">Tiến độ nhân viên</span>
+                <span id="kpi-staff-progress" class="mono text-xs font-bold text-sky-300">0 / 0</span>
               </div>
             </div>
           </div>
         </div>
 
-      <!-- Các khung log đặt ở đầu trang, mặc định thu gọn -->
         <div id="quick-panel-activity" class="quick-panel rounded-xl border border-slate-200 bg-white overflow-hidden">
           <button type="button" onclick="togglePanel('activity')" id="quick-toggle-activity" aria-expanded="false" aria-controls="bpane-activity"
-            class="quick-panel-toggle w-full flex items-center justify-between gap-3 p-3 text-left hover:bg-slate-50 transition">
+            class="quick-panel-toggle w-full flex items-center justify-between gap-3 p-3 text-left transition">
             <span class="flex items-center gap-2.5 min-w-0">
-              <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-sm">⚡</span>
+              <span class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-300 flex items-center justify-center text-sm">⚡</span>
               <span class="min-w-0">
                 <span class="block text-xs font-bold text-slate-800">Hoạt động trực tiếp</span>
                 <span class="block text-[10px] text-slate-400">Các thao tác mới nhất của bot</span>
               </span>
             </span>
             <span class="flex items-center gap-2 shrink-0">
-              <span id="activity-panel-count" class="mono text-[10px] font-bold text-slate-500">0 sự kiện</span>
+              <span id="activity-panel-count" class="mono text-[10px] font-bold text-slate-400">0 sự kiện</span>
               <span class="quick-chevron text-slate-400 text-xs">▼</span>
             </span>
           </button>
@@ -899,16 +571,16 @@ async function apiFetch(url, opt = {}) {
 
         <div id="quick-panel-bots" class="quick-panel rounded-xl border border-slate-200 bg-white overflow-hidden">
           <button type="button" onclick="togglePanel('bots')" id="quick-toggle-bots" aria-expanded="false" aria-controls="bpane-bots"
-            class="quick-panel-toggle w-full flex items-center justify-between gap-3 p-3 text-left hover:bg-slate-50 transition">
+            class="quick-panel-toggle w-full flex items-center justify-between gap-3 p-3 text-left transition">
             <span class="flex items-center gap-2.5 min-w-0">
-              <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-sm">🤖</span>
+              <span class="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-300 flex items-center justify-center text-sm">🤖</span>
               <span class="min-w-0">
                 <span class="block text-xs font-bold text-slate-800">Danh sách Bot</span>
                 <span class="block text-[10px] text-slate-400">Theo dõi từng khách và nhân viên ảo</span>
               </span>
             </span>
             <span class="flex items-center gap-2 shrink-0">
-              <span id="bot-list-count" class="mono text-[10px] font-bold text-slate-500">0</span>
+              <span id="bot-list-count" class="mono text-[10px] font-bold text-slate-400">0</span>
               <span class="quick-chevron text-slate-400 text-xs">▼</span>
             </span>
           </button>
@@ -921,16 +593,16 @@ async function apiFetch(url, opt = {}) {
 
         <div id="quick-panel-terminal" class="quick-panel rounded-xl border border-slate-200 bg-white overflow-hidden">
           <button type="button" onclick="togglePanel('terminal')" id="quick-toggle-terminal" aria-expanded="false" aria-controls="bpane-terminal"
-            class="quick-panel-toggle w-full flex items-center justify-between gap-3 p-3 text-left hover:bg-slate-50 transition">
+            class="quick-panel-toggle w-full flex items-center justify-between gap-3 p-3 text-left transition">
             <span class="flex items-center gap-2.5 min-w-0">
-              <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-sm">⌘</span>
+              <span class="w-8 h-8 rounded-lg bg-slate-700/60 text-slate-300 flex items-center justify-center text-sm">⌘</span>
               <span class="min-w-0">
                 <span class="block text-xs font-bold text-slate-800">Terminal Log</span>
                 <span class="block text-[10px] text-slate-400">Nhật ký request và phản hồi HTTP</span>
               </span>
             </span>
             <span class="flex items-center gap-2 shrink-0">
-              <span id="log-counter" class="mono text-[10px] font-bold text-slate-500">0</span>
+              <span id="log-counter" class="mono text-[10px] font-bold text-slate-400">0</span>
               <span class="quick-chevron text-slate-400 text-xs">▼</span>
             </span>
           </button>
@@ -942,42 +614,53 @@ async function apiFetch(url, opt = {}) {
         </div>
       </div>
 
-      <!-- Sơ đồ luồng là khu vực chính, chiếm toàn bộ chiều ngang -->
-      <section class="relative overflow-hidden bg-white rounded-2xl border border-slate-200 p-3.5 md:p-5 shadow-[0_12px_40px_-28px_rgba(15,23,42,.35)]">
+      <!-- KHU VỰC SƠ ĐỒ LUỒNG CHẠY TRỰC QUAN -->
+      <section class="relative overflow-hidden bg-white rounded-2xl border border-slate-200 p-3.5 md:p-5">
         <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
           <div class="min-w-0 flex-1">
-            <div class="inline-flex items-center gap-2 rounded-full bg-indigo-50 border border-indigo-100 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[.16em] text-indigo-700">
-              <span class="relative flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-70"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span></span>
+            <div class="inline-flex items-center gap-2 rounded-full bg-teal-500/10 border border-teal-400/30 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[.16em] text-teal-300">
+              <span class="inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
               Live workflow monitor
             </div>
             <h2 class="mt-2 text-base md:text-xl font-extrabold tracking-tight text-slate-950 leading-snug">
-              <span class="text-indigo-600">LIVE FLOW</span><span class="text-slate-300 mx-1.5">·</span><span>LUỒNG TƯƠNG TÁC</span>
+              <span class="text-indigo-600">LIVE FLOW</span><span class="text-slate-500 mx-1.5">·</span><span>LUỒNG TƯƠNG TÁC</span>
               <span class="block sm:inline text-slate-700 font-bold">KHÁCH HÀNG <span class="text-indigo-500">➔</span> NHÂN VIÊN <span class="text-indigo-500">➔</span> ADMIN</span>
             </h2>
-            <p class="text-[11px] text-slate-500 mt-1">Theo dõi hành trình nghiệp vụ xuyên suốt hệ thống. Nhấn từng cụm để xem chi tiết các bước bot thực hiện.</p>
+            <p class="text-[11px] text-slate-500 mt-1">Theo dõi luồng xử lý trực tiếp theo thời gian thực qua các trạm điều phối & node chức năng.</p>
             <div class="flex flex-wrap items-center gap-3 text-[10px] text-slate-500 mt-2.5">
-              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-slate-900"></span>Đang gọi</span>
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-teal-400"></span>Đang gọi</span>
               <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>2xx OK</span>
               <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span>302 Chuyển hướng</span>
               <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Lỗi</span>
             </div>
           </div>
-          <div class="flex items-center gap-2">
-            <button onclick="toggleAllModules(true)" class="text-[10px] md:text-[11px] font-semibold px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">＋ Mở tất cả</button>
-            <button onclick="toggleAllModules(false)" class="text-[10px] md:text-[11px] font-semibold px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">－ Thu gọn</button>
-            <span id="svg-db-count" class="mono text-[11px] font-bold px-3 py-2 rounded-lg bg-slate-900 text-white">0 req</span>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-lg bg-slate-900/90 p-0.5 border border-slate-700/70">
+              <button type="button" id="view-btn-graph" onclick="setFlowView('graph')"
+                class="text-[10px] md:text-[11px] font-bold px-2.5 py-1.5 rounded-md bg-teal-500/20 text-teal-300 border border-teal-400/40 cursor-pointer">
+                🕸️ Sơ đồ mạng
+              </button>
+              <button type="button" id="view-btn-list" onclick="setFlowView('list')"
+                class="text-[10px] md:text-[11px] font-semibold px-2.5 py-1.5 rounded-md text-slate-400 hover:text-white cursor-pointer">
+                ☰ Danh sách
+              </button>
+            </div>
+            <button onclick="toggleAllModules(true)" class="text-[10px] md:text-[11px] font-semibold px-3 py-2 rounded-lg bg-slate-100 text-slate-700 transition cursor-pointer">＋ Mở tất cả</button>
+            <button onclick="toggleAllModules(false)" class="text-[10px] md:text-[11px] font-semibold px-3 py-2 rounded-lg bg-slate-100 text-slate-700 transition cursor-pointer">－ Thu gọn</button>
+            <span id="svg-db-count" class="mono text-[11px] font-bold px-3 py-2 rounded-lg bg-slate-900 text-teal-300 border border-teal-500/30">0 req</span>
           </div>
         </div>
 
         <div class="flex flex-wrap gap-2 mb-4 border-b border-slate-100 pb-3">
-          <button type="button" onclick="switchRoleTab('cust')" id="tab-btn-cust" class="role-tab px-3.5 py-2 rounded-xl text-[11px] font-bold bg-slate-900 text-white transition cursor-pointer">
+          <button type="button" onclick="switchRoleTab('cust')" id="tab-btn-cust" class="role-tab is-active-tab px-3.5 py-2 rounded-xl text-[11px] font-bold transition cursor-pointer">
             Khách hàng (5 cụm) <span id="tab-badge-cust" class="ml-1 text-emerald-300"></span>
           </button>
-          <button type="button" onclick="switchRoleTab('staff')" id="tab-btn-staff" class="role-tab px-3.5 py-2 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">
-            Nhân viên nghiệp vụ (4 nhánh) <span id="tab-badge-staff" class="ml-1 text-blue-600"></span>
+          <button type="button" onclick="switchRoleTab('staff')" id="tab-btn-staff" class="role-tab px-3.5 py-2 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-600 transition cursor-pointer">
+            Nhân viên nghiệp vụ (4 nhánh) <span id="tab-badge-staff" class="ml-1 text-sky-300"></span>
           </button>
-          <button type="button" onclick="switchRoleTab('boss')" id="tab-btn-boss" class="role-tab px-3.5 py-2 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">
-            Tài xế & Quản trị viên <span id="tab-badge-boss" class="ml-1 text-cyan-600"></span>
+          <button type="button" onclick="switchRoleTab('boss')" id="tab-btn-boss" class="role-tab px-3.5 py-2 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-600 transition cursor-pointer">
+            Tài xế & Quản trị viên <span id="tab-badge-boss" class="ml-1 text-cyan-300"></span>
           </button>
         </div>
 
@@ -995,26 +678,26 @@ async function apiFetch(url, opt = {}) {
     let timerInterval = null;
     let secondsElapsed = 0;
     let currentRoleTab = 'cust';
+    let flowViewMode = 'graph'; // 'graph' | 'list'
 
     let stats = { tickets: 0, ok: 0, err: 0, totalMs: 0, maxMs: 0 };
     let botsState = {};
     let activityCount = 0;
     let logCount = 0;
+    let nodeStats = {};
 
-    // CẤU TRÚC SƠ ĐỒ PHÂN CẤP (CỤM CHA -> CÁC BƯỚC CON)
-    // Mặc định collapsed: true (ẩn bớt các chi tiết phụ, chỉ hiện khi click hoặc hover xem trước)
     const HIERARCHY_DATA = {
       cust: [
         {
           id: 'c-nav',
-          title: '1. Trang chủ & Điều hướng chung',
+          title: '1. Trang chủ & Điều hướng',
           subtitle: 'Cổng thông tin, tra cứu tuyến, tin tức, giới thiệu & liên hệ',
           color: '#3b82f6',
-          expanded: false, // Thu gọn mặc định
+          expanded: false,
           nodes: [
             { id: 'Index', label: 'Trang chủ' },
             { id: 'LichTrinh', label: 'Tra cứu lịch trình' },
-            { id: 'TinTuc', label: 'Tin tức & Ưu đãi' },
+            { id: 'TinTuc', label: 'Tin tức' },
             { id: 'GioiThieu', label: 'Giới thiệu' },
             { id: 'TuyenDung', label: 'Tuyển dụng' },
             { id: 'HoTro', label: 'Hỗ trợ' },
@@ -1023,49 +706,49 @@ async function apiFetch(url, opt = {}) {
         },
         {
           id: 'c-book',
-          title: '2. Luồng Đặt vé & Hành trình (Core)',
+          title: '2. Luồng Đặt vé (Core)',
           subtitle: 'Tìm chuyến ➔ Chọn ghế ➔ Nhập thông tin ➔ Thanh toán & Xuất vé',
           color: '#10b981',
-          expanded: true, // Luồng quan trọng nhất: mặc định mở sẵn để quan sát
+          expanded: true,
           nodes: [
             { id: 'LichTrinh', label: 'Tìm lịch trình' },
             { id: 'DatVe', label: 'Chọn chuyến & Ghế' },
-            { id: 'DatVe_info', label: 'Thông tin khách & Trung chuyển', alias: 'DatVe' },
-            { id: 'DatVe_pay', label: 'Xác nhận & Thanh toán', alias: 'DatVe' }
+            { id: 'DatVe_info', label: 'Thông tin khách', alias: 'DatVe' },
+            { id: 'DatVe_pay', label: 'Thanh toán & Xuất vé', alias: 'ThanhToan' }
           ]
         },
         {
           id: 'c-cargo',
-          title: '3. Luồng Gửi hàng & Trung chuyển',
+          title: '3. Gửi hàng & Trung chuyển',
           subtitle: 'Khai báo hàng hóa, chọn điểm giao nhận và tạo đơn dịch vụ',
           color: '#06b6d4',
           expanded: false,
           nodes: [
             { id: 'DichVu', label: 'Danh mục dịch vụ' },
-            { id: 'DatDichVu', label: 'Tạo đơn & Khai báo hàng' },
-            { id: 'DatDichVu_track', label: 'Điểm gửi/nhận & Vận đơn', alias: 'DatDichVu' }
+            { id: 'DatDichVu', label: 'Tạo đơn gửi hàng' },
+            { id: 'DatDichVu_track', label: 'Vận đơn giao nhận', alias: 'DatDichVu' }
           ]
         },
         {
           id: 'c-auth',
-          title: '4. Hệ thống Tài khoản & Xác thực',
+          title: '4. Tài khoản & Xác thực',
           subtitle: 'Đăng nhập, đăng ký và khu vực quản lý hồ sơ cá nhân',
           color: '#f59e0b',
           expanded: false,
           nodes: [
-            { id: 'Login', label: 'Đăng ký / Đăng nhập' },
-            { id: 'TaiKhoan', label: 'Hồ sơ & Lịch sử vé (302 nếu chưa login)' }
+            { id: 'Login', label: 'Đăng nhập / Đăng ký' },
+            { id: 'TaiKhoan', label: 'Hồ sơ & Lịch sử vé (302)' }
           ]
         },
         {
           id: 'c-care',
-          title: '5. Chăm sóc khách hàng & Đánh giá',
+          title: '5. CSKH & Đánh giá',
           subtitle: 'Gửi phản hồi chất lượng chuyến đi và xem đánh giá',
           color: '#8b5cf6',
           expanded: false,
           nodes: [
             { id: 'DanhGia', label: 'Đánh giá dịch vụ' },
-            { id: 'LienHe_cskh', label: 'Gửi khiếu nại / Góp ý', alias: 'LienHe' }
+            { id: 'LienHe_cskh', label: 'Gửi góp ý', alias: 'LienHe' }
           ]
         }
       ],
@@ -1163,17 +846,321 @@ async function apiFetch(url, opt = {}) {
       ]
     };
 
-    // Lưu trạng thái thống kê từng node
-    let nodeStats = {};
+    function setFlowView(mode) {
+      flowViewMode = mode;
+      const btnGraph = document.getElementById('view-btn-graph');
+      const btnList = document.getElementById('view-btn-list');
+      if (btnGraph && btnList) {
+        btnGraph.className = mode === 'graph'
+          ? 'text-[10px] md:text-[11px] font-bold px-2.5 py-1.5 rounded-md bg-teal-500/20 text-teal-300 border border-teal-400/40 cursor-pointer'
+          : 'text-[10px] md:text-[11px] font-semibold px-2.5 py-1.5 rounded-md text-slate-400 hover:text-white cursor-pointer';
+        btnList.className = mode === 'list'
+          ? 'text-[10px] md:text-[11px] font-bold px-2.5 py-1.5 rounded-md bg-teal-500/20 text-teal-300 border border-teal-400/40 cursor-pointer'
+          : 'text-[10px] md:text-[11px] font-semibold px-2.5 py-1.5 rounded-md text-slate-400 hover:text-white cursor-pointer';
+      }
+      renderFlowBoard();
+    }
 
     function renderFlowBoard() {
+      if (flowViewMode === 'graph') {
+        renderNodeGraphBoard();
+      } else {
+        renderListTimelineBoard();
+      }
+    }
+
+    function renderNodeGraphBoard() {
+      const board = document.getElementById('flow-board');
+      const groups = HIERARCHY_DATA[currentRoleTab] || [];
+      const half = Math.ceil(groups.length / 2);
+      const topGroups = groups.slice(0, half);
+      const bottomGroups = groups.slice(half);
+
+      let totalWorking = 0;
+      let hasRedirect = false;
+      let activeLabels = [];
+
+      const buildGroupCard = (grp, tier) => {
+        const roleKey = grp.role || 'cust';
+        let workingBots = [];
+        let totalHits = 0;
+
+        const pillsHtml = grp.nodes.map(n => {
+          const pageKey = n.alias || n.id;
+          const st = nodeStats[`${roleKey}:${pageKey}`] || { state: '', count: 0, activeBots: new Set() };
+          totalHits += st.count;
+          if (st.state === 'redirect') hasRedirect = true;
+          if (st.activeBots.size > 0) {
+            const bots = [...st.activeBots];
+            workingBots.push(...bots);
+            activeLabels.push(`${bots[0]} ➔ ${pageKey}.php`);
+          }
+          const meta = st.activeBots.size > 0
+            ? `<span class="pill-count" style="opacity:1;color:#7fffe6">${[...st.activeBots].join(',')}</span>`
+            : (st.count > 0 ? `<span class="pill-count">×${st.count}</span>` : '');
+          return `<span class="mini-pill" ${st.state ? `data-s="${st.state}"` : ''} data-bots="${[...st.activeBots].join(',')}">${n.label}${meta}</span>`;
+        }).join('');
+
+        totalWorking += workingBots.length;
+        const isWorking = workingBots.length > 0;
+        const statusBadge = isWorking
+          ? `<span class="gn-status is-live"><i></i>${workingBots.join(', ')}</span>`
+          : (totalHits > 0 ? `<span class="gn-status is-done">✓ ${totalHits}</span>` : `<span class="gn-status">chờ</span>`);
+
+        const m = grp.title.match(/^(\d+)\.\s*(.*)$/);
+        const badge = m ? m[1] : grp.nodes.length;
+        const title = m ? m[2] : grp.title;
+
+        return `
+          <div id="gnode-${grp.id}" data-tier="${tier}" data-working="${isWorking ? '1' : '0'}" data-color="${grp.color}" data-bots="${[...new Set(workingBots)].join(',')}"
+               class="graph-node-card ${isWorking ? 'is-working' : ''}" style="--mc:${grp.color}">
+            <svg class="gn-branches"></svg>
+            <div class="gn-head">
+              <span class="gn-badge">${badge}</span>
+              <div class="gn-titles">
+                <div class="gn-title" title="${title}">${title}</div>
+                <div class="gn-sub" title="${grp.subtitle}">${grp.subtitle}</div>
+              </div>
+              ${statusBadge}
+            </div>
+            <div class="gn-pills">${pillsHtml}</div>
+          </div>`;
+      };
+
+      const colsClass = n => (n >= 3 ? 'cols-3' : (n === 2 ? 'cols-2' : ''));
+      const topHtml = topGroups.map(g => buildGroupCard(g, 'top')).join('');
+      const bottomHtml = bottomGroups.map(g => buildGroupCard(g, 'bottom')).join('');
+      const nowText = activeLabels[0] || (isRunning ? 'Đang định tuyến...' : 'Sẵn sàng');
+
+      const html = `
+        <div id="node-graph-canvas" class="node-graph-canvas">
+          <div class="gg-bar">
+            <div class="gg-steps"><b>Đầu vào</b><i>›</i><b>Kiểm tra phiên</b><i>›</i><b>Thực thi</b><i>›</i><b>Trang đích</b></div>
+            <span class="gg-now ${activeLabels.length ? 'is-live' : ''}">${nowText}</span>
+          </div>
+
+          <svg id="node-graph-svg"></svg>
+          <div id="wire-badges-layer"></div>
+
+          <div class="gg-stack">
+            <div class="gg-grid ${colsClass(topGroups.length)}">${topHtml}</div>
+
+            <div class="gg-hubs">
+              <div id="hub-gateway" class="hub-node ${hasRedirect ? 'is-live-amber' : (totalWorking > 0 ? 'is-live-green' : '')}">
+                <span class="hub-ico">${hasRedirect ? '⚠️' : '🛡️'}</span>
+                <span class="hub-name">Kiểm tra phiên</span>
+                <span class="hub-sub">${hasRedirect ? '302 chuyển hướng' : 'Phiên hợp lệ'}</span>
+              </div>
+              <div id="hub-executor" class="hub-node ${totalWorking > 0 ? 'is-live-green' : ''}">
+                <span class="hub-ico">⚡</span>
+                <span class="hub-name">Thực thi</span>
+                <span class="hub-sub">${totalWorking} bot đang chạy</span>
+              </div>
+            </div>
+
+            <div class="gg-grid ${colsClass(bottomGroups.length)}">${bottomHtml}</div>
+          </div>
+
+          <div class="gg-legend">
+            <span><i class="idle"></i>Chờ</span>
+            <span><i class="run"></i>Đang chạy</span>
+            <span><i class="redir"></i>Chuyển hướng 302</span>
+          </div>
+        </div>
+      `;
+
+      const sigKey = currentRoleTab + ':' + groups.map(g => g.id).join(',');
+      const old = board.querySelector('#node-graph-canvas');
+      if (old && board.dataset.graphKey === sigKey) {
+        const tpl = document.createElement('template');
+        tpl.innerHTML = html.trim();
+        morphNode(old, tpl.content.firstElementChild);
+      } else {
+        board.innerHTML = html;
+        board.dataset.graphKey = sigKey;
+      }
+
+      requestAnimationFrame(() => drawGraphWires(totalWorking > 0, hasRedirect));
+    }
+
+    function morphNode(a, b) {
+      if (a.nodeType === 3) { if (a.data !== b.data) a.data = b.data; return; }
+      const tag = a.nodeName.toLowerCase();
+      if (tag === 'svg' || a.id === 'wire-badges-layer') return;
+      for (const at of [...a.attributes]) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);
+      for (const at of b.attributes) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
+      const ac = [...a.childNodes], bc = [...b.childNodes];
+      const same = ac.length === bc.length && ac.every((n, i) => n.nodeType === bc[i].nodeType && (n.nodeType !== 1 || n.nodeName === bc[i].nodeName));
+      if (!same) { a.innerHTML = b.innerHTML; return; }
+      ac.forEach((n, i) => morphNode(n, bc[i]));
+    }
+
+    let flowAnims = [];
+    (function flowLoop() {
+      const t = performance.now() / 1000;
+      for (const a of flowAnims) {
+        if (!a.el.isConnected) continue;
+        if (a.type === 'dash') { a.el.style.strokeDashoffset = -((t / 1.8) % 1) * 26; continue; }
+        const f = a.calm ? a.base : (t / a.dur + a.base) % 1;
+        const pt = a.path.getPointAtLength(f * a.len);
+        a.el.setAttribute('transform', `translate(${pt.x.toFixed(1)},${pt.y.toFixed(1)})`);
+      }
+      requestAnimationFrame(flowLoop);
+    })();
+
+    function drawGraphWires(anyWorking, hasRedirect) {
+      const canvas = document.getElementById('node-graph-canvas');
+      const svg = document.getElementById('node-graph-svg');
+      const badgeLayer = document.getElementById('wire-badges-layer');
+      if (!canvas || !svg || !badgeLayer) return;
+
+      const cRect = canvas.getBoundingClientRect();
+      if (!cRect.width || !cRect.height) return;
+
+      const stack = canvas.querySelector('.gg-stack');
+      const clone = stack.cloneNode(true);
+      clone.querySelectorAll('svg').forEach(n => n.remove());
+      const sig = clone.innerHTML + '|' + Math.round(cRect.width) + 'x' + Math.round(cRect.height);
+      if (canvas._wireSig === sig && svg.childNodes.length) return;
+      canvas._wireSig = sig;
+
+      const NS = 'http://www.w3.org/2000/svg';
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      flowAnims = [];
+      svg.setAttribute('viewBox', `0 0 ${cRect.width} ${cRect.height}`);
+      svg.innerHTML = '';
+      badgeLayer.innerHTML = '';
+
+      const anchor = (el, side, dx = 0) => {
+        const r = el.getBoundingClientRect();
+        const x = r.left - cRect.left;
+        const y = r.top - cRect.top;
+        if (side === 'top') return { x: x + r.width / 2 + dx, y };
+        if (side === 'bottom') return { x: x + r.width / 2 + dx, y: y + r.height };
+        if (side === 'left') return { x, y: y + r.height / 2 };
+        return { x: x + r.width, y: y + r.height / 2 };
+      };
+
+      const mk = (parent, tag, attrs) => {
+        const el = document.createElementNS(NS, tag);
+        Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+        parent.appendChild(el);
+        return el;
+      };
+
+      // Bot = viên thuốc có mã bot, chạy dọc theo đường; pha tính theo đồng hồ chung nên vẽ lại không bị giật.
+      const addBots = (target, pathEl, bots, dur, k = 1) => {
+        if (!bots.length) return;
+        const len = pathEl.getTotalLength();
+        bots.slice(0, 6).forEach((id, i, arr) => {
+          const staff = String(id).startsWith('NV');
+          const w = String(id).length * 6.2 + 14;
+          const outer = mk(target, 'g', {});
+          const inner = mk(outer, 'g', { transform: `scale(${k})` });
+          mk(inner, 'rect', { x: -w / 2, y: -9, width: w, height: 18, rx: 9, fill: staff ? '#0ea5e9' : '#10b981', stroke: '#e6fffb', 'stroke-width': 1.2 });
+          const t = mk(inner, 'text', { 'text-anchor': 'middle', y: 3.4, fill: '#04121f', 'font-size': 9.5, 'font-weight': 700, 'font-family': 'JetBrains Mono, monospace' });
+          t.textContent = id;
+          flowAnims.push({ type: 'bot', el: outer, path: pathEl, len, dur, calm, base: calm ? (i + 1) / (arr.length + 1) : i / arr.length });
+        });
+      };
+
+      const curve = (p1, p2, horizontal) => {
+        const dy = (p2.y - p1.y) * 0.55;
+        return horizontal || Math.abs(p2.y - p1.y) < 15
+          ? `M ${p1.x} ${p1.y} L ${p2.x} ${p2.y}`
+          : `M ${p1.x} ${p1.y} C ${p1.x} ${p1.y + dy}, ${p2.x} ${p2.y - dy}, ${p2.x} ${p2.y}`;
+      };
+
+      const connect = (p1, p2, { active = false, color = '#2dd4bf', label = '', horizontal = false, bots = [] } = {}) => {
+        const d = curve(p1, p2, horizontal);
+        if (active) mk(svg, 'path', { d, class: 'flow-glow', stroke: color });
+        const wire = mk(svg, 'path', { d, class: `flow-wire ${active ? 'is-active' : ''}`, ...(active ? { stroke: color } : {}) });
+        if (active) flowAnims.push({ type: 'dash', el: wire });
+        mk(svg, 'circle', { cx: p1.x, cy: p1.y, r: 3, fill: active ? color : '#3d566f' });
+        mk(svg, 'circle', { cx: p2.x, cy: p2.y, r: 3.5, fill: active ? color : '#3d566f' });
+        if (active) addBots(svg, wire, bots, 5.5);
+
+        if (label) {
+          const tag = document.createElement('div');
+          tag.className = 'wire-badge';
+          tag.style.left = `${(p1.x + p2.x) / 2}px`;
+          tag.style.top = `${(p1.y + p2.y) / 2}px`;
+          tag.textContent = label;
+          badgeLayer.appendChild(tag);
+        }
+      };
+
+      const hubGate = document.getElementById('hub-gateway');
+      const hubExec = document.getElementById('hub-executor');
+      if (!hubGate || !hubExec) return;
+
+      const botsOf = el => (el.dataset.bots || '').split(',').filter(Boolean);
+      const spread = (i, n, w) => (n < 2 ? 0 : (i - (n - 1) / 2) * Math.min(26, (w - 40) / (n - 1)));
+      const gateW = hubGate.getBoundingClientRect().width;
+      const execW = hubExec.getBoundingClientRect().width;
+
+      const topCards = [...canvas.querySelectorAll('[data-tier="top"]')];
+      topCards.forEach((card, i) => {
+        connect(anchor(card, 'bottom'), anchor(hubGate, 'top', spread(i, topCards.length, gateW)),
+          { active: card.dataset.working === '1', color: hasRedirect ? '#f59e0b' : card.dataset.color, bots: botsOf(card) });
+      });
+
+      const g = hubGate.getBoundingClientRect();
+      const e = hubExec.getBoundingClientRect();
+      const stacked = e.top > g.bottom - 10;
+      const allBots = [...new Set([...canvas.querySelectorAll('.graph-node-card')].flatMap(botsOf))];
+      connect(
+        stacked ? anchor(hubGate, 'bottom') : anchor(hubGate, 'right'),
+        stacked ? anchor(hubExec, 'top') : anchor(hubExec, 'left'),
+        { active: anyWorking, color: '#2dd4bf', label: anyWorking ? 'pass ➔ exec' : '', horizontal: !stacked, bots: allBots }
+      );
+
+      const bottomCards = [...canvas.querySelectorAll('[data-tier="bottom"]')];
+      bottomCards.forEach((card, i) => {
+        connect(anchor(hubExec, 'bottom', spread(i, bottomCards.length, execW)), anchor(card, 'top'),
+          { active: card.dataset.working === '1', color: card.dataset.color, bots: botsOf(card) });
+      });
+
+      // Nhánh bên trong từng thẻ: bot chạy giữa cổng của thẻ và trang đang xử lý
+      canvas.querySelectorAll('.graph-node-card').forEach(card => {
+        const bsvg = card.querySelector('.gn-branches');
+        if (!bsvg) return;
+        const cr = card.getBoundingClientRect();
+        bsvg.setAttribute('viewBox', `0 0 ${cr.width} ${cr.height}`);
+        bsvg.innerHTML = '';
+        const isTop = card.dataset.tier === 'top';
+        const color = hasRedirect ? '#f59e0b' : card.dataset.color;
+        const pillsEl = card.querySelector('.gn-pills');
+        const pr = pillsEl.getBoundingClientRect();
+        const jx = cr.width / 2;
+        const jy = isTop ? cr.height : (pr.top - cr.top) - 12;
+        card.querySelectorAll('.mini-pill').forEach(pill => {
+          const bots = botsOf(pill);
+          if (!bots.length) return;
+          const r = pill.getBoundingClientRect();
+          const px = r.left - cr.left + r.width / 2;
+          const py = isTop ? r.bottom - cr.top : r.top - cr.top;
+          const from = isTop ? { x: px, y: py } : { x: jx, y: jy };
+          const to = isTop ? { x: jx, y: jy } : { x: px, y: py };
+          const d = Math.abs(from.x - to.x) < 2 ? `M ${from.x} ${from.y} L ${to.x} ${to.y}` : (() => {
+            const m = (from.y + to.y) / 2;
+            return `M ${from.x} ${from.y} C ${from.x} ${m}, ${to.x} ${m}, ${to.x} ${to.y}`;
+          })();
+          mk(bsvg, 'path', { d, class: 'flow-glow', stroke: color, 'stroke-width': 6 });
+          const wire = mk(bsvg, 'path', { d, class: 'flow-wire is-active', stroke: color, 'stroke-width': 1.8 });
+          flowAnims.push({ type: 'dash', el: wire });
+          addBots(bsvg, wire, bots, 3.6, 0.85);
+        });
+      });
+    }
+
+    function renderListTimelineBoard() {
       const board = document.getElementById('flow-board');
       const groups = HIERARCHY_DATA[currentRoleTab] || [];
       const isCustomerFlow = currentRoleTab === 'cust';
 
       const cardsHtml = groups.map((grp, groupIndex) => {
         const roleKey = grp.role || 'cust';
-        const childListPreview = grp.nodes.map(n => n.label).join(' • ');
         const nodesHtml = grp.nodes.map((n, idx) => {
           const pageKey = n.alias || n.id;
           const uniqueKey = `${roleKey}:${pageKey}`;
@@ -1203,7 +1190,6 @@ async function apiFetch(url, opt = {}) {
         });
 
         const stageNumber = String(groupIndex + 1).padStart(2, '0');
-        const stageTotal = String(groups.length).padStart(2, '0');
         const stageStatus = workingCount > 0
           ? `<span class="journey-status is-live"><i></i>${workingCount} bot đang xử lý</span>`
           : totalHits > 0
@@ -1282,17 +1268,18 @@ async function apiFetch(url, opt = {}) {
     function toggleAllModules(expandState) {
       const groups = HIERARCHY_DATA[currentRoleTab] || [];
       groups.forEach(g => g.expanded = expandState);
-      renderFlowBoard();
+      if (flowViewMode !== 'list') setFlowView('list');
+      else renderFlowBoard();
     }
 
     function switchRoleTab(tabKey) {
       currentRoleTab = tabKey;
       document.querySelectorAll('.role-tab').forEach(btn => {
-        btn.className = 'role-tab px-3.5 py-1.5 rounded-full text-xs font-bold bg-gray-100 text-gray-600 hover:bg-gray-200 transition cursor-pointer';
+        btn.className = 'role-tab px-3.5 py-2 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-600 transition cursor-pointer';
       });
       const activeBtn = document.getElementById(`tab-btn-${tabKey}`);
       if (activeBtn) {
-        activeBtn.className = 'role-tab px-3.5 py-1.5 rounded-full text-xs font-bold bg-gray-900 text-white transition cursor-pointer';
+        activeBtn.className = 'role-tab is-active-tab px-3.5 py-2 rounded-xl text-[11px] font-bold transition cursor-pointer';
       }
       renderFlowBoard();
     }
@@ -1308,7 +1295,6 @@ async function apiFetch(url, opt = {}) {
       card.classList.toggle('is-open', willOpen);
     }
 
-    // Cập nhật trạng thái node khi bot chạy qua
     function flowMark(bot, path, state) {
       const page = path.split('?')[0].split('/').pop().replace('.php', '');
       const roles = bot.kind === 'customer' ? ['cust'] : [bot.role];
@@ -1357,198 +1343,219 @@ async function apiFetch(url, opt = {}) {
       if (activityCounter) activityCounter.textContent = `${activityCount} sự kiện`;
 
       const isCustomer = bot.kind === 'customer';
-      const badgeColor = isCustomer ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800';
-      const stateClass = state === 'success' ? 'text-emerald-700'
-        : state === 'error' ? 'text-rose-600'
-        : state === 'redirect' ? 'text-amber-700' : 'text-sky-700';
+      const badgeColor = isCustomer ? 'bg-emerald-500/20 text-emerald-300' : 'bg-sky-500/20 text-sky-300';
+      const stateClass = state === 'success' ? 'text-emerald-400'
+        : state === 'error' ? 'text-rose-400'
+        : state === 'redirect' ? 'text-amber-400' : 'text-teal-300';
 
       const card = document.createElement('div');
-      card.className = 'rounded-lg border border-gray-200 bg-gray-50/50 p-2.5 text-xs';
+      card.className = 'rounded-lg border border-slate-700/60 bg-slate-900/60 p-2.5 text-xs';
       card.innerHTML = `
         <div class="flex items-center justify-between gap-1">
           <div class="flex items-center gap-1.5">
             <span class="mono text-[10px] font-bold px-1.5 py-0.5 rounded ${badgeColor}">${bot.id}</span>
-            <span class="text-[10px] text-gray-500 truncate">${bot.roleLabel}</span>
+            <span class="text-[10px] text-slate-400 truncate">${bot.roleLabel}</span>
           </div>
           <span class="mono text-[9px] font-bold ${stateClass}">${httpStatus || state.toUpperCase()}</span>
         </div>
-        <div class="font-semibold text-gray-800 mt-1.5 truncate">${title}</div>
-        <div class="text-[10px] text-gray-500 truncate mt-0.5">${detail}</div>
+        <div class="font-semibold text-slate-100 mt-1.5 truncate">${title}</div>
+        <div class="text-[10px] text-slate-400 truncate mt-0.5">${detail}</div>
       `;
       box.prepend(card);
       while (box.children.length > 45) box.removeChild(box.lastElementChild);
-      const panelCount = document.getElementById('activity-panel-count');
-      if (panelCount) panelCount.textContent = `${activityCount} sự kiện`;
     }
 
+    async function api(action, body, signal) {
+      const res = await fetch(`api.php?action=${action}`, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal } : { signal });
+      const data = await res.json().catch(() => ({ error: `HTTP ${res.status}: api.php không trả về JSON` }));
+      if (!res.ok) throw Object.assign(new Error(data.error || `HTTP ${res.status}`), { status: res.status });
+      return data;
+    }
+    const LOCAL = { confirmLocalDataWrites: true };
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const confirmed = () => document.getElementById('chk-confirm-local').checked;
+
     async function loadConfig() {
-      try {
-        const res = await apiFetch('api.php?action=config');
-        const data = await res.json();
-        if (data.databaseName) document.getElementById('db-name-badge').textContent = data.databaseName;
-        const modeBadge = document.getElementById('mode-badge');
-        if (modeBadge) { modeBadge.textContent = DEMO_MODE ? 'DEMO · MÔ PHỎNG' : 'LIVE API'; modeBadge.className = DEMO_MODE ? 'rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2 py-0.5 text-[9px] font-bold tracking-wider text-cyan-300' : 'rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[9px] font-bold tracking-wider text-emerald-300'; }
-        const bStatus = document.getElementById('backup-status');
-        bStatus.innerHTML = data.backupAvailable
-          ? `<span class="text-emerald-600 font-semibold">● Backup sẵn sàng</span>`
-          : `<span class="text-amber-600 font-semibold">▲ Chưa có backup</span>`;
-      } catch (e) {}
+      const data = await api('config');
+      if (data.databaseName) document.getElementById('db-name-badge').textContent = data.databaseName;
+      document.getElementById('mode-badge').textContent = 'BOT THẬT';
+      document.getElementById('backup-status').textContent = data.backupAvailable ? '● Backup sẵn sàng' : '▲ Chưa có backup';
+      return data;
     }
 
     async function manageDb(action) {
-      appendLog('DB', `Đang thực hiện ${action}...`);
-      const res = await apiFetch(`api.php?action=${action}`, { method: 'POST', body: '{}' });
-      const data = await res.json();
-      appendLog('DB', data.message || 'Hoàn tất thao tác DB');
+      if (!confirmed()) return appendLog('DB', 'Hãy tích "DB Local thử nghiệm".', true);
+      if (!confirm(action === 'backup' ? 'Ghi đè backup chuẩn bằng dữ liệu hiện tại?' : 'Khôi phục toàn bộ DB từ backup?')) return;
+      try {
+        const d = await api(action, { ...LOCAL, confirmReplaceBackup: true, confirmRestoreDatabase: true });
+        appendLog('DB', d.message); await loadConfig();
+      } catch (e) { appendLog('DB', e.message, true); }
     }
 
-    async function toggleRun() {
-      if (isRunning || runController) await stopRun();
-      else await startRun();
+    function showError(msg) {
+      appendLog('ERROR', msg, true);
+      updateRunningUI(false, 'CÓ LỖI');
+      const n = document.getElementById('run-notice');
+      n.textContent = msg; n.classList.remove('hidden');
     }
+
+    async function toggleRun() { await stopRun(); }
 
     async function startRun() {
       if (isRunning || runController) return;
-      const customers = Math.min(20, Math.max(1, parseInt(document.getElementById('input-customers').value, 10) || 1));
-      const staff = Math.min(5, Math.max(0, parseInt(document.getElementById('input-staff').value, 10) || 0));
-      document.getElementById('input-customers').value = customers;
-      document.getElementById('input-staff').value = staff;
-
+      if (!confirmed()) return showError('Chưa xác nhận DB local thử nghiệm.');
+      let customers = Math.min(20, Math.max(1, +document.getElementById('input-customers').value || 1));
+      let staff = Math.min(4, Math.max(0, +document.getElementById('input-staff').value || 0));
       const thisRun = ++runSequence;
       runController = new AbortController();
+      const signal = runController.signal;
       resetStats();
-
+      isRunning = true;
+      updateRunningUI(true);
       try {
-        const res = await apiFetch('api.php?action=start', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ customers, staff }),
-          signal: runController.signal
-        });
-        const data = await res.json();
-        if (thisRun !== runSequence) return;
-        runToken = data.runToken;
-        isRunning = true;
-        updateRunningUI(true);
+        const config = await loadConfig();
+        if (!config.backupAvailable) await api('backup', LOCAL, signal);
+        for (let attempt = 0; !runToken; attempt++) {
+          try {
+            runToken = (await api('start', { ...LOCAL, customers, staff, restoreFromBackup: true, confirmRestoreDatabase: true }, signal)).runToken;
+          } catch (e) {
+            if (staff && e.message.includes('LOAD_TEST_STAFF')) { appendLog('WARN', e.message, true); staff = 0; }
+            else if (e.status === 409 && attempt < 10) { appendLog('WAIT', `${e.message} Thử lại sau 5 giây.`); await sleep(5000); }
+            else throw e;
+          }
+        }
+        sessionStorage.setItem('runToken', runToken);
         startTimer();
-
         botsState = {};
-        for (let i = 1; i <= customers; i++) {
-          botsState['K' + i] = { id: 'K' + i, kind: 'customer', roleLabel: 'Khách hàng', step: 'AUTH', status: 'running', cookies: {}, detail: 'Khởi tạo...' };
-        }
+        for (let i = 1; i <= customers; i++) botsState['K' + i] = { id: 'K' + i, kind: 'customer', roleLabel: 'Khách hàng', cookies: {} };
         for (let i = 1; i <= staff; i++) {
-          const scenario = STAFF_SCENARIOS[(i - 1) % STAFF_SCENARIOS.length];
-          botsState['NV' + i] = { id: 'NV' + i, kind: 'staff', role: scenario.role, roleLabel: scenario.label, scenario, step: 'AUTH', status: 'running', cookies: {}, detail: 'Khởi tạo...' };
+          const sc = STAFF_SCENARIOS[i - 1];
+          botsState['NV' + i] = { id: 'NV' + i, kind: 'staff', role: sc.role, roleLabel: sc.label, scenario: sc, cookies: {} };
         }
-
-        renderBotCards();
-        updatePipelineUI();
-        const jobs = Object.values(botsState).map(bot =>
-          bot.kind === 'customer' ? runCustomerWorkflow(bot) : runStaffWorkflow(bot)
-        );
-        await Promise.all(jobs);
-
-        if (thisRun === runSequence && isRunning) {
-          isRunning = false;
-          stopTimer();
-          updateRunningUI(false, 'HOÀN TẤT');
-          appendLog('DONE', 'Hoàn tất toàn bộ kịch bản kiểm thử.');
-          Object.values(botsState).forEach(bot => { bot.status = 'done'; });
-          renderBotCards();
-          updatePipelineUI();
-        }
-      } catch (error) {
-        if (error?.name !== 'AbortError' && thisRun === runSequence) {
-          appendLog('ERROR', error?.message || 'Không thể khởi chạy luồng.', true);
-          isRunning = false;
-          stopTimer();
-          updateRunningUI(false, 'CÓ LỖI');
-        }
-      } finally {
-        if (thisRun === runSequence) runController = null;
+        await Promise.all(Object.values(botsState).map(async bot => {
+          setBotStep(bot, 'AUTH', 'Khởi tạo...');
+          try {
+            await (bot.kind === 'customer' ? runCustomerWorkflow(bot) : runStaffWorkflow(bot));
+            setBotStep(bot, 'DONE', bot.failed ? `Xong, có lỗi: ${bot.failed}` : 'Hoàn tất', 'done');
+          } catch (e) {
+            if (e.name === 'AbortError') return;
+            appendLog(bot.id, e.message, true);
+            setBotStep(bot, 'DONE', e.message, 'error');
+          }
+          if (thisRun === runSequence) await api('done', { runToken, botId: bot.id }, signal).catch(e => appendLog(bot.id, e.message, true));
+        }));
+        if (thisRun !== runSequence) return;
+        finish('HOÀN TẤT');
+      } catch (e) {
+        if (e.name !== 'AbortError' && thisRun === runSequence) { finish('CÓ LỖI'); showError(e.message); }
       }
+    }
+
+    function finish(label) {
+      isRunning = false; runController = null; runToken = null;
+      sessionStorage.removeItem('runToken');
+      stopTimer(); updateRunningUI(false, label);
     }
 
     async function stopRun() {
-      if (!isRunning && !runController) return;
-      isRunning = false;
-      ++runSequence;
-      runController?.abort();
-      runController = null;
-      stopTimer();
-      updateRunningUI(false, 'ĐÃ DỪNG');
-      appendLog('STOP', 'Đã dừng luồng chạy.');
+      if (!isRunning) return;
+      const token = runToken;
+      ++runSequence; runController?.abort(); finish('ĐÃ DỪNG');
+      if (token) await api('stop', { runToken: token }).catch(e => appendLog('STOP', e.message, true));
     }
 
-    async function botRequest(bot, method, path, activityTitle) {
+    async function botRequest(bot, method, path, title, data = {}) {
       if (!isRunning) throw new DOMException('Đã dừng', 'AbortError');
-      const requestRun = runSequence;
-      addActivity(bot, activityTitle, path, path, 'working');
+      addActivity(bot, title, path, path, 'working');
       flowMark(bot, path, 'working');
-
-      const res = await apiFetch('api.php?action=proxy', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ runToken, botId: bot.id, method, path }),
-        signal: runController?.signal
-      });
-      if (!isRunning || requestRun !== runSequence) throw new DOMException('Đã dừng', 'AbortError');
-      const result = await res.json();
-      const ms = result.ms || 300;
-      const isOk = result.status >= 200 && result.status < 400;
-      const state = result.status >= 300 && result.status < 400 ? 'redirect' : (isOk ? 'success' : 'error');
-
-      stats.totalMs += ms;
-      if (ms > stats.maxMs) stats.maxMs = ms;
-      if (isOk) stats.ok++; else stats.err++;
+      let r;
+      try {
+        r = await api('proxy', { ...LOCAL, runToken, botId: bot.id, kind: bot.kind, method, path, data, cookies: bot.cookies }, runController.signal);
+      } catch (e) { flowMark(bot, path, 'error'); throw e; }
+      bot.cookies = r.cookies || bot.cookies;
+      const ok = r.status >= 200 && r.status < 400;
+      const state = !ok ? 'error' : r.status >= 300 ? 'redirect' : 'success';
+      stats.totalMs += r.ms; stats[ok ? 'ok' : 'err']++;
+      if (!ok) bot.failed = `${path} → ${r.status}`;
       updateMetricsUI();
-
-      addActivity(bot, activityTitle, `${ms} ms · ${path}`, path, state, `HTTP ${result.status}`);
-      appendLog(bot.id, `${method} ${path} ➔ ${result.status} (${ms}ms)`, !isOk);
+      addActivity(bot, title, `${r.ms} ms · ${esc(path)}`, path, state, `HTTP ${r.status}`);
+      appendLog(bot.id, `${method} ${path} ➔ ${r.status} (${r.ms}ms) ${r.error || ''}`, !ok);
       flowMark(bot, path, state);
-      return result;
+      await sleep(400);
+      return r;
     }
 
-    async function runCustomerWorkflow(bot) {
-      const steps = [
-        { step: 'BOOK', path: '/Website_Customer/pages/Index.php', title: 'Mở trang chủ' },
-        { step: 'BOOK', path: '/Website_Customer/pages/LichTrinh.php', title: 'Tra cứu lịch trình' },
-        { step: 'BOOK', path: '/Website_Customer/pages/DatVe.php', title: 'Chọn chuyến & đặt vé' },
-        { step: 'PAY', path: '/Website_Customer/pages/DichVu.php', title: 'Xem dịch vụ' },
-        { step: 'PAY', path: '/Website_Customer/pages/DatDichVu.php', title: 'Tạo đơn gửi hàng' },
-        { step: 'PAY', path: '/Website_Customer/pages/TinTuc.php', title: 'Đọc tin tức' },
-        { step: 'PAY', path: '/Website_Customer/pages/HoTro.php', title: 'Xem hỗ trợ' },
-        { step: 'PAY', path: '/Website_Customer/pages/DanhGia.php', title: 'Xem đánh giá' },
-        { step: 'AUTH', path: '/Website_Customer/pages/Login.php', title: 'Trang đăng nhập' },
-        { step: 'AUTH', path: '/Website_Customer/pages/TaiKhoan.php', title: 'Khu vực tài khoản' }
-      ];
-      for (const item of steps) {
-        if (!isRunning) break;
-        setBotStep(bot, item.step, item.title);
-        await botRequest(bot, 'GET', item.path, item.title);
-        if (item.path.endsWith('/DatVe.php')) { stats.tickets++; updateMetricsUI(); }
-        await sleep(900);
+    // Đọc form thật trong trang rồi tự điền (giữ input ẩn / CSRF)
+    function fillForm(html, bot, extra = {}) {
+      const doc = new DOMParser().parseFromString(html || '', 'text/html');
+      const forms = [...doc.querySelectorAll('form')].filter(f => (f.getAttribute('method') || '').toLowerCase() === 'post');
+      const form = forms.sort((a, b) => b.querySelectorAll('input,select,textarea').length - a.querySelectorAll('input,select,textarea').length)[0];
+      if (!form) return null;
+      const n = bot.id.replace(/\D/g, '');
+      bot.who ||= { email: `bot.${bot.id.toLowerCase()}.${Date.now()}@example.com`, phone: '09' + String(Date.now() + +n).slice(-8), password: 'Bot@123456' };
+      const data = {};
+      const put = (name, v) => { if (name.endsWith('[]')) (data[name.slice(0, -2)] ||= []).push(v); else data[name] = v; };
+      for (const el of form.querySelectorAll('input,select,textarea')) {
+        const name = el.getAttribute('name'), type = (el.getAttribute('type') || '').toLowerCase();
+        if (!name || el.disabled || ['submit', 'button', 'file', 'reset'].includes(type)) continue;
+        const key = name.toLowerCase();
+        if (type === 'hidden') put(name, el.value);
+        else if (type === 'radio') { if (!(name in data)) put(name, el.value); }
+        else if (type === 'checkbox') { if (!data[name.replace('[]', '')]) put(name, el.value); }
+        else if (el.tagName === 'SELECT') put(name, ([...el.options].find(o => o.value && !o.disabled) || {}).value || '');
+        else if (el.value) put(name, el.value);
+        else if (type === 'email' || key.includes('email')) put(name, bot.who.email);
+        else if (type === 'password') put(name, bot.who.password);
+        else if (type === 'tel' || /phone|sdt|dienthoai/.test(key)) put(name, bot.who.phone);
+        else if (type === 'date') put(name, new Date(Date.now() + 864e5).toISOString().slice(0, 10));
+        else if (type === 'number') put(name, el.getAttribute('min') || '1');
+        else if (/name|hoten|ten/.test(key)) put(name, 'Nguyen Van Bot');
+        else put(name, 'Du lieu thu nghiem tu bot');
       }
-      if (isRunning) setBotStep(bot, 'DONE', 'Hoàn tất duyệt web', 'done');
+      const btn = form.querySelector('button[name],input[type=submit][name]');
+      if (btn) data[btn.getAttribute('name')] = btn.getAttribute('value') || '';
+      return Object.assign(data, extra);
+    }
+
+    async function submitPage(bot, path, title, extra) {
+      const page = await botRequest(bot, 'GET', path, title);
+      const data = fillForm(page.body, bot, extra);
+      if (!data) { bot.failed = `không thấy form POST ở ${path}`; appendLog(bot.id, bot.failed, true); return null; }
+      return botRequest(bot, 'POST', path, `${title} · gửi form`, data);
+    }
+
+    const P = '/Website_Customer/pages/';
+    async function runCustomerWorkflow(bot) {
+      setBotStep(bot, 'BOOK', 'Duyệt trang');
+      for (const f of ['Index', 'LichTrinh', 'DichVu', 'TinTuc', 'HoTro', 'DanhGia']) await botRequest(bot, 'GET', `${P}${f}.php`, `Xem ${f}`);
+      setBotStep(bot, 'AUTH', 'Đăng ký & đăng nhập');
+      await submitPage(bot, P + 'Login.php?mode=register', 'Đăng ký', { action: 'register' });
+      await submitPage(bot, P + 'Login.php', 'Đăng nhập', { action: 'login' });
+      setBotStep(bot, 'BOOK', 'Đặt vé');
+      const booked = await submitPage(bot, P + 'DatVe.php', 'Đặt vé');
+      const order = /ThanhToan\.php\?order=([\w-]+)/.exec(booked?.location || '');
+      if (order) {
+        stats.tickets++; updateMetricsUI();
+        await botRequest(bot, 'GET', `${P}ThanhToan.php?order=${order[1]}`, 'Trang thanh toán');
+      } else if (booked) { bot.failed = 'đặt vé chưa được xác nhận'; appendLog(bot.id, bot.failed, true); }
+      setBotStep(bot, 'PAY', 'Gửi liên hệ');
+      await submitPage(bot, P + 'LienHe.php', 'Liên hệ');
     }
 
     const STAFF_SCENARIOS = [
-      { role: 'dieu_hanh', label: 'Điều hành', pages: [['dashboard.php', 'Tổng quan'], ['trips.php', 'Chuyến xe'], ['fleet.php', 'Đội xe'], ['drivers.php', 'Tài xế']] },
-      { role: 'phong_ve', label: 'Phòng vé', pages: [['dashboard.php', 'Tổng quan'], ['counter.php', 'Bán vé quầy'], ['bookings.php', 'Đặt vé'], ['payments.php', 'Thanh toán']] },
-      { role: 'logistics', label: 'Logistics', pages: [['dashboard.php', 'Tổng quan'], ['services.php', 'Đơn dịch vụ']] },
-      { role: 'marketing', label: 'Marketing', pages: [['dashboard.php', 'Tổng quan'], ['news.php', 'Tin tức'], ['tours.php', 'Tour']] },
-      { role: 'quan_tri', label: 'Quản trị viên', pages: [['dashboard.php', 'Dashboard QT'], ['reports.php', 'Báo cáo'], ['staff.php', 'Nhân viên'], ['audit.php', 'Nhật ký']] }
+      { role: 'phong_ve', label: 'Phòng vé', module: 'payments' },
+      { role: 'dieu_hanh', label: 'Điều hành', module: 'trips' },
+      { role: 'logistics', label: 'Logistics', module: 'services' },
+      { role: 'marketing', label: 'Marketing', module: 'news' }
     ];
 
     async function runStaffWorkflow(bot) {
-      const sc = bot.scenario;
-      for (const [file, title] of sc.pages) {
-        if (!isRunning) break;
-        setBotStep(bot, 'ADMIN', `${sc.label}: ${title}`);
-        await botRequest(bot, 'GET', ADMIN_BASE + file, `${sc.label} · ${title}`);
-        await sleep(700);
-      }
-      if (isRunning) setBotStep(bot, 'DONE', `Xong kịch bản ${sc.label}`, 'done');
+      const { module, label } = bot.scenario;
+      const res = await submitPage(bot, P + 'Login.php?area=staff', 'Đăng nhập nhân viên', { action: 'login', area: 'staff' });
+      if (!res || res.status < 300 || res.status >= 400 || /Login\.php/.test(res.location)) throw new Error('Đăng nhập nhân viên thất bại');
+      setBotStep(bot, 'ADMIN', label);
+      const page = await botRequest(bot, 'GET', `/Website_Manage/admin/modules/${module}/${module}.php`, label);
+      if (page.status !== 200) bot.failed = `${module}: HTTP ${page.status}`;
     }
 
     function setBotStep(bot, step, detail, status = 'running') {
@@ -1570,13 +1577,13 @@ async function apiFetch(url, opt = {}) {
         const badge = document.getElementById(`badge-${key}`);
         document.getElementById(`count-${key}`).textContent = `${cnt} bot`;
 
-        if (cnt > 0 && key !== 'done') {
-          card.className = 'p-2.5 rounded-lg border-2 border-emerald-500 bg-emerald-50/50 flex items-center justify-between transition-all';
-          badge.className = 'mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500 text-white';
+        const isLive = cnt > 0 && key !== 'done';
+        card.classList.toggle('is-live-agent', isLive);
+        if (isLive) {
+          badge.className = 'mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-teal-500 text-slate-950';
           badge.textContent = 'LIVE';
         } else {
-          card.className = 'p-2.5 rounded-lg border border-gray-200 bg-white flex items-center justify-between transition-all';
-          badge.className = 'mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-500';
+          badge.className = 'mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-700 text-slate-300';
           badge.textContent = cnt > 0 ? 'DONE' : 'IDLE';
         }
       });
@@ -1607,18 +1614,18 @@ async function apiFetch(url, opt = {}) {
 
       container.innerHTML = list.map(bot => {
         const isCust = bot.kind === 'customer';
-        const dot = bot.status === 'done' ? 'bg-emerald-500' : 'bg-amber-400 animate-pulse';
+        const dot = bot.status === 'done' ? 'bg-emerald-400' : 'bg-amber-400';
         return `
-          <div class="p-2.5 rounded-lg border border-gray-200 bg-gray-50/70 text-xs">
+          <div class="p-2.5 rounded-lg border border-slate-700/60 bg-slate-900/60 text-xs">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full ${dot}"></span>
-                <span class="mono font-bold px-1.5 py-0.5 rounded text-[10px] ${isCust ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}">${bot.id}</span>
-                <span class="text-[10px] text-gray-500">${bot.roleLabel}</span>
+                <span class="mono font-bold px-1.5 py-0.5 rounded text-[10px] ${isCust ? 'bg-emerald-500/20 text-emerald-300' : 'bg-sky-500/20 text-sky-300'}">${bot.id}</span>
+                <span class="text-[10px] text-slate-400">${bot.roleLabel}</span>
               </div>
-              <span class="mono text-[9px] font-bold text-gray-400">${bot.status.toUpperCase()}</span>
+              <span class="mono text-[9px] font-bold text-slate-400">${bot.status.toUpperCase()}</span>
             </div>
-            <div class="mt-1.5 text-[11px] text-gray-700 truncate">${bot.detail}</div>
+            <div class="mt-1.5 text-[11px] text-slate-200 truncate">${bot.detail}</div>
           </div>
         `;
       }).join('');
@@ -1638,9 +1645,11 @@ async function apiFetch(url, opt = {}) {
     }
 
     function updateRunningUI(running, label = null) {
+      document.getElementById('btn-toggle-run').classList.toggle('hidden', !running);
+      if (running) document.getElementById('run-notice').classList.add('hidden');
       document.getElementById('icon-play').classList.toggle('hidden', running);
       document.getElementById('icon-stop').classList.toggle('hidden', !running);
-      document.getElementById('status-dot').className = running ? 'w-2 h-2 rounded-full bg-emerald-500 animate-ping' : 'w-2 h-2 rounded-full bg-gray-400';
+      document.getElementById('status-dot').className = running ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-gray-400';
       document.getElementById('status-text').textContent = running ? 'running' : (label === 'HOÀN TẤT' ? 'completed' : label === 'CÓ LỖI' ? 'error' : 'idle');
       document.getElementById('active-step-pill').textContent = running ? 'ĐANG CHẠY' : (label || 'CHỜ LỆNH');
     }
@@ -1665,11 +1674,9 @@ async function apiFetch(url, opt = {}) {
       logCount = 0;
       activityCount = 0;
       document.getElementById('terminal-log').innerHTML = '';
-      document.getElementById('live-activity').innerHTML = '<div class="col-span-full py-6 text-center text-xs text-gray-400">Đang chờ hoạt động...</div>';
+      document.getElementById('live-activity').innerHTML = '<div class="col-span-full py-6 text-center text-xs text-slate-400">Đang chờ hoạt động...</div>';
       document.getElementById('activity-panel-count').textContent = '0 sự kiện';
       document.getElementById('log-counter').textContent = '0';
-      const activityPanelCount = document.getElementById('activity-panel-count');
-      if (activityPanelCount) activityPanelCount.textContent = '0 sự kiện';
       updateMetricsUI();
       renderFlowBoard();
     }
@@ -1690,10 +1697,23 @@ async function apiFetch(url, opt = {}) {
         signal?.addEventListener('abort', onAbort, { once: true });
       });
     }
-    window.addEventListener('DOMContentLoaded', () => {
+
+    window.addEventListener('resize', () => {
+      if (flowViewMode === 'graph') renderFlowBoard();
+    });
+
+    window.addEventListener('pagehide', () => {
+      if (runToken) fetch('api.php?action=stop', { method: 'POST', body: JSON.stringify({ runToken }), keepalive: true });
+    });
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      ['agents', 'activity', 'bots', 'terminal'].forEach(togglePanel);
       renderFlowBoard();
-      loadConfig();
-      if (DEMO_MODE) setTimeout(() => { if (!isRunning) startRun(); }, 850);
+      if (location.protocol === 'file:') return showError('Hãy mở trang qua http://localhost/... (XAMPP), không mở file trực tiếp.');
+      const old = sessionStorage.getItem('runToken');
+      if (old) await api('stop', { runToken: old }).catch(() => {});
+      sessionStorage.removeItem('runToken');
+      startRun();
     });
   </script>
 </body>
