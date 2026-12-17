@@ -5,7 +5,7 @@ HUONG DAN CHAY WEBSITE TAI NGUYEN
 2. Khoi dong Apache va MySQL trong XAMPP.
 3. Tao database moi bang lenh:
    php Website_Customer/backend/tools/install.php
-   Installer nhap schema va ap dung migration 008-014, co ghi nhan
+   Installer nhap schema va ap dung migration 007-014, co ghi nhan
    migration de tranh chay lai tren database da co du lieu.
    Khong import lai schema len database dang co du lieu.
    Neu cai dat thu cong tren database trong, chay migration 001-014

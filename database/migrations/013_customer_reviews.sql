@@ -1,6 +1,6 @@
 -- Migration 013: customer reviews with staff moderation
 
-CREATE TABLE `danh_gia` (
+CREATE TABLE IF NOT EXISTS `danh_gia` (
   `ma_danh_gia` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
   `ma_nguoi_dung` bigint(20) UNSIGNED DEFAULT NULL,
   `ho_ten` varchar(100) NOT NULL,

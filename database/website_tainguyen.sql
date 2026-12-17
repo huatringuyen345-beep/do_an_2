@@ -449,7 +449,7 @@ INSERT INTO `nguoi_dung` (`ma_nguoi_dung`, `ma_vai_tro`, `ho_ten`, `email`, `so_
 (3, 5, 'Ngô Nhật Duy', 'duy.nhanvien@example.com', '0922333444', '$2y$10$abcdef1234567890abcdef', 'Bình Thủy, Cần Thơ', 'hoat_dong', '2026-10-24 12:21:00'),
 (4, 6, 'Nguyễn Hữu Đạt', 'dat.nhanvien@example.com', '0933444555', '$2y$10$abcdef1234567890abcdef', 'Thành phố Cà Mau, Cà Mau', 'hoat_dong', '2026-10-24 12:21:00'),
 (5, 3, 'Lưu Thạnh Mậu', 'mau.khachhang@example.com', '0944555666', '$2y$10$abcdef1234567890abcdef', 'Rạch Giá, Kiên Giang', 'hoat_dong', '2026-10-24 12:21:00'),
-(6, 3, 'Lê Huỳnh Thái', 'thai.khachhang@example.com', '0955666777', '$2y$10$abcdef1234567890abcdef', 'Châu Đốc, An Giang', 'hoat_dong', '２０２６－１０－２４ １２：２１：００'),
+(6, 3, 'Lê Huỳnh Thái', 'thai.khachhang@example.com', '0955666777', '$2y$10$abcdef1234567890abcdef', 'Châu Đốc, An Giang', 'hoat_dong', '2026-10-24 12:21:00'),
 (7, 3, 'Trần Đức Thắng', 'thang.khachhang@example.com', '0966777888', '$2y$10$abcdef1234567890abcdef', 'Vĩnh Châu, Sóc Trăng', 'hoat_dong', '2026-10-24 12:21:00'),
 (8, 3, 'Nguyễn Song Nhân', 'nhan.khachhang@example.com', '0977888999', '$2y$10$abcdef1234567890abcdef', 'Hòa Bình, Bạc Liêu', 'hoat_dong', '2026-10-24 12:21:00'),
 (9, 4, 'Nguyễn Văn Tài Xế 1', 'taixe1@example.com', '0988999000', '$2y$10$abcdef1234567890abcdef', 'Quận 7, TP Hồ Chí Minh', 'hoat_dong', '2026-10-24 12:21:00'),
@@ -550,8 +550,153 @@ CREATE TABLE `quyen_nguoi_dung` (
   `ma_quyen` varchar(50) NOT NULL,
   `ma_nguoi_cap` int(10) UNSIGNED DEFAULT NULL,
   `ngay_cap` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`ma_nguoi_dung`,`ma_quyen`)
+  PRIMARY KEY (`ma_nguoi_dung`,`ma_quyen`),
+  KEY `idx_quyen_ma_quyen` (`ma_quyen`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `danh_gia`
+--
+
+CREATE TABLE `danh_gia` (
+  `ma_danh_gia` bigint(20) UNSIGNED NOT NULL,
+  `ma_nguoi_dung` bigint(20) UNSIGNED DEFAULT NULL,
+  `ho_ten` varchar(100) NOT NULL,
+  `so_sao` tinyint(3) UNSIGNED NOT NULL,
+  `noi_dung` varchar(2000) NOT NULL,
+  `trang_thai` enum('cho_duyet','hien_thi','an') NOT NULL DEFAULT 'cho_duyet',
+  `ngay_gui` timestamp NOT NULL DEFAULT current_timestamp(),
+  `ma_nguoi_duyet` bigint(20) UNSIGNED DEFAULT NULL,
+  `ngay_duyet` datetime DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `dich_vu_banner`
+--
+
+CREATE TABLE `dich_vu_banner` (
+  `ma_banner` int(10) UNSIGNED NOT NULL,
+  `tieu_de` varchar(150) NOT NULL,
+  `ten_anh` varchar(255) NOT NULL,
+  `alt_text` varchar(255) NOT NULL,
+  `duong_dan` varchar(500) NOT NULL,
+  `thu_tu` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `trang_thai` enum('hien_thi','an') NOT NULL DEFAULT 'hien_thi',
+  `ngay_cap_nhat` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `dich_vu_banner`
+--
+
+INSERT INTO `dich_vu_banner` (`ma_banner`, `tieu_de`, `ten_anh`, `alt_text`, `duong_dan`, `thu_tu`, `trang_thai`) VALUES
+(1, 'Đặt vé trực tuyến', 'xe-viet-app.png', 'Ưu đãi và tiện ích khi đặt vé qua ứng dụng', 'DatVe.php', 1, 'hien_thi'),
+(2, 'Gửi hàng cùng Tài Nguyên Express', 'xe-viet-logistics.png', 'Dịch vụ bưu cục và vận chuyển hàng hóa', '#hang-hoa', 2, 'hien_thi');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `ho_so_ung_tuyen`
+--
+
+CREATE TABLE `ho_so_ung_tuyen` (
+  `ma_ho_so` bigint(20) UNSIGNED NOT NULL,
+  `slug_vi_tri` varchar(150) NOT NULL,
+  `ho_ten` varchar(150) NOT NULL,
+  `so_dien_thoai` varchar(20) NOT NULL,
+  `email` varchar(150) DEFAULT NULL,
+  `gioi_thieu` text DEFAULT NULL,
+  `trang_thai` enum('moi','dang_xem','da_lien_he','tu_choi') NOT NULL DEFAULT 'moi',
+  `ngay_nop` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `lich_su_thanh_toan`
+--
+
+CREATE TABLE `lich_su_thanh_toan` (
+  `ma_lich_su` bigint(20) UNSIGNED NOT NULL,
+  `ma_dat_ve_id` bigint(20) UNSIGNED NOT NULL,
+  `ma_giao_dich` varchar(100) DEFAULT NULL,
+  `phuong_thuc` varchar(30) NOT NULL DEFAULT 'quay',
+  `trang_thai_cu` enum('cho_thanh_toan','thanh_cong','that_bai','hoan_tien') DEFAULT NULL,
+  `trang_thai_moi` enum('cho_thanh_toan','thanh_cong','that_bai','hoan_tien') NOT NULL,
+  `so_tien` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `ghi_chu` text DEFAULT NULL,
+  `thoi_gian` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `schema_migrations`
+--
+
+CREATE TABLE `schema_migrations` (
+  `migration` varchar(191) NOT NULL,
+  `applied_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `schema_migrations`
+--
+
+INSERT INTO `schema_migrations` (`migration`) VALUES
+('007_payment_flow.sql'),
+('008_recruitment_applications.sql'),
+('009_admin_permissions_audit.sql'),
+('010_tour_content.sql'),
+('011_tour_descriptions.sql'),
+('012_service_banners.sql'),
+('013_customer_reviews.sql'),
+('014_staff_roles.sql');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `tour_du_lich`
+--
+
+CREATE TABLE `tour_du_lich` (
+  `ma_tour` int(10) UNSIGNED NOT NULL,
+  `slug` varchar(150) NOT NULL,
+  `ten_tour` varchar(255) NOT NULL,
+  `nhom_tour` varchar(150) NOT NULL,
+  `uu_tien_nhom` varchar(100) DEFAULT NULL,
+  `slug_tuyen` varchar(150) DEFAULT NULL,
+  `hinh_anh` varchar(255) NOT NULL,
+  `diem_tham_quan` varchar(255) NOT NULL,
+  `loai_xe` varchar(255) DEFAULT NULL,
+  `thoi_luong` varchar(100) DEFAULT NULL,
+  `ghi_chu` varchar(255) DEFAULT NULL,
+  `mo_ta` text NOT NULL,
+  `thu_tu` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `trang_thai` enum('hien_thi','an') NOT NULL DEFAULT 'hien_thi'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `tour_du_lich`
+--
+
+INSERT INTO `tour_du_lich` (`ma_tour`, `slug`, `ten_tour`, `nhom_tour`, `uu_tien_nhom`, `slug_tuyen`, `hinh_anh`, `diem_tham_quan`, `loai_xe`, `thoi_luong`, `ghi_chu`, `mo_ta`, `thu_tu`, `trang_thai`) VALUES
+(1, 'bac-lieu-soc-trang-can-tho', 'Bạc Liêu – Sóc Trăng – Cần Thơ', 'Tuyến miền Tây Nam Bộ', 'Ưu tiên khai thác', 'can-tho', '../assets/images/destinations/can-tho.jpg', 'Bến Ninh Kiều, chợ nổi Cái Răng.', '16, 29, 45 chỗ.', 'Tuyến 1–2 ngày.', NULL, 'Khởi hành từ Bạc Liêu, hành trình đưa bạn qua Sóc Trăng để cảm nhận sắc màu văn hóa miền Tây, rồi tiếp tục đến Cần Thơ – nơi sông nước và nhịp sống chợ nổi tạo nên dấu ấn riêng. Dạo bến Ninh Kiều, khám phá chợ nổi Cái Răng và thưởng thức đặc sản địa phương trong chuyến đi đậm chất miền Tây.', 1, 'hien_thi'),
+(2, 'bac-lieu-ca-mau-dat-mui', 'Bạc Liêu – Cà Mau – Đất Mũi', 'Tuyến miền Tây Nam Bộ', 'Ưu tiên khai thác', 'ca-mau', '../assets/images/destinations/ca-mau.jpg', 'Mũi Cà Mau, rừng U Minh, Hòn Đá Bạc.', '16, 29, 45 chỗ.', 'Tour 2 ngày 1 đêm.', NULL, 'Rời Bạc Liêu đến Cà Mau, khám phá vẻ đẹp nơi địa đầu cực Nam với Mũi Cà Mau, không gian rừng U Minh xanh mát và Hòn Đá Bạc mang nét hoang sơ. Chuyến đi phù hợp để cảm nhận thiên nhiên, văn hóa và nhịp sống đặc trưng của vùng đất cuối trời Nam.', 2, 'hien_thi'),
+(3, 'bac-lieu-can-tho-chau-doc', 'Bạc Liêu – Cần Thơ – Long Xuyên – Châu Đốc', 'Tuyến miền Tây Nam Bộ', 'Ưu tiên khai thác', 'can-tho', '../assets/images/destinations/soc-trang.jpg', 'Núi Sam, miếu Bà Chúa Xứ, rừng tràm Trà Sư.', '29, 45 chỗ.', 'Tour 3 ngày 2 đêm.', NULL, 'Từ Bạc Liêu, nối hành trình qua Cần Thơ và Long Xuyên để đến Châu Đốc. Ghé Núi Sam, miếu Bà Chúa Xứ và rừng tràm Trà Sư, tận hưởng vẻ đẹp sông nước, núi non cùng nét văn hóa đặc sắc miền biên giới Tây Nam.', 3, 'hien_thi'),
+(4, 'bac-lieu-rach-gia-ha-tien', 'Bạc Liêu – Rạch Giá – Hà Tiên', 'Tuyến miền Tây Nam Bộ', 'Ưu tiên khai thác', 'rach-gia', '../assets/images/destinations/rach-gia.jpg', 'Biển Mũi Nai, Thạch Động, các điểm ven biển.', '16, 29, 45 chỗ.', 'Tour 2–3 ngày.', NULL, 'Bắt đầu từ Bạc Liêu, hành trình kết nối Rạch Giá và Hà Tiên, mở ra khung cảnh biển trời cùng những điểm đến giàu dấu ấn địa phương. Dành thời gian khám phá Mũi Nai, Thạch Động và các điểm ven biển, lưu lại trải nghiệm thư thái giữa miền Tây Nam Bộ.', 4, 'hien_thi'),
+(5, 'bac-lieu-tp-ho-chi-minh', 'Bạc Liêu – TP. Hồ Chí Minh', 'Tuyến Đông Nam Bộ', NULL, 'tp-hcm', '../assets/images/destinations/tphcm.jpg', 'Dinh Độc Lập, Nhà thờ Đức Bà, phố đi bộ Nguyễn Huệ.', 'Limousine, giường nằm, 29–45 chỗ.', NULL, NULL, 'Từ Bạc Liêu đến TP. Hồ Chí Minh, khám phá nhịp sống sôi động giữa những công trình lịch sử, kiến trúc và không gian phố trung tâm. Dinh Độc Lập, Nhà thờ Đức Bà và phố đi bộ Nguyễn Huệ là những gợi ý nổi bật cho hành trình kết hợp tham quan, trải nghiệm đô thị và ẩm thực.', 5, 'hien_thi'),
+(6, 'bac-lieu-vung-tau', 'Bạc Liêu – TP. Hồ Chí Minh – Vũng Tàu', 'Tuyến Đông Nam Bộ', NULL, 'vung-tau', '../assets/images/destinations/vung-tau.jpg', 'Bãi Sau, tượng Chúa Kitô, Hải đăng Vũng Tàu.', '16, 29, 45 chỗ.', 'Tour 2 ngày 1 đêm.', NULL, 'Từ Bạc Liêu, đi qua TP. Hồ Chí Minh để đến thành phố biển Vũng Tàu. Tận hưởng không khí biển ở Bãi Sau, ngắm thành phố từ tượng Chúa Kitô và Hải đăng; hành trình gợi ý sự cân bằng giữa tham quan, dạo biển và nghỉ ngơi.', 6, 'hien_thi'),
+(7, 'bac-lieu-tay-ninh', 'Bạc Liêu – TP. Hồ Chí Minh – Tây Ninh', 'Tuyến Đông Nam Bộ', NULL, 'binh-duong', '../assets/images/destinations/binh-duong.jpg', 'Núi Bà Đen, Tòa Thánh Tây Ninh.', '16, 29, 45 chỗ.', 'Tour 2–3 ngày.', NULL, 'Kết nối Bạc Liêu – TP. Hồ Chí Minh – Tây Ninh, hành trình mở ra cơ hội khám phá Núi Bà Đen và Tòa Thánh Tây Ninh. Từ cảnh quan núi non đến kiến trúc tôn giáo đặc sắc, chuyến đi mang đến góc nhìn mới về văn hóa và thiên nhiên miền Đông Nam Bộ.', 7, 'hien_thi'),
+(8, 'bac-lieu-mui-ne', 'Bạc Liêu – TP. Hồ Chí Minh – Phan Thiết – Mũi Né', 'Tuyến du lịch biển và nghỉ dưỡng', NULL, 'vung-tau', '../assets/images/destinations/vung-tau.jpg', 'Đồi cát bay, Bàu Trắng, biển Mũi Né.', NULL, 'Tour 3 ngày 2 đêm.', NULL, 'Từ Bạc Liêu, hành trình qua TP. Hồ Chí Minh đưa bạn đến Phan Thiết – Mũi Né, nơi sắc màu biển xanh hòa cùng những triền cát đặc trưng. Khám phá Đồi Cát Bay, Bàu Trắng và các điểm ven biển, tận hưởng không khí nghỉ dưỡng và lưu lại những khung hình ấn tượng.', 8, 'hien_thi'),
+(9, 'bac-lieu-nha-trang', 'Bạc Liêu – TP. Hồ Chí Minh – Nha Trang', 'Tuyến du lịch biển và nghỉ dưỡng', NULL, 'nha-trang', '../assets/images/destinations/nha-trang.jpg', 'VinWonders, Hòn Chồng, biển Nha Trang.', NULL, 'Tour 3–4 ngày.', NULL, 'Bắt đầu từ Bạc Liêu, nối tuyến qua TP. Hồ Chí Minh đến thành phố biển Nha Trang. Bạn có thể khám phá Hòn Chồng, trải nghiệm biển đảo và tham khảo các hoạt động vui chơi tại VinWonders, kết hợp tận hưởng nhịp sống sôi động bên bờ biển.', 9, 'hien_thi'),
+(10, 'bac-lieu-da-lat', 'Bạc Liêu – TP. Hồ Chí Minh – Bảo Lộc – Đà Lạt', 'Tuyến du lịch biển và nghỉ dưỡng', NULL, 'da-lat', '../assets/images/destinations/da-lat.jpg', 'Hồ Xuân Hương, thung lũng, đồi chè, các vườn hoa.', NULL, 'Tour 3–4 ngày.', NULL, 'Rời Bạc Liêu, hành trình qua TP. Hồ Chí Minh và Bảo Lộc dẫn lối đến Đà Lạt mát lành. Dạo quanh Hồ Xuân Hương, ngắm những triền đồi chè, thung lũng và vườn hoa, để chuyến đi thêm thi vị giữa khí trời cao nguyên và cảnh sắc lãng mạn.', 10, 'hien_thi'),
+(11, 'bac-lieu-phu-quoc', 'Bạc Liêu – Rạch Giá – Phú Quốc', 'Tuyến du lịch đảo', NULL, 'rach-gia', '../assets/images/destinations/rach-gia.jpg', 'Bãi Sao, Grand World, Sunset Town.', NULL, 'Tour 3–4 ngày.', 'Xe đưa khách đến cảng, sau đó chuyển sang tàu.', 'Khởi hành từ Bạc Liêu đến Rạch Giá, tiếp tục bằng tàu ra đảo Phú Quốc. Đến nơi, khám phá Bãi Sao cùng không gian giải trí tại Grand World và Sunset Town; hành trình có chặng chuyển phương tiện tại cảng, thích hợp cho chuyến đi biển đảo nhiều trải nghiệm.', 11, 'hien_thi'),
+(12, 'bac-lieu-con-dao', 'Bạc Liêu – Sóc Trăng – Côn Đảo', 'Tuyến du lịch đảo', NULL, 'soc-trang', '../assets/images/destinations/soc-trang.jpg', 'Nhà tù Côn Đảo, nghĩa trang Hàng Dương, bãi Đầm Trầu.', NULL, 'Tour 3 ngày 2 đêm.', 'Cần kết hợp phương tiện tàu hoặc máy bay.', 'Từ Bạc Liêu qua Sóc Trăng, tiếp tục hành trình đến Côn Đảo – vùng đất giao hòa giữa thiên nhiên biển đảo và những trang sử đặc biệt. Tham quan Nhà tù Côn Đảo, nghĩa trang Hàng Dương và bãi Đầm Trầu; chặng ra đảo cần kết hợp tàu hoặc máy bay theo kế hoạch chuyến đi.', 12, 'hien_thi');
 
 --
 -- Table structure for table `ho_so_tai_xe`
@@ -723,6 +868,7 @@ INSERT INTO `xe` (`ma_xe`, `ma_loai_xe`, `bien_so`, `ten_xe`, `trang_thai`) VALU
 --
 ALTER TABLE `chi_tiet_hang`
   ADD PRIMARY KEY (`ma_chi_tiet_hang`),
+  ADD UNIQUE KEY `uk_chi_tiet_hang_van_don` (`ma_van_don`),
   ADD KEY `fk_chi_tiet_hang_dat_dv` (`ma_dat_dich_vu_id`);
 
 --
@@ -730,6 +876,7 @@ ALTER TABLE `chi_tiet_hang`
 --
 ALTER TABLE `chi_tiet_ve`
   ADD PRIMARY KEY (`ma_chi_tiet_ve`),
+  ADD UNIQUE KEY `uk_chuyen_ghe_dang_dat` (`ma_chuyen`,`ghe_dang_dat`),
   ADD KEY `fk_ctv_chuyen` (`ma_chuyen`),
   ADD KEY `fk_ctv_dat_ve` (`ma_dat_ve_id`),
   ADD KEY `fk_ctv_diem_don` (`diem_don_id`),
@@ -746,10 +893,20 @@ ALTER TABLE `chuyen_xe`
   ADD KEY `fk_chuyen_xe` (`ma_xe`);
 
 --
+-- Indexes for table `danh_gia`
+--
+ALTER TABLE `danh_gia`
+  ADD PRIMARY KEY (`ma_danh_gia`),
+  ADD KEY `idx_danh_gia_trang_thai_ngay` (`trang_thai`,`ngay_gui`),
+  ADD KEY `idx_danh_gia_nguoi_dung` (`ma_nguoi_dung`),
+  ADD KEY `idx_danh_gia_nguoi_duyet` (`ma_nguoi_duyet`);
+
+--
 -- Indexes for table `dat_dich_vu`
 --
 ALTER TABLE `dat_dich_vu`
   ADD PRIMARY KEY (`ma_dat_dich_vu_id`),
+  ADD UNIQUE KEY `uk_dat_dich_vu_ma` (`ma_dat_dich_vu`),
   ADD KEY `fk_dat_dv_dich_vu` (`ma_dich_vu`),
   ADD KEY `fk_dat_dv_nguoi_dung` (`ma_nguoi_dung`);
 
@@ -758,6 +915,7 @@ ALTER TABLE `dat_dich_vu`
 --
 ALTER TABLE `dat_ve`
   ADD PRIMARY KEY (`ma_dat_ve_id`),
+  ADD UNIQUE KEY `uk_dat_ve_ma` (`ma_dat_ve`),
   ADD KEY `fk_dat_ve_khuyen_mai` (`ma_khuyen_mai_id`),
   ADD KEY `fk_dat_ve_nguoi_dung` (`ma_nguoi_dung`);
 
@@ -766,6 +924,13 @@ ALTER TABLE `dat_ve`
 --
 ALTER TABLE `dich_vu`
   ADD PRIMARY KEY (`ma_dich_vu`);
+
+--
+-- Indexes for table `dich_vu_banner`
+--
+ALTER TABLE `dich_vu_banner`
+  ADD PRIMARY KEY (`ma_banner`),
+  ADD KEY `idx_dich_vu_banner_visible` (`trang_thai`,`thu_tu`,`ma_banner`);
 
 --
 -- Indexes for table `diem_dung`
@@ -778,6 +943,7 @@ ALTER TABLE `diem_dung`
 --
 ALTER TABLE `ghe_xe`
   ADD PRIMARY KEY (`ma_ghe`),
+  ADD UNIQUE KEY `uk_ghe_xe_so_ghe` (`ma_xe`,`so_ghe`),
   ADD KEY `fk_ghe_xe` (`ma_xe`);
 
 --
@@ -785,7 +951,15 @@ ALTER TABLE `ghe_xe`
 --
 ALTER TABLE `gio_khoi_hanh_tuyen`
   ADD PRIMARY KEY (`ma_gio_khoi_hanh`),
+  ADD UNIQUE KEY `uk_gio_tuyen` (`ma_tuyen`,`gio_chay`),
   ADD KEY `fk_gio_chay_tuyen` (`ma_tuyen`);
+
+--
+-- Indexes for table `ho_so_ung_tuyen`
+--
+ALTER TABLE `ho_so_ung_tuyen`
+  ADD PRIMARY KEY (`ma_ho_so`),
+  ADD KEY `idx_ho_so_vi_tri_ngay_nop` (`slug_vi_tri`,`ngay_nop`);
 
 --
 -- Indexes for table `hoi_dap`
@@ -797,7 +971,16 @@ ALTER TABLE `hoi_dap`
 -- Indexes for table `khuyen_mai`
 --
 ALTER TABLE `khuyen_mai`
-  ADD PRIMARY KEY (`ma_khuyen_mai_id`);
+  ADD PRIMARY KEY (`ma_khuyen_mai_id`),
+  ADD UNIQUE KEY `uk_khuyen_mai_code` (`ma_code`);
+
+--
+-- Indexes for table `lich_su_thanh_toan`
+--
+ALTER TABLE `lich_su_thanh_toan`
+  ADD PRIMARY KEY (`ma_lich_su`),
+  ADD KEY `idx_lich_su_thanh_toan_dat_ve` (`ma_dat_ve_id`),
+  ADD KEY `idx_lich_su_thanh_toan_time` (`thoi_gian`);
 
 --
 -- Indexes for table `lien_he`
@@ -818,6 +1001,7 @@ ALTER TABLE `loai_xe`
 --
 ALTER TABLE `nguoi_dung`
   ADD PRIMARY KEY (`ma_nguoi_dung`),
+  ADD UNIQUE KEY `uk_nguoi_dung_email` (`email`),
   ADD KEY `fk_nguoi_dung_vai_tro` (`ma_vai_tro`);
 
 --
@@ -825,6 +1009,12 @@ ALTER TABLE `nguoi_dung`
 --
 ALTER TABLE `phuong_thuc_thanh_toan`
   ADD PRIMARY KEY (`ma_phuong_thuc`);
+
+--
+-- Indexes for table `schema_migrations`
+--
+ALTER TABLE `schema_migrations`
+  ADD PRIMARY KEY (`migration`);
 
 --
 -- Indexes for table `thanh_toan`
@@ -839,6 +1029,13 @@ ALTER TABLE `thanh_toan`
 ALTER TABLE `tin_tuc`
   ADD PRIMARY KEY (`ma_tin_tuc`),
   ADD KEY `fk_tin_tuc_nguoi_dang` (`ma_nguoi_dang`);
+
+--
+-- Indexes for table `tour_du_lich`
+--
+ALTER TABLE `tour_du_lich`
+  ADD PRIMARY KEY (`ma_tour`),
+  ADD UNIQUE KEY `uk_tour_slug` (`slug`);
 
 --
 -- Indexes for table `tuyen_dung`
@@ -868,6 +1065,7 @@ ALTER TABLE `vai_tro`
 --
 ALTER TABLE `xe`
   ADD PRIMARY KEY (`ma_xe`),
+  ADD UNIQUE KEY `uk_xe_bien_so` (`bien_so`),
   ADD KEY `fk_xe_loai` (`ma_loai_xe`);
 
 --
@@ -893,6 +1091,12 @@ ALTER TABLE `chuyen_xe`
   MODIFY `ma_chuyen` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
+-- AUTO_INCREMENT for table `danh_gia`
+--
+ALTER TABLE `danh_gia`
+  MODIFY `ma_danh_gia` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `dat_dich_vu`
 --
 ALTER TABLE `dat_dich_vu`
@@ -909,6 +1113,12 @@ ALTER TABLE `dat_ve`
 --
 ALTER TABLE `dich_vu`
   MODIFY `ma_dich_vu` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+
+--
+-- AUTO_INCREMENT for table `dich_vu_banner`
+--
+ALTER TABLE `dich_vu_banner`
+  MODIFY `ma_banner` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `diem_dung`
@@ -929,6 +1139,12 @@ ALTER TABLE `gio_khoi_hanh_tuyen`
   MODIFY `ma_gio_khoi_hanh` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=107;
 
 --
+-- AUTO_INCREMENT for table `ho_so_ung_tuyen`
+--
+ALTER TABLE `ho_so_ung_tuyen`
+  MODIFY `ma_ho_so` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `hoi_dap`
 --
 ALTER TABLE `hoi_dap`
@@ -939,6 +1155,12 @@ ALTER TABLE `hoi_dap`
 --
 ALTER TABLE `khuyen_mai`
   MODIFY `ma_khuyen_mai_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `lich_su_thanh_toan`
+--
+ALTER TABLE `lich_su_thanh_toan`
+  MODIFY `ma_lich_su` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `lien_he`
@@ -969,6 +1191,12 @@ ALTER TABLE `thanh_toan`
 --
 ALTER TABLE `tin_tuc`
   MODIFY `ma_tin_tuc` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
+
+--
+-- AUTO_INCREMENT for table `tour_du_lich`
+--
+ALTER TABLE `tour_du_lich`
+  MODIFY `ma_tour` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
 
 --
 -- AUTO_INCREMENT for table `tuyen_dung`
@@ -1005,10 +1233,105 @@ ALTER TABLE `chi_tiet_hang`
   ADD CONSTRAINT `fk_chi_tiet_hang_dat_dv` FOREIGN KEY (`ma_dat_dich_vu_id`) REFERENCES `dat_dich_vu` (`ma_dat_dich_vu_id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 --
+-- Constraints for table `chi_tiet_ve`
+--
+ALTER TABLE `chi_tiet_ve`
+  ADD CONSTRAINT `fk_ctv_chuyen` FOREIGN KEY (`ma_chuyen`) REFERENCES `chuyen_xe` (`ma_chuyen`) ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_ctv_dat_ve` FOREIGN KEY (`ma_dat_ve_id`) REFERENCES `dat_ve` (`ma_dat_ve_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_ctv_diem_don` FOREIGN KEY (`diem_don_id`) REFERENCES `diem_dung` (`ma_diem_dung`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_ctv_diem_tra` FOREIGN KEY (`diem_tra_id`) REFERENCES `diem_dung` (`ma_diem_dung`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_ctv_ghe` FOREIGN KEY (`ma_ghe`) REFERENCES `ghe_xe` (`ma_ghe`) ON UPDATE CASCADE;
+
+--
+-- Constraints for table `chuyen_xe`
+--
+ALTER TABLE `chuyen_xe`
+  ADD CONSTRAINT `fk_chuyen_tai_xe` FOREIGN KEY (`ma_tai_xe`) REFERENCES `nguoi_dung` (`ma_nguoi_dung`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_chuyen_tuyen` FOREIGN KEY (`ma_tuyen`) REFERENCES `tuyen_duong` (`ma_tuyen`) ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_chuyen_xe` FOREIGN KEY (`ma_xe`) REFERENCES `xe` (`ma_xe`) ON UPDATE CASCADE;
+
+--
+-- Constraints for table `danh_gia`
+--
+ALTER TABLE `danh_gia`
+  ADD CONSTRAINT `fk_danh_gia_nguoi_dung_013` FOREIGN KEY (`ma_nguoi_dung`) REFERENCES `nguoi_dung` (`ma_nguoi_dung`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_danh_gia_nguoi_duyet_013` FOREIGN KEY (`ma_nguoi_duyet`) REFERENCES `nguoi_dung` (`ma_nguoi_dung`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+--
+-- Constraints for table `dat_dich_vu`
+--
+ALTER TABLE `dat_dich_vu`
+  ADD CONSTRAINT `fk_dat_dv_dich_vu` FOREIGN KEY (`ma_dich_vu`) REFERENCES `dich_vu` (`ma_dich_vu`) ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_dat_dv_nguoi_dung` FOREIGN KEY (`ma_nguoi_dung`) REFERENCES `nguoi_dung` (`ma_nguoi_dung`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+--
+-- Constraints for table `dat_ve`
+--
+ALTER TABLE `dat_ve`
+  ADD CONSTRAINT `fk_dat_ve_khuyen_mai` FOREIGN KEY (`ma_khuyen_mai_id`) REFERENCES `khuyen_mai` (`ma_khuyen_mai_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_dat_ve_nguoi_dung` FOREIGN KEY (`ma_nguoi_dung`) REFERENCES `nguoi_dung` (`ma_nguoi_dung`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+--
+-- Constraints for table `ghe_xe`
+--
+ALTER TABLE `ghe_xe`
+  ADD CONSTRAINT `fk_ghe_xe` FOREIGN KEY (`ma_xe`) REFERENCES `xe` (`ma_xe`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Constraints for table `gio_khoi_hanh_tuyen`
+--
+ALTER TABLE `gio_khoi_hanh_tuyen`
+  ADD CONSTRAINT `fk_gio_chay_tuyen` FOREIGN KEY (`ma_tuyen`) REFERENCES `tuyen_duong` (`ma_tuyen`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Constraints for table `ho_so_ung_tuyen`
+--
+ALTER TABLE `ho_so_ung_tuyen`
+  ADD CONSTRAINT `fk_ho_so_ung_tuyen_vi_tri` FOREIGN KEY (`slug_vi_tri`) REFERENCES `tuyen_dung` (`slug`) ON UPDATE CASCADE;
+
+--
+-- Constraints for table `lich_su_thanh_toan`
+--
+ALTER TABLE `lich_su_thanh_toan`
+  ADD CONSTRAINT `fk_lich_su_thanh_toan_dat_ve_007` FOREIGN KEY (`ma_dat_ve_id`) REFERENCES `dat_ve` (`ma_dat_ve_id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Constraints for table `lien_he`
+--
+ALTER TABLE `lien_he`
+  ADD CONSTRAINT `fk_lien_he_nguoi_dung` FOREIGN KEY (`ma_nguoi_dung`) REFERENCES `nguoi_dung` (`ma_nguoi_dung`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_lien_he_nguoi_xu_ly` FOREIGN KEY (`ma_nguoi_xu_ly`) REFERENCES `nguoi_dung` (`ma_nguoi_dung`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+--
 -- Constraints for table `nguoi_dung`
 --
 ALTER TABLE `nguoi_dung`
   ADD CONSTRAINT `fk_nguoi_dung_vai_tro` FOREIGN KEY (`ma_vai_tro`) REFERENCES `vai_tro` (`ma_vai_tro`) ON UPDATE CASCADE;
+
+--
+-- Constraints for table `thanh_toan`
+--
+ALTER TABLE `thanh_toan`
+  ADD CONSTRAINT `fk_thanh_toan_dat_ve` FOREIGN KEY (`ma_dat_ve_id`) REFERENCES `dat_ve` (`ma_dat_ve_id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Constraints for table `tin_tuc`
+--
+ALTER TABLE `tin_tuc`
+  ADD CONSTRAINT `fk_tin_tuc_nguoi_dang` FOREIGN KEY (`ma_nguoi_dang`) REFERENCES `nguoi_dung` (`ma_nguoi_dung`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+--
+-- Constraints for table `tuyen_duong`
+--
+ALTER TABLE `tuyen_duong`
+  ADD CONSTRAINT `fk_tuyen_diem_den` FOREIGN KEY (`ma_diem_den`) REFERENCES `diem_dung` (`ma_diem_dung`) ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_tuyen_diem_di` FOREIGN KEY (`ma_diem_di`) REFERENCES `diem_dung` (`ma_diem_dung`) ON UPDATE CASCADE;
+
+--
+-- Constraints for table `xe`
+--
+ALTER TABLE `xe`
+  ADD CONSTRAINT `fk_xe_loai` FOREIGN KEY (`ma_loai_xe`) REFERENCES `loai_xe` (`ma_loai_xe`) ON UPDATE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

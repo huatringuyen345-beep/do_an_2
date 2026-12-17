@@ -58,7 +58,7 @@ Lệnh tạo database mới khuyến nghị:
 php Website_Customer/backend/tools/install.php
 ```
 
-Installer nhập schema khởi tạo `database/website_tainguyen.sql` nếu chưa có bảng `vai_tro`, sau đó áp dụng các migration `008-014`. Các migration đã chạy được ghi trong `schema_migrations`. Nếu database cũ chưa có bảng theo dõi này, installer ghi nhận các migration tương ứng với những bảng đã tồn tại làm baseline để không chạy lại các seed/cập nhật nội dung tour hoặc khôi phục banner đã bị xóa.
+Installer nhập schema khởi tạo `database/website_tainguyen.sql` nếu chưa có bảng `vai_tro`, sau đó áp dụng các migration `007-014`. Các migration đã chạy được ghi trong `schema_migrations`. Nếu database cũ chưa có bảng theo dõi này, installer ghi nhận các migration tương ứng với những bảng đã tồn tại làm baseline để không chạy lại các seed/cập nhật nội dung tour hoặc khôi phục banner đã bị xóa.
 
 ## Cài đặt an toàn
 

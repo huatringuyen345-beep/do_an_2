@@ -18,12 +18,13 @@ $reviewStatusClasses = [
     'hien_thi' => 'status status-success',
     'an' => 'status status-danger',
 ];
+$tableExists = admin_table_exists('danh_gia');
 $statusFilter = isset($_GET['status']) && is_string($_GET['status']) ? $_GET['status'] : '';
 if ($statusFilter !== '' && !admin_valid_enum($statusFilter, $reviewStatuses)) {
     $statusFilter = '';
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($tableExists && $_SERVER['REQUEST_METHOD'] === 'POST') {
     admin_verify_csrf();
     $reviewId = filter_var($_POST['review_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     $newStatus = admin_post_string('status', 30);
@@ -72,17 +73,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     admin_redirect($redirect);
 }
 
-$statement = $conn->prepare(
-    "SELECT ma_danh_gia, ho_ten, so_sao, noi_dung, trang_thai, ngay_gui
-     FROM danh_gia
-     WHERE (? = '' OR trang_thai = ?)
-     ORDER BY FIELD(trang_thai, 'cho_duyet', 'hien_thi', 'an'), ngay_gui DESC
-     LIMIT 100"
-);
-$statement->bind_param('ss', $statusFilter, $statusFilter);
-$statement->execute();
-$reviews = $statement->get_result()->fetch_all(MYSQLI_ASSOC);
-$statement->close();
+$reviews = [];
+if ($tableExists) {
+    $statement = $conn->prepare(
+        "SELECT ma_danh_gia, ho_ten, so_sao, noi_dung, trang_thai, ngay_gui
+         FROM danh_gia
+         WHERE (? = '' OR trang_thai = ?)
+         ORDER BY FIELD(trang_thai, 'cho_duyet', 'hien_thi', 'an'), ngay_gui DESC
+         LIMIT 100"
+    );
+    $statement->bind_param('ss', $statusFilter, $statusFilter);
+    $statement->execute();
+    $reviews = $statement->get_result()->fetch_all(MYSQLI_ASSOC);
+    $statement->close();
+}
 
 $activePage = 'reviews';
 $pageTitle = 'Đánh giá khách hàng';
@@ -92,6 +96,11 @@ require __DIR__ . '/../../../includes/header.php';
     <div><h2>Đánh giá khách hàng</h2><p class="muted">Chỉ đánh giá được duyệt mới xuất hiện công khai trên website.</p></div>
     <span class="status"><?= count($reviews) ?> đánh giá</span>
 </div>
+<?php if (!$tableExists): ?>
+    <div class="notice notice-error" role="alert">
+        Database chưa có bảng <code>danh_gia</code> từ migration 013. Hãy sao lưu rồi chạy <code>database/migrations/013_customer_reviews.sql</code> và tải lại trang.
+    </div>
+<?php else: ?>
 <section class="card">
     <form class="filter-form" method="get" action="reviews.php">
         <div class="field">
@@ -136,4 +145,5 @@ require __DIR__ . '/../../../includes/header.php';
         </form>
     </section>
 <?php endforeach; ?>
+<?php endif; ?>
 <?php require __DIR__ . '/../../../includes/footer.php'; ?>

@@ -60,17 +60,18 @@ function service_banner_image_url(string $fileName): string
     return admin_project_url('Website_Customer/assets/images/services/' . rawurlencode(basename($fileName)));
 }
 
+$tableExists = admin_table_exists('dich_vu_banner');
 $error = '';
 $action = '';
 $editId = admin_int($_GET['edit'] ?? 0);
-$edit = $editId ? admin_fetch_one('SELECT * FROM dich_vu_banner WHERE ma_banner = ?', 'i', [$editId]) : null;
-if ($editId && !$edit) {
+$edit = ($tableExists && $editId) ? admin_fetch_one('SELECT * FROM dich_vu_banner WHERE ma_banner = ?', 'i', [$editId]) : null;
+if ($tableExists && $editId && !$edit) {
     $error = 'Không tìm thấy banner cần chỉnh sửa.';
     $editId = 0;
 }
 $uploadedImageName = null;
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($tableExists && $_SERVER['REQUEST_METHOD'] === 'POST') {
     admin_verify_csrf();
     $action = admin_post_string('action', 30);
     try {
@@ -176,7 +177,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'save' && $error !== ''
         'trang_thai' => admin_post_string('status', 20),
     ]);
 }
-$banners = admin_fetch_all('SELECT * FROM dich_vu_banner ORDER BY thu_tu ASC, ma_banner ASC');
+$banners = $tableExists ? admin_fetch_all('SELECT * FROM dich_vu_banner ORDER BY thu_tu ASC, ma_banner ASC') : [];
 
 $activePage = 'service-banners';
 $pageTitle = 'Banner trang Dịch vụ';
@@ -187,6 +188,11 @@ require __DIR__ . '/../../../includes/header.php';
     <?php if ($edit): ?><a class="button button-light" href="service-banners.php">Thêm banner mới</a><?php endif; ?>
     <a class="button button-light" href="<?= admin_e(admin_project_url('Website_Customer/pages/DichVu.php')) ?>">Mở trang Dịch vụ</a>
 </div>
+<?php if (!$tableExists): ?>
+    <div class="notice notice-error" role="alert">
+        Database chưa có bảng <code>dich_vu_banner</code> từ migration 012. Hãy sao lưu rồi chạy <code>database/migrations/012_service_banners.sql</code> và tải lại trang.
+    </div>
+<?php else: ?>
 <?php if ($error): ?><div class="notice notice-error" role="alert"><?= admin_e($error) ?></div><?php endif; ?>
 
 <section class="card" id="banner-form">
@@ -263,4 +269,5 @@ require __DIR__ . '/../../../includes/header.php';
         </table>
     </div>
 </section>
+<?php endif; ?>
 <?php require __DIR__ . '/../../../includes/footer.php'; ?>

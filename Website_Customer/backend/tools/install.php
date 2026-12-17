@@ -57,12 +57,16 @@ $connection->query(
 );
 
 $migrationBaselines = [
+    '007_payment_flow.sql' => 'lich_su_thanh_toan',
     '008_recruitment_applications.sql' => 'ho_so_ung_tuyen',
     '009_admin_permissions_audit.sql' => 'quyen_nguoi_dung',
     '010_tour_content.sql' => 'tour_du_lich',
+    '012_service_banners.sql' => 'dich_vu_banner',
+    '013_customer_reviews.sql' => 'danh_gia',
 ];
 
 foreach ([
+    '007_payment_flow.sql',
     '008_recruitment_applications.sql',
     '009_admin_permissions_audit.sql',
     '010_tour_content.sql',

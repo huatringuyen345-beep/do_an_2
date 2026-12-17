@@ -42,6 +42,7 @@ foreach ([
     '010_tour_content.sql',
     '011_tour_descriptions.sql',
     '012_service_banners.sql',
+    '013_customer_reviews.sql',
     '014_staff_roles.sql',
 ] as $migrationFile) {
     $migrationPath = __DIR__ . '/../../database/migrations/' . $migrationFile;
@@ -72,6 +73,7 @@ $tablesToClear = [
     'ghe_xe',
     'ho_so_ung_tuyen',
     'lien_he',
+    'danh_gia',
     'nhat_ky_hoat_dong',
     'quyen_nguoi_dung',
     'ho_so_tai_xe',
