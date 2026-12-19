@@ -74,7 +74,7 @@ $groups = array_values(array_unique(array_column($routes, 'nhom')));
 
         <div class="route-list" id="routeList">
             <?php foreach ($routes as $r): ?>
-                <article class="route-row" data-group="<?= e($r['nhom']) ?>" data-name="Bạc Liêu <?= e($r['ten']) ?>">
+                <article class="route-row" id="tuyen-<?= e($r['slug']) ?>" data-group="<?= e($r['nhom']) ?>" data-name="Bạc Liêu <?= e($r['ten']) ?>">
                     <h2 class="route-name">
                         Bạc Liêu – <?= e($r['ten']) ?>
                         <small><?= icon('pin', 14) ?> <?= e($r['nhom']) ?></small>

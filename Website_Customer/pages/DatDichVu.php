@@ -4,12 +4,13 @@ customer_require_account('DatDichVu.php');
 require_once __DIR__ . '/../backend/data/loader.php';
 require_once __DIR__ . '/../backend/controllers/DichVuController.php';
 
-$pageTitle = 'Đặt dịch vụ vận chuyển & trung chuyển';
-$pageDesc  = 'Đặt dịch vụ vận chuyển hàng hóa, trung chuyển tận nơi và các dịch vụ hỗ trợ của Tài Nguyên.';
+$pageTitle = 'Đăng ký dịch vụ Tài Nguyên';
+$pageDesc  = 'Đăng ký gửi hàng, xe trung chuyển, điểm dừng chân và tư vấn khách sạn của Tài Nguyên.';
+$extraScripts = ['../assets/js/service-booking.js?v=' . (int) filemtime(__DIR__ . '/../assets/js/service-booking.js')];
 include __DIR__ . '/../includes/header.php';
 
 $serviceCatalog = [];
-$stmt = $conn->prepare('SELECT ma_dich_vu, ten_dich_vu, loai_dich_vu, gia_tham_khao, mo_ta FROM dich_vu WHERE trang_thai = "hoat_dong" AND loai_dich_vu IN ("van_chuyen_hang", "trung_chuyen") ORDER BY ma_dich_vu');
+$stmt = $conn->prepare('SELECT ma_dich_vu, ten_dich_vu, loai_dich_vu, gia_tham_khao, mo_ta FROM dich_vu WHERE trang_thai = "hoat_dong" AND loai_dich_vu IN ("van_chuyen_hang", "trung_chuyen", "tram_dung", "khach_san") ORDER BY ma_dich_vu');
 $stmt->execute();
 $result = $stmt->get_result();
 while ($row = $result->fetch_assoc()) {
@@ -34,12 +35,14 @@ if (!$selectedServiceId) {
 }
 $selectedServiceId = isset($serviceCatalog[$selectedServiceId]) ? $selectedServiceId : (array_key_first($serviceCatalog) ?: null);
 $selectedServiceInfo = $selectedServiceId === null ? null : $serviceCatalog[$selectedServiceId];
+$selectedServiceSlug = $selectedServiceInfo['slug'] ?? '';
+$isFreightService = $selectedServiceSlug === 'van_chuyen_hang';
 ?>
 
 <section class="page-head">
     <div class="wrap">
-        <h1>Đặt dịch vụ vận chuyển</h1>
-        <p>Gửi hàng hóa theo xe hoặc đăng ký xe trung chuyển đón trả tận nơi tại Bạc Liêu và các tuyến liên tỉnh.</p>
+        <h1>Đăng ký dịch vụ Tài Nguyên</h1>
+        <p>Gửi hàng, xe trung chuyển, điểm dừng chân và tư vấn khách sạn tại các điểm đến.</p>
     </div>
 </section>
 
@@ -64,16 +67,28 @@ $selectedServiceInfo = $selectedServiceId === null ? null : $serviceCatalog[$sel
                         <h2><span class="n">1</span> Chọn loại dịch vụ cần sử dụng</h2>
                         <div class="service-choice-list">
                             <?php foreach ($serviceCatalog as $serviceId => $service): ?>
-                                <label class="service-choice <?= $serviceId === $selectedServiceId ? 'is-selected' : '' ?>">
+                                <?php
+                                $serviceIcon = [
+                                    'van_chuyen_hang' => 'box',
+                                    'trung_chuyen' => 'car',
+                                    'tram_dung' => 'coffee',
+                                    'khach_san' => 'bed',
+                                ][$service['slug']] ?? 'info';
+                                ?>
+                                <label class="service-choice <?= $serviceId === $selectedServiceId ? 'is-selected' : '' ?>"
+                                       data-service-choice
+                                       data-service-name="<?= e($service['ten']) ?>"
+                                       data-service-price="<?= e((string)$service['gia']) ?>"
+                                       data-service-slug="<?= e($service['slug']) ?>">
                                     <input type="radio" name="service_id" value="<?= (int)$serviceId ?>" <?= $serviceId === $selectedServiceId ? 'checked' : '' ?>>
                                     <span>
                                         <strong>
-                                            <?= $service['slug'] === 'van_chuyen_hang' ? icon('box', 20) : icon('car', 20) ?>
+                                            <?= icon($serviceIcon, 20) ?>
                                             <?= e($service['ten']) ?>
                                         </strong>
                                         <small><?= e($service['mota']) ?></small>
                                     </span>
-                                    <em><?= e(money($service['gia'])) ?></em>
+                                    <em><?= $service['gia'] > 0 ? e(money($service['gia'])) : 'Nhân viên báo giá' ?></em>
                                 </label>
                             <?php endforeach; ?>
                             <?php if (!$serviceCatalog): ?>
@@ -84,7 +99,7 @@ $selectedServiceInfo = $selectedServiceId === null ? null : $serviceCatalog[$sel
 
                     <!-- BƯỚC 2: THÔNG TIN KHÁCH HÀNG -->
                     <div class="book-sec">
-                        <h2><span class="n">2</span> Thông tin người liên hệ / Người gửi</h2>
+                        <h2><span class="n">2</span> Thông tin người liên hệ</h2>
                         <div class="form-grid">
                             <div class="row2">
                                 <div class="field">
@@ -105,7 +120,7 @@ $selectedServiceInfo = $selectedServiceId === null ? null : $serviceCatalog[$sel
                                     <label for="ngay_su_dung">
                                         <?= icon('calendar', 17) ?> Thời gian gửi / Đón xe <span class="required">*</span>
                                     </label>
-                                    <input type="datetime-local" id="ngay_su_dung" name="ngay_su_dung" value="<?= old('ngay_su_dung', date('Y-m-d\TH:i')) ?>" required>
+                                    <input type="date" id="ngay_su_dung" name="ngay_su_dung" value="<?= old('ngay_su_dung', date('Y-m-d')) ?>" required>
                                 </div>
                                 <div class="field">
                                     <label for="so_luong">
@@ -119,53 +134,56 @@ $selectedServiceInfo = $selectedServiceId === null ? null : $serviceCatalog[$sel
 
                     <!-- BƯỚC 3: THÔNG TIN HÀNG HÓA & ĐỊA CHỈ -->
                     <div class="book-sec">
-                        <h2><span class="n">3</span> Thông tin hàng hóa & Điểm giao nhận</h2>
+                        <h2><span class="n">3</span> Thông tin địa điểm & yêu cầu</h2>
                         <div class="form-grid">
-                            <div class="row2">
-                                <div class="field">
-                                    <label for="loai_hang">
-                                        <?= icon('box', 17) ?> Loại hàng hóa / Mô tả <span class="required">*</span>
-                                    </label>
-                                    <input type="text" id="loai_hang" name="loai_hang" value="<?= old('loai_hang') ?>" placeholder="Ví dụ: Bưu phẩm, thực phẩm khô, quần áo, thiết bị..." required>
+                            <fieldset id="freightFields" class="form-grid service-freight-fields"<?= $isFreightService ? '' : ' disabled hidden' ?>>
+                                <legend>Thông tin hàng hóa cần gửi</legend>
+                                <div class="row2">
+                                    <div class="field">
+                                        <label for="loai_hang">
+                                            <?= icon('box', 17) ?> Loại hàng hóa / Mô tả <span class="required">*</span>
+                                        </label>
+                                        <input type="text" id="loai_hang" name="loai_hang" value="<?= old('loai_hang') ?>" placeholder="Ví dụ: Bưu phẩm, thực phẩm khô, quần áo, thiết bị..." required>
+                                    </div>
+                                    <div class="field">
+                                        <label for="khoi_luong_kg">
+                                            <?= icon('tag', 17) ?> Khối lượng ước tính (kg) <span class="required">*</span>
+                                        </label>
+                                        <input type="number" id="khoi_luong_kg" name="khoi_luong_kg" min="0.1" step="0.1" value="<?= old('khoi_luong_kg', '1') ?>" required>
+                                    </div>
                                 </div>
-                                <div class="field">
-                                    <label for="khoi_luong_kg">
-                                        <?= icon('tag', 17) ?> Khối lượng ước tính (kg) <span class="required">*</span>
-                                    </label>
-                                    <input type="number" id="khoi_luong_kg" name="khoi_luong_kg" min="0.1" step="0.1" value="<?= old('khoi_luong_kg', '1') ?>" required>
-                                </div>
-                            </div>
 
-                            <div class="field">
-                                <label for="gia_tri_khai_bao">
-                                    <?= icon('shield', 17) ?> Giá trị khai báo hàng hóa (đ) - Dùng để bảo hiểm hàng
-                                </label>
-                                <input type="number" id="gia_tri_khai_bao" name="gia_tri_khai_bao" min="0" step="1000" placeholder="0" value="<?= old('gia_tri_khai_bao', '0') ?>">
-                            </div>
+                                <div class="field">
+                                    <label for="gia_tri_khai_bao">
+                                        <?= icon('shield', 17) ?> Giá trị khai báo hàng hóa (đ) - Dùng để bảo hiểm hàng
+                                    </label>
+                                    <input type="number" id="gia_tri_khai_bao" name="gia_tri_khai_bao" min="0" step="1000" placeholder="0" value="<?= old('gia_tri_khai_bao', '0') ?>">
+                                </div>
+
+                                <div class="row2">
+                                    <div class="field">
+                                        <label for="ten_nguoi_nhan">
+                                            <?= icon('user', 17) ?> Họ tên người nhận <span class="required">*</span>
+                                        </label>
+                                        <input type="text" id="ten_nguoi_nhan" name="ten_nguoi_nhan" value="<?= old('ten_nguoi_nhan') ?>" placeholder="Tên người nhận" required>
+                                    </div>
+                                    <div class="field">
+                                        <label for="sdt_nguoi_nhan">
+                                            <?= icon('phone', 17) ?> Số điện thoại người nhận <span class="required">*</span>
+                                        </label>
+                                        <input type="tel" id="sdt_nguoi_nhan" name="sdt_nguoi_nhan" value="<?= old('sdt_nguoi_nhan') ?>" placeholder="0912345678" required>
+                                    </div>
+                                </div>
+                            </fieldset>
 
                             <div class="field">
                                 <label for="dia_chi_don">
-                                    <?= icon('pin', 17) ?> Địa chỉ nhận hàng / Điểm đón khách <span class="required">*</span>
+                                    <?= icon('pin', 17) ?> <span id="serviceLocationLabel">Điểm đến / địa chỉ cần hỗ trợ</span> <span class="required">*</span>
                                 </label>
-                                <input type="text" id="dia_chi_don" name="dia_chi_don" value="<?= old('dia_chi_don', $account['address'] ?? '') ?>" placeholder="Số nhà, tên đường, phường/xã, TP. Bạc Liêu" required>
+                                <input type="text" id="dia_chi_don" name="dia_chi_don" value="<?= old('dia_chi_don', $account['address'] ?? '') ?>" placeholder="Điểm đến, địa chỉ khách sạn hoặc nơi đón/lấy hàng" required>
                             </div>
 
-                            <div class="row2">
-                                <div class="field">
-                                    <label for="ten_nguoi_nhan">
-                                        <?= icon('user', 17) ?> Họ tên người nhận hàng
-                                    </label>
-                                    <input type="text" id="ten_nguoi_nhan" name="ten_nguoi_nhan" value="<?= old('ten_nguoi_nhan') ?>" placeholder="Bắt buộc nếu gửi hàng">
-                                </div>
-                                <div class="field">
-                                    <label for="sdt_nguoi_nhan">
-                                        <?= icon('phone', 17) ?> Số điện thoại người nhận
-                                    </label>
-                                    <input type="tel" id="sdt_nguoi_nhan" name="sdt_nguoi_nhan" value="<?= old('sdt_nguoi_nhan') ?>" placeholder="Bắt buộc nếu gửi hàng">
-                                </div>
-                            </div>
-
-                            <div class="field">
+                            <div class="field" id="deliveryAddressField"<?= $isFreightService ? '' : ' hidden' ?>>
                                 <label for="dia_chi_nhan">
                                     <?= icon('pin', 17) ?> Địa chỉ giao hàng / Bến đến nhận
                                 </label>
@@ -176,7 +194,7 @@ $selectedServiceInfo = $selectedServiceId === null ? null : $serviceCatalog[$sel
                                 <label for="ghi_chu">
                                     <?= icon('edit', 17) ?> Ghi chú thêm cho tài xế
                                 </label>
-                                <textarea id="ghi_chu" name="ghi_chu" rows="3" placeholder="Yêu cầu bốc dỡ, lưu ý bảo quản dễ vỡ, thời gian hẹn cụ thể..."><?= old('ghi_chu') ?></textarea>
+                                <textarea id="ghi_chu" name="ghi_chu" rows="3" placeholder="Ghi rõ thời gian, tuyến xe, loại phòng hoặc yêu cầu đặc biệt..."><?= old('ghi_chu') ?></textarea>
                             </div>
                         </div>
                     </div>
@@ -190,15 +208,15 @@ $selectedServiceInfo = $selectedServiceId === null ? null : $serviceCatalog[$sel
                     </h2>
                     <dl>
                         <?php if ($selectedServiceInfo): ?>
-                        <div><dt>Dịch vụ</dt><dd><?= e($selectedServiceInfo['ten']) ?></dd></div>
-                        <div><dt>Đơn giá</dt><dd><?= e(money($selectedServiceInfo['gia'])) ?></dd></div>
+                        <div><dt>Dịch vụ</dt><dd data-summary-service><?= e($selectedServiceInfo['ten']) ?></dd></div>
+                        <div><dt>Đơn giá</dt><dd data-summary-price><?= $selectedServiceInfo['gia'] > 0 ? e(money($selectedServiceInfo['gia'])) : 'Nhân viên báo giá' ?></dd></div>
                         <?php endif; ?>
                         <div><dt>Thời gian</dt><dd><?= e(date('d/m/Y', strtotime($_POST['ngay_su_dung'] ?? 'now')) ?: 'Hôm nay') ?></dd></div>
-                        <div><dt>Khối lượng</dt><dd><?= e($_POST['khoi_luong_kg'] ?? '1') ?> kg</dd></div>
+                        <div><dt>Số lượng</dt><dd data-summary-quantity><?= e($_POST['so_luong'] ?? '1') ?><?= $isFreightService ? ' kiện' : ' người / yêu cầu' ?></dd></div>
                     </dl>
                     <div class="total">
                         <span>Chi phí ước tính:</span>
-                        <strong><?= $selectedServiceInfo ? e(money($selectedServiceInfo['gia'] * max(1, (int)($_POST['so_luong'] ?? 1)))) : '—' ?></strong>
+                        <strong data-summary-total><?= $selectedServiceInfo && $selectedServiceInfo['gia'] > 0 ? e(money($selectedServiceInfo['gia'] * max(1, (int)($_POST['so_luong'] ?? 1)))) : 'Nhân viên báo giá' ?></strong>
                     </div>
 
                     <button class="btn btn-y btn-block" type="submit" style="margin-bottom:12px;"<?= $selectedServiceInfo ? '' : ' disabled' ?>>
@@ -206,9 +224,9 @@ $selectedServiceInfo = $selectedServiceId === null ? null : $serviceCatalog[$sel
                     </button>
 
                     <?= render_summary_features([
-                        ['shield-check', 'Bảo hiểm hàng hóa an toàn'],
-                        ['clock', 'Giao nhận đúng hẹn trong ngày'],
-                        ['phone', 'Nhân viên gọi lại báo giá chính xác'],
+                        ['check-circle', 'Nhân viên xác nhận yêu cầu và chi phí'],
+                        ['phone', 'Đội ngũ Tài Nguyên liên hệ hỗ trợ'],
+                        ['shield-check', 'Chỉ thanh toán sau khi được báo giá'],
                     ]) ?>
                 </aside>
             </div>

@@ -11,6 +11,8 @@ $account = $_SESSION['account'] ?? null;
 
 $pageStyles = [
     'Index.php'      => 'pages/home.css',
+    'TimKiem.php'    => 'pages/tim-kiem.css',
+    'TraCuu.php'     => 'pages/tra-cuu.css',
     'DanhGia.php'    => 'pages/danh-gia.css',
     'DatVe.php'      => 'pages/booking.css',
     'DatDichVu.php'  => 'pages/booking.css',
@@ -28,6 +30,8 @@ $pageStyles = [
 
 $nav = [
     'Index.php'     => 'Trang chủ',
+    'GioiThieu.php' => 'Giới thiệu',
+    'LichTrinh.php' => 'Lịch trình',
     'DatVe.php'     => 'Đặt vé',
     'DichVu.php'    => 'Dịch vụ',
     'DanhGia.php'   => 'Đánh giá',
@@ -126,9 +130,46 @@ $roleNames = [
             </ul>
 
             <div class="header-actions">
-                <a href="TaiKhoan.php?tab=ve" class="btn-lookup" title="Tra cứu mã vé nhanh">
-                    <?= icon('search', 16) ?>
-                </a>
+                <div class="lookup-popover" id="lookupPopover">
+                    <button type="button" class="btn-lookup" id="lookupPopoverButton"
+                            aria-expanded="false" aria-haspopup="dialog" aria-controls="lookupPanel" title="Tra cứu vé hoặc vận đơn nhanh">
+                        <?= icon('search', 16) ?>
+                    </button>
+                    <dialog class="lookup-panel" id="lookupPanel" aria-labelledby="lookupPanelTitle">
+                        <div class="lookup-panel-head">
+                            <div>
+                                <span class="lookup-kicker">TÀI NGUYÊN</span>
+                                <strong id="lookupPanelTitle">Tra cứu nhanh</strong>
+                            </div>
+                            <button type="button" class="lookup-panel-close" id="lookupPanelClose" aria-label="Đóng khung tra cứu">&times;</button>
+                        </div>
+                        <form method="get" action="TraCuu.php" class="lookup-form">
+                            <fieldset class="lookup-tabs">
+                                <legend>Chọn loại tra cứu</legend>
+                                <label class="lookup-tab is-active">
+                                    <input type="radio" name="loai" value="ve" checked>
+                                    <?= icon('ticket', 17) ?><span>Vé xe</span>
+                                </label>
+                                <label class="lookup-tab">
+                                    <input type="radio" name="loai" value="van-don">
+                                    <?= icon('box', 17) ?><span>Vận đơn</span>
+                                </label>
+                            </fieldset>
+                            <div class="lookup-field">
+                                <label for="lookupQuickCode">Mã vé hoặc mã vận đơn</label>
+                                <input id="lookupQuickCode" name="ma" type="text" placeholder="Ví dụ: VD-XXXXXXXX" maxlength="40" required>
+                            </div>
+                            <div class="lookup-field">
+                                <label for="lookupQuickPhone">Số điện thoại đặt vé / gửi hàng</label>
+                                <input id="lookupQuickPhone" name="sdt" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ví dụ: 0912 345 678" required>
+                            </div>
+                            <button type="submit" class="btn btn-g btn-sm lookup-submit">
+                                <?= icon('search', 16) ?> <span>Tra cứu ngay</span>
+                            </button>
+                            <p class="lookup-help">Xem thêm <a href="DichVu.php">các dịch vụ của Tài Nguyên</a></p>
+                        </form>
+                    </dialog>
+                </div>
 
                 <?php if ($account && ($account['role'] ?? '') === 'khach_hang'): ?>
                     <!-- Trạng thái ĐÃ ĐĂNG NHẬP (Khách hàng) -->

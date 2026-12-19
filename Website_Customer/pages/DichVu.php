@@ -16,7 +16,7 @@ include __DIR__ . '/../includes/header.php';
 <section class="page-head">
     <div class="wrap">
         <h1>Dịch vụ tiện ích Tài Nguyên</h1>
-        <p>Không chỉ đưa đón hành khách an toàn, chúng tôi cung cấp giải pháp vận chuyển hàng hóa nhanh, xe trung chuyển tận nơi và trạm dừng chân tiện nghi.</p>
+        <p>Không chỉ đưa đón hành khách an toàn, chúng tôi còn cung cấp vận chuyển hàng hóa, xe trung chuyển, điểm dừng chân tiện nghi và hỗ trợ tư vấn khách sạn.</p>
     </div>
 </section>
 
@@ -95,6 +95,9 @@ include __DIR__ . '/../includes/header.php';
                 <li><?= icon('check-circle', 20) ?> <span>Khu vực ăn uống niêm yết giá công khai, không chèo kéo</span></li>
                 <li><?= icon('check-circle', 20) ?> <span>Quầy đặc sản miền Tây làm quà phong phú, rõ nguồn gốc</span></li>
             </ul>
+            <a class="btn btn-y" href="DatDichVu.php?service=tram_dung" style="margin-top:18px;">
+                <?= icon('coffee', 18) ?> <span>Đăng ký hỗ trợ điểm dừng</span>
+            </a>
         </div>
     </section>
 
@@ -105,9 +108,12 @@ include __DIR__ . '/../includes/header.php';
             <h2>Khách sạn & Điểm nghỉ liên kết</h2>
             <p>Nhằm mang lại trải nghiệm trọn vẹn cho hành khách đi các chặng xa như Đà Lạt, Nha Trang, Vũng Tàu hay TP. Hồ Chí Minh, Tài Nguyên liên kết cùng mạng lưới khách sạn, nhà nghỉ uy tín tại các điểm đến.</p>
             <p>Hành khách đi xe Tài Nguyên được hỗ trợ đặt phòng trước với mức giá ưu đãi, có xe trung chuyển đưa đón trực tiếp từ bến xe đến tận sảnh khách sạn.</p>
-            <div style="margin-top:20px;">
+            <div style="display:flex; gap:12px; margin-top:20px; flex-wrap:wrap;">
                 <a class="btn btn-y" href="tel:<?= preg_replace('/\D/', '', $company['hotline']) ?>">
                     <?= icon('phone', 18) ?> <span>Hotline tư vấn đặt phòng: <?= e($company['hotline']) ?></span>
+                </a>
+                <a class="btn btn-line" href="DatDichVu.php?service=khach_san">
+                    <?= icon('bed', 18) ?> <span>Gửi yêu cầu tư vấn khách sạn</span>
                 </a>
             </div>
         </div>

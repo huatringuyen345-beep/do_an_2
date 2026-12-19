@@ -1,7 +1,7 @@
 <?php
 /*
  * Xu ly va luu yeu cau dat dich vu cua khach hang.
- * Dung cho don van chuyen hang hoa va xe trung chuyen toi nha.
+ * Dung cho don van chuyen hang hoa, xe trung chuyen va yeu cau dich vu du lich.
  */
 require_once __DIR__ . '/../bootstrap.php';
 require_once __DIR__ . '/../models/DichVuModel.php';
@@ -42,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         try {
             $model = new DichVuModel($conn);
-            $bookedService = $model->timDichVuTheoId($serviceRecordId, ['van_chuyen_hang', 'trung_chuyen']);
+            $bookedService = $model->timDichVuTheoId($serviceRecordId, ['van_chuyen_hang', 'trung_chuyen', 'tram_dung', 'khach_san']);
             if (!$bookedService) {
                 $errors[] = 'Dịch vụ đã chọn không còn khả dụng. Vui lòng tải lại trang và chọn lại.';
             } else {
@@ -102,7 +102,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Giá trị khai báo phải là số không âm.';
     }
     if ($pickupAddress === '') {
-        $errors[] = 'Vui lòng nhập địa chỉ lấy hàng hoặc địa chỉ đón.';
+        $errors[] = 'Vui lòng nhập địa điểm hoặc địa chỉ cần hỗ trợ.';
     }
     if ($serviceSlug === 'van_chuyen_hang' && ($recipientName === '' || !preg_match('/^(0|\+84)\d{9,10}$/', $recipientPhoneNumber) || $deliveryAddress === '')) {
         $errors[] = 'Với dịch vụ vận chuyển hàng hóa, vui lòng nhập đầy đủ thông tin người nhận và địa chỉ giao hàng.';

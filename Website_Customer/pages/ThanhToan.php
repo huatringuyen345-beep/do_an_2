@@ -4,6 +4,8 @@ require_once __DIR__ . '/../backend/controllers/ThanhToanController.php';
 
 $pageTitle = 'Thanh toán đặt vé';
 $pageDesc = 'Thanh toán mô phỏng cho đơn đặt vé của khách hàng Tài Nguyên.';
+$extraStyles = ['../assets/css/pages/payment-demo.css?v=' . (int) filemtime(__DIR__ . '/../assets/css/pages/payment-demo.css')];
+$extraScripts = ['../assets/js/payment-demo.js?v=' . (int) filemtime(__DIR__ . '/../assets/js/payment-demo.js')];
 include __DIR__ . '/../includes/header.php';
 
 $orderStatusLabels = [
@@ -25,6 +27,35 @@ $paymentMethodSelection = [
     'vi_dien_tu' => 'vi',
 ][$paymentData['phuong_thuc'] ?? 'quay'] ?? ($paymentData['phuong_thuc'] ?? 'quay');
 $alreadyPaid = ($paymentData['payment_status'] ?? '') === 'thanh_cong';
+$qrModules = [];
+if ($paymentData) {
+    $qrSize = 29;
+    $qrSeed = hash('sha256', $paymentData['ma_dat_ve'] . '|' . $paymentData['thanh_tien']);
+    $finderOrigins = [[0, 0], [22, 0], [0, 22]];
+    for ($y = 0; $y < $qrSize; $y++) {
+        for ($x = 0; $x < $qrSize; $x++) {
+            $reserved = false;
+            $dark = false;
+            foreach ($finderOrigins as $origin) {
+                $localX = $x - $origin[0];
+                $localY = $y - $origin[1];
+                if ($localX >= -1 && $localX <= 7 && $localY >= -1 && $localY <= 7) {
+                    $reserved = true;
+                    if ($localX >= 0 && $localX <= 6 && $localY >= 0 && $localY <= 6) {
+                        $dark = $localX === 0 || $localX === 6 || $localY === 0 || $localY === 6
+                            || ($localX >= 2 && $localX <= 4 && $localY >= 2 && $localY <= 4);
+                    }
+                    break;
+                }
+            }
+            if (!$reserved) {
+                $seedIndex = ($y * $qrSize + $x) % strlen($qrSeed);
+                $dark = (hexdec($qrSeed[$seedIndex]) + $x + $y) % 2 === 0;
+            }
+            $qrModules[$y][$x] = $dark;
+        }
+    }
+}
 ?>
 
 <section class="page-head">
@@ -105,9 +136,32 @@ $alreadyPaid = ($paymentData['payment_status'] ?? '') === 'thanh_cong';
                                     <option value="vi"<?= $paymentMethodSelection === 'vi' ? ' selected' : '' ?>>Ví điện tử (MoMo, ZaloPay)</option>
                                 </select>
                             </div>
+                            <section class="mock-qr-panel" id="mockQrPanel"<?= $paymentMethodSelection === 'ck' ? '' : ' hidden' ?> aria-live="polite">
+                                <div class="mock-qr-image">
+                                    <svg viewBox="0 0 29 29" role="img" aria-label="Hình QR minh họa cho giao dịch demo">
+                                        <rect width="29" height="29" fill="#fff"/>
+                                        <?php foreach ($qrModules as $y => $row): ?>
+                                            <?php foreach ($row as $x => $isDark): ?>
+                                                <?php if ($isDark): ?><rect x="<?= (int)$x ?>" y="<?= (int)$y ?>" width="1" height="1" fill="#14213d"/><?php endif; ?>
+                                            <?php endforeach; ?>
+                                        <?php endforeach; ?>
+                                    </svg>
+                                    <span>DEMO</span>
+                                </div>
+                                <div class="mock-qr-details">
+                                    <span class="mock-qr-kicker">CHUYỂN KHOẢN MÔ PHỎNG</span>
+                                    <h3>Thanh toán bằng mã QR</h3>
+                                    <dl>
+                                        <div><dt>Người nhận</dt><dd>TÀI NGUYÊN DEMO</dd></div>
+                                        <div><dt>Số tiền</dt><dd><?= money((float)$paymentData['thanh_tien']) ?></dd></div>
+                                        <div><dt>Nội dung</dt><dd><?= e($paymentData['ma_dat_ve']) ?></dd></div>
+                                    </dl>
+                                    <p role="note">QR chỉ để minh họa giao diện, không quét được bằng ứng dụng ngân hàng và không chuyển tiền thật.</p>
+                                </div>
+                            </section>
                             <div class="form-actions" style="display:flex; gap:12px; margin-top:20px; flex-wrap:wrap;">
-                                <button class="btn btn-y" type="submit" name="action" value="confirm">
-                                    <?= icon('check-circle', 18) ?> Xác nhận thanh toán mô phỏng
+                                <button class="btn btn-y" type="submit" name="action" value="confirm" data-payment-confirm>
+                                    <?= icon('check-circle', 18) ?> <span>Xác nhận thanh toán mô phỏng</span>
                                 </button>
                                 <button class="btn btn-line" type="submit" name="action" value="cancel">
                                     <?= icon('close', 18) ?> Hủy thanh toán

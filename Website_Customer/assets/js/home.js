@@ -243,6 +243,27 @@
         var selectedCity = document.getElementById('toCityVal');
         if (selectedCity) state.toCity = selectedCity.textContent.trim();
 
+        var tripSearchPanel = document.getElementById('tripSearchPanel');
+        var siteSearchForm = document.getElementById('siteSearchForm');
+        document.querySelectorAll('.search-mode-btn').forEach(function (button) {
+            button.addEventListener('click', function () {
+                var contentMode = button.dataset.searchMode === 'content';
+                document.querySelectorAll('.search-mode-btn').forEach(function (modeButton) {
+                    var isSelected = modeButton === button;
+                    modeButton.classList.toggle('active', isSelected);
+                    modeButton.setAttribute('aria-pressed', String(isSelected));
+                });
+                if (tripSearchPanel) tripSearchPanel.hidden = contentMode;
+                if (siteSearchForm) {
+                    siteSearchForm.hidden = !contentMode;
+                    if (contentMode) {
+                        var contentInput = document.getElementById('siteSearchQuery');
+                        if (contentInput) contentInput.focus();
+                    }
+                }
+            });
+        });
+
         document.querySelectorAll('.search-tab-btn').forEach(function (button) {
             button.addEventListener('click', function () {
                 document.querySelectorAll('.search-tab-btn').forEach(function (item) { item.classList.remove('active'); });
@@ -261,7 +282,8 @@
             searchButton.addEventListener('click', function () {
                 var route = findRouteByName(state.toCity);
                 if (route) {
-                    goToBooking(route);
+                    renderTripsForRoute(route);
+                    scrollToResults();
                 } else {
                     showToast('Không tìm thấy tuyến trong cơ sở dữ liệu.', 'error');
                 }

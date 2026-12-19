@@ -62,7 +62,9 @@ CREATE TABLE `chi_tiet_hang` (
 
 INSERT INTO `dich_vu` (`ma_dich_vu`, `ten_dich_vu`, `loai_dich_vu`, `mo_ta`, `gia_tham_khao`, `trang_thai`) VALUES
 (1, 'Vận chuyển hàng hóa nhanh', 'van_chuyen_hang', 'Nhận gửi bưu phẩm, hàng hóa dọc tuyến miền Nam.', 50000.00, 'hoat_dong'),
-(2, 'Trung chuyển tận nơi', 'trung_chuyen', 'Đưa đón khách tận nơi trong khu vực nhà xe phục vụ.', 30000.00, 'hoat_dong');
+(2, 'Trung chuyển tận nơi', 'trung_chuyen', 'Đưa đón khách tận nơi trong khu vực nhà xe phục vụ.', 30000.00, 'hoat_dong'),
+(3, 'Điểm dừng chân', 'tram_dung', 'Đăng ký hỗ trợ thông tin điểm nghỉ, ăn uống và tiện ích trên hành trình.', 0.00, 'hoat_dong'),
+(4, 'Khách sạn liên kết', 'khach_san', 'Gửi yêu cầu tư vấn khách sạn, nhà nghỉ và ưu đãi tại điểm đến.', 0.00, 'hoat_dong');
 
 INSERT INTO `dat_dich_vu` (`ma_dat_dich_vu_id`, `ma_dat_dich_vu`, `ma_dich_vu`, `ho_ten`, `so_dien_thoai`, `ngay_su_dung`, `so_luong`, `tong_tien`, `dia_chi_don`, `dia_chi_nhan`, `trang_thai`, `ghi_chu`) VALUES
 (1, 'DDV-DEMO-0001', 1, 'Khách hàng mẫu', '0900000002', '2026-11-09 08:00:00', 1, 50000.00, 'Văn phòng Bạc Liêu', 'Vĩnh Châu, Sóc Trăng', 'cho_xu_ly', 'Dữ liệu mẫu để kiểm tra xử lý đơn gửi hàng.');

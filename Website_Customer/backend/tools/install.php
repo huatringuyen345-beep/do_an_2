@@ -63,6 +63,7 @@ $migrationBaselines = [
     '010_tour_content.sql' => 'tour_du_lich',
     '012_service_banners.sql' => 'dich_vu_banner',
     '013_customer_reviews.sql' => 'danh_gia',
+    '015_service_hotel_stop_catalog.sql' => null,
 ];
 
 foreach ([
@@ -74,6 +75,7 @@ foreach ([
     '012_service_banners.sql',
     '013_customer_reviews.sql',
     '014_staff_roles.sql',
+    '015_service_hotel_stop_catalog.sql',
 ] as $migrationFile) {
     $migrationPath = __DIR__ . '/../../../database/migrations/' . $migrationFile;
     $migration = file_get_contents($migrationPath);

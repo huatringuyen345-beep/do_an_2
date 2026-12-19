@@ -186,7 +186,9 @@ CREATE TABLE `dich_vu` (
 
 INSERT INTO `dich_vu` (`ma_dich_vu`, `ten_dich_vu`, `loai_dich_vu`, `mo_ta`, `hinh_anh`, `gia_tham_khao`, `trang_thai`) VALUES
 (1, 'Vận chuyển hàng hóa nhanh', 'van_chuyen_hang', 'Nhận gửi bưu phẩm, hàng hóa dọc tuyến miền Nam.', NULL, 50000.00, 'hoat_dong'),
-(2, 'Trung chuyển tận nơi', 'trung_chuyen', 'Đưa đón khách tận nơi trong nội thành Sài Gòn, Cần Thơ, Bạc Liêu.', NULL, 30000.00, 'hoat_dong');
+(2, 'Trung chuyển tận nơi', 'trung_chuyen', 'Đưa đón khách tận nơi trong nội thành Sài Gòn, Cần Thơ, Bạc Liêu.', NULL, 30000.00, 'hoat_dong'),
+(3, 'Điểm dừng chân', 'tram_dung', 'Đăng ký hỗ trợ thông tin điểm nghỉ, ăn uống và tiện ích trên hành trình.', NULL, 0.00, 'hoat_dong'),
+(4, 'Khách sạn liên kết', 'khach_san', 'Gửi yêu cầu tư vấn khách sạn, nhà nghỉ và ưu đãi tại điểm đến.', NULL, 0.00, 'hoat_dong');
 
 -- --------------------------------------------------------
 
@@ -1112,7 +1114,7 @@ ALTER TABLE `dat_ve`
 -- AUTO_INCREMENT for table `dich_vu`
 --
 ALTER TABLE `dich_vu`
-  MODIFY `ma_dich_vu` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `ma_dich_vu` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `dich_vu_banner`

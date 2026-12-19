@@ -19,7 +19,10 @@ $routePhotos = [
 ];
 $weekdayNames = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
 $todayLabel = $weekdayNames[(int)date('w')] . ', ' . date('d/m/Y');
-$extraStyles = ['../assets/css/pages/home-refresh.css?v=' . filemtime(__DIR__ . '/../assets/css/pages/home-refresh.css')];
+$extraStyles = [
+    '../assets/css/pages/home-refresh.css?v=' . filemtime(__DIR__ . '/../assets/css/pages/home-refresh.css'),
+    '../assets/css/pages/tim-kiem.css?v=' . filemtime(__DIR__ . '/../assets/css/pages/tim-kiem.css'),
+];
 $pageTitle = 'Trang chủ | Đặt vé xe khách trực tuyến Bạc Liêu';
 $pageDesc = 'Đặt vé xe khách từ Bạc Liêu đi ' . $routeDestinations . ' trực tuyến. Xem lịch trình và giá vé được cập nhật từ hệ thống.';
 $homeRoutesJson = json_encode(array_map(function ($route) {
@@ -57,6 +60,18 @@ include __DIR__ . '/../includes/header.php';
 
             <!-- ================= THE HYBRID BOOKING SEARCH CARD ================= -->
             <div class="booking-search-card">
+                <div class="search-mode-switch" role="group" aria-label="Chọn loại tìm kiếm">
+                    <button class="search-mode-btn active" type="button" data-search-mode="trip"
+                            aria-pressed="true" aria-controls="tripSearchPanel">
+                        <?= icon('bus', 18) ?> <span>Tìm chuyến</span>
+                    </button>
+                    <button class="search-mode-btn" type="button" data-search-mode="content"
+                            aria-pressed="false" aria-controls="siteSearchForm">
+                        <?= icon('search', 18) ?> <span>Tìm thông tin</span>
+                    </button>
+                </div>
+
+                <div id="tripSearchPanel">
                 <!-- 1. Tabs chọn loại hình dịch vụ -->
                 <div class="search-tabs">
                     <button class="search-tab-btn active" data-tab="bus">
@@ -138,6 +153,18 @@ include __DIR__ . '/../includes/header.php';
                     <?php endforeach; ?>
                     </div>
                 </div>
+
+                <form class="site-search-form unified-site-search" id="siteSearchForm"
+                      action="TimKiem.php" method="get" role="search" hidden>
+                    <label for="siteSearchQuery">Tìm tin tức, khuyến mãi, tuyến xe, dịch vụ...</label>
+                    <div class="site-search-controls">
+                        <input id="siteSearchQuery" name="q" type="search" maxlength="100"
+                               placeholder="Ví dụ: giảm giá, gửi hàng, Đà Lạt..." required>
+                        <button class="site-search-submit" type="submit">
+                            <?= icon('search', 20) ?> <span>Tìm kiếm</span>
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </section>
@@ -544,14 +571,22 @@ include __DIR__ . '/../includes/header.php';
             <div class="section-header">
                 <div>
                     <h2 class="section-header-title">Dịch vụ của nhà xe Tài Nguyên</h2>
-                    <p class="section-header-desc">Đi lại, trung chuyển và gửi hàng trong cùng một nơi.</p>
+                    <p class="section-header-desc">Gửi hàng, trung chuyển, điểm dừng chân và tư vấn khách sạn trong cùng một nơi.</p>
                 </div>
             </div>
 
             <div class="service-grid">
+                <?php
+                $serviceIcons = [
+                    'van_chuyen_hang' => 'box',
+                    'trung_chuyen' => 'car',
+                    'tram_dung' => 'coffee',
+                    'khach_san' => 'bed',
+                ];
+                ?>
                 <?php foreach ($services as $service): ?>
                 <article class="service-card">
-                    <div class="service-icon"><?= $service['loai'] === 'trung_chuyen' ? icon('car', 28) : icon('box', 28) ?></div>
+                    <div class="service-icon"><?= icon($serviceIcons[$service['loai']] ?? 'box', 28) ?></div>
                     <div class="service-text">
                         <h3><?= e($service['ten']) ?></h3>
                         <p><?= e($service['mota']) ?></p>

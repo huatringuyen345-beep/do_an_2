@@ -12,6 +12,71 @@
         });
     }
 
+    /* ----- Hộp thoại tra cứu trên header ----- */
+    var lookupPopover = document.getElementById('lookupPopover');
+    var lookupButton = document.getElementById('lookupPopoverButton');
+    var lookupPanel = document.getElementById('lookupPanel');
+    var lookupClose = document.getElementById('lookupPanelClose');
+    if (lookupPopover && lookupButton && lookupPanel) {
+        var closeLookup = function (restoreFocus) {
+            if (typeof lookupPanel.close === 'function' && lookupPanel.open) {
+                lookupPanel.close();
+            }
+            lookupButton.setAttribute('aria-expanded', 'false');
+            if (restoreFocus) lookupButton.focus();
+        };
+        var positionLookup = function () {
+            var anchor = document.querySelector('.hero-photo-credit') || lookupButton;
+            var rect = anchor.getBoundingClientRect();
+            var right = Math.max(12, window.innerWidth - rect.right);
+            var top = rect.bottom + 10;
+            var maxTop = Math.max(12, window.innerHeight - 360);
+            top = Math.min(top, maxTop);
+            lookupPanel.style.setProperty('--lookup-top', Math.round(top) + 'px');
+            lookupPanel.style.setProperty('--lookup-right', Math.round(right) + 'px');
+        };
+        lookupButton.addEventListener('click', function (event) {
+            event.stopPropagation();
+            if (lookupPanel.open) {
+                closeLookup(false);
+                return;
+            }
+            positionLookup();
+            if (typeof lookupPanel.show === 'function') lookupPanel.show();
+            lookupButton.setAttribute('aria-expanded', 'true');
+            var firstInput = lookupPanel.querySelector('input[type="text"]');
+            if (firstInput) firstInput.focus();
+        });
+        if (lookupClose) {
+            lookupClose.addEventListener('click', function () { closeLookup(true); });
+        }
+        lookupPanel.addEventListener('close', function () {
+            lookupButton.setAttribute('aria-expanded', 'false');
+        });
+        lookupPanel.addEventListener('cancel', function (event) {
+            event.preventDefault();
+            closeLookup(true);
+        });
+        lookupPanel.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeLookup(true);
+            }
+        });
+        document.addEventListener('pointerdown', function (event) {
+            if (lookupPanel.open && !lookupPanel.contains(event.target) && !lookupButton.contains(event.target)) {
+                closeLookup(false);
+            }
+        });
+        lookupPanel.querySelectorAll('.lookup-tab input').forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                lookupPanel.querySelectorAll('.lookup-tab').forEach(function (tab) {
+                    tab.classList.toggle('is-active', tab.querySelector('input').checked);
+                });
+            });
+        });
+    }
+
     /* ----- Menu người dùng (Avatar Dropdown) trên thanh Header ----- */
     var userMenuWrap = document.getElementById('userMenuWrap');
     var userMenuBtn = document.getElementById('userMenuBtn');
