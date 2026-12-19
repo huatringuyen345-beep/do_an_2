@@ -1,8 +1,7 @@
 <?php
 /*
- * Tổng quan: số liệu nhanh, biểu đồ doanh thu/vé, chuyến sắp khởi hành, đơn mới
- * và các cảnh báo vận hành. Mỗi khối chỉ hiện khi tài khoản có quyền xem dữ liệu đó
- * (doanh thu cần quyền thong_ke, đơn đặt vé cần dat_ve, ...).
+ * Tổng quan: thẻ chỉ số, biểu đồ doanh thu, chuyến sắp khởi hành, đơn mới
+ * và các cảnh báo vận hành. Mỗi khối chỉ hiện khi tài khoản có quyền xem dữ liệu đó.
  */
 
 require_once __DIR__ . '/../../_bootstrap.php';
@@ -155,7 +154,7 @@ require __DIR__ . '/../../../includes/header.php';
 function dashboard_bars(array $series, callable $format): void
 {
     $max = max(1, ...array_values($series ?: [0]));
-    echo '<div class="bars" role="img" aria-label="Biểu đồ theo ngày">';
+    echo '<div class="bars" role="img" aria-label="Biểu đồ số vé bán ra theo ngày trong 14 ngày gần nhất">';
     foreach ($series as $day => $value) {
         $height = $value > 0 ? max(3, (int) round($value / $max * 100)) : 1;
         echo '<div class="bar" style="height:' . $height . '%"><span>' . admin_e(date('d/m', strtotime($day)) . ': ' . $format($value)) . '</span></div>';
@@ -166,30 +165,134 @@ function dashboard_bars(array $series, callable $format): void
         echo '<div class="bar-axis"><span>' . admin_e(date('d/m', strtotime($keys[0]))) . '</span><span>' . admin_e(date('d/m', strtotime(end($keys)))) . '</span></div>';
     }
 }
-?>
-<section class="dashboard-welcome">
-    <div>
-        <span class="dashboard-welcome-label">BẢNG TỔNG QUAN</span>
-        <h2>Xin chào, <?= admin_e($_SESSION['account']['name']) ?></h2>
-        <p>Số liệu cập nhật lúc <?= admin_e(date('H:i d/m/Y')) ?> · chỉ hiển thị dữ liệu bạn được cấp quyền.</p>
-    </div>
-    <div class="dashboard-welcome-date">
-        <strong><?= admin_e(date('d')) ?></strong>
-        <span><?= admin_e('Tháng ' . date('m')) ?><br><?= admin_e(date('Y')) ?></span>
-    </div>
-</section>
 
-<section class="dashboard-actions" aria-label="Lối truy cập nhanh">
-    <?php if ($canBookings): ?><a href="<?= admin_e(admin_url('modules/bookings/bookings.php')) ?>"><span>Đặt vé</span><strong>Quản lý đơn</strong></a><?php endif; ?>
-    <?php if ($canTrips): ?><a href="<?= admin_e(admin_url('modules/trips/trips.php')) ?>"><span>Chuyến xe</span><strong>Điều hành lịch chạy</strong></a><?php endif; ?>
-    <?php if ($canRevenue): ?><a href="<?= admin_e(admin_url('modules/reports/reports.php')) ?>"><span>Báo cáo</span><strong>Xem thống kê</strong></a><?php endif; ?>
-    <?php if (admin_can('noi_dung')): ?><a href="<?= admin_e(admin_url('modules/content/news.php')) ?>"><span>Nội dung</span><strong>Tin tức & thông báo</strong></a><?php endif; ?>
-</section>
+function dashboard_revenue_line(array $series): void
+{
+    if (!$series) {
+        echo '<p class="empty-state">Chưa có dữ liệu doanh thu.</p>';
+        return;
+    }
+
+    $values = array_map('floatval', array_values($series));
+    $max = max(1.0, ...$values);
+    $count = count($values);
+    $left = 12;
+    $right = 688;
+    $top = 12;
+    $bottom = 174;
+    $points = [];
+    foreach ($values as $index => $value) {
+        $x = $count > 1 ? $left + (($right - $left) * $index / ($count - 1)) : ($left + $right) / 2;
+        $y = $bottom - ($value / $max * ($bottom - $top));
+        $points[] = [round($x, 2), round($y, 2)];
+    }
+
+    $linePoints = implode(' ', array_map(static fn ($point) => $point[0] . ',' . $point[1], $points));
+    $areaPath = 'M ' . $left . ' ' . $bottom . ' L ' . implode(' L ', array_map(static fn ($point) => $point[0] . ' ' . $point[1], $points)) . ' L ' . $right . ' ' . $bottom . ' Z';
+    $dates = array_keys($series);
+    $middleDate = $dates[(int) floor((count($dates) - 1) / 2)];
+    ?>
+    <div class="dashboard-line-chart">
+        <svg viewBox="0 0 700 190" preserveAspectRatio="none" role="img" aria-label="Biểu đồ doanh thu theo ngày trong 30 ngày gần nhất">
+            <defs>
+                <linearGradient id="dashboardRevenueFill" x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="0%" stop-color="#35c7df" stop-opacity=".3"/>
+                    <stop offset="100%" stop-color="#35c7df" stop-opacity="0"/>
+                </linearGradient>
+            </defs>
+            <?php for ($line = 0; $line < 5; $line++): $y = $top + (($bottom - $top) * $line / 4); ?>
+                <line x1="<?= $left ?>" y1="<?= round($y, 2) ?>" x2="<?= $right ?>" y2="<?= round($y, 2) ?>" class="dashboard-chart-gridline"/>
+            <?php endfor; ?>
+            <path d="<?= admin_e($areaPath) ?>" fill="url(#dashboardRevenueFill)"/>
+            <polyline points="<?= admin_e($linePoints) ?>" class="dashboard-chart-line"/>
+            <circle cx="<?= $points[count($points) - 1][0] ?>" cy="<?= $points[count($points) - 1][1] ?>" r="4.5" class="dashboard-chart-endpoint"/>
+        </svg>
+        <div class="dashboard-chart-axis">
+            <span><?= admin_e(date('d/m', strtotime($dates[0]))) ?></span>
+            <span><?= admin_e(date('d/m', strtotime($middleDate))) ?></span>
+            <span><?= admin_e(date('d/m', strtotime($dates[count($dates) - 1]))) ?></span>
+        </div>
+    </div>
+    <?php
+}
+
+function dashboard_route_donut(array $routes): void
+{
+    $total = array_sum(array_map(static fn ($route) => (float) $route['doanh_thu'], $routes));
+    if (!$routes || $total <= 0) {
+        echo '<p class="empty-state">Chưa có doanh thu theo tuyến.</p>';
+        return;
+    }
+
+    $colors = ['#0284c7', '#059669', '#7c3aed', '#d97706', '#e11d48'];
+    $offset = 0.0;
+    $stops = [];
+    $shares = [];
+    foreach ($routes as $index => $route) {
+        $share = (float) $route['doanh_thu'] / $total * 100;
+        $end = $offset + $share;
+        $color = $colors[$index % count($colors)];
+        $stops[] = $color . ' ' . number_format($offset, 2, '.', '') . '% ' . number_format($end, 2, '.', '') . '%';
+        $shares[] = [$route, $color, $share];
+        $offset = $end;
+    }
+    ?>
+    <div class="dashboard-route-layout">
+        <div class="dashboard-donut" style="background: conic-gradient(<?= admin_e(implode(', ', $stops)) ?>)">
+            <div class="dashboard-donut-center">
+                <strong><?= count($routes) ?></strong>
+                <span>tuyến nổi bật</span>
+            </div>
+        </div>
+        <ul class="dashboard-route-legend">
+            <?php foreach ($shares as [$route, $color, $share]): ?>
+                <li>
+                    <span class="dashboard-route-details">
+                        <span class="dashboard-route-name"><i style="--route-color: <?= admin_e($color) ?>"></i><?= admin_e($route['ten_tuyen']) ?></span>
+                        <small><?= admin_e(admin_money($route['doanh_thu'])) ?></small>
+                    </span>
+                    <strong><?= number_format($share, 0) ?>%</strong>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+    <?php
+}
+?>
+<div class="dashboard-page">
+    <section class="dashboard-overview-heading">
+        <div>
+            <span class="dashboard-overview-eyebrow">BẢNG ĐIỀU HÀNH</span>
+            <h2>Xin chào, <?= admin_e($_SESSION['account']['name']) ?></h2>
+        </div>
+        <span class="dashboard-updated">Cập nhật <?= admin_e(date('H:i')) ?> · <?= admin_e(date('d/m/Y')) ?></span>
+    </section>
 
 <?php if ($metrics): ?>
 <div class="metric-grid">
-    <?php foreach ($metrics as [$label, $value, $hint, $class]): ?>
-        <div class="metric <?= admin_e($class) ?>"><span><?= admin_e($label) ?></span><strong><?= admin_e($value) ?></strong><small><?= admin_e($hint) ?></small></div>
+    <?php
+    $metricIcons = [
+        'Doanh thu hôm nay' => 'reports',
+        'Doanh thu tháng này' => 'reports',
+        'Doanh thu năm nay' => 'reports',
+        'Vé đã bán' => 'bookings',
+        'Đơn chờ xác nhận' => 'payments',
+        'Tổng chuyến xe' => 'trips',
+        'Khách hàng' => 'customers',
+        'Nhân viên' => 'staff',
+        'Tài xế' => 'drivers',
+    ];
+    foreach ($metrics as [$label, $value, $hint, $class]):
+        $metricIcon = $metricIcons[$label] ?? 'dashboard';
+    ?>
+        <div class="metric <?= admin_e($class) ?>">
+            <div class="metric-heading">
+                <span class="metric-icon"><?= admin_nav_icon_svg($metricIcon) ?></span>
+                <span class="metric-label"><?= admin_e($label) ?></span>
+            </div>
+            <strong><?= admin_e($value) ?></strong>
+            <small><?= admin_e($hint) ?></small>
+        </div>
     <?php endforeach; ?>
 </div>
 <?php endif; ?>
@@ -206,78 +309,83 @@ function dashboard_bars(array $series, callable $format): void
 <?php endif; ?>
 
 <?php if ($canRevenue || $canBookings): ?>
-<div class="grid-2">
-    <?php if ($canRevenue): ?>
-    <section class="card">
-        <div class="card-head"><h2>Doanh thu 30 ngày</h2><span class="muted small">Tổng: <?= admin_e(admin_money(array_sum($revenueDays))) ?></span></div>
-        <?php dashboard_bars($revenueDays, 'admin_money'); ?>
-    </section>
-    <?php endif; ?>
-    <?php if ($canBookings): ?>
-    <section class="card">
-        <div class="card-head"><h2>Vé bán ra 14 ngày</h2><span class="muted small">Tổng: <?= (int) array_sum($ticketDays) ?> vé</span></div>
-        <?php dashboard_bars($ticketDays, static fn ($v) => $v . ' vé'); ?>
-    </section>
-    <?php endif; ?>
-</div>
+    <div class="dashboard-analytics-grid<?= $canRevenue ? '' : ' dashboard-analytics-grid-single' ?>">
+        <?php if ($canRevenue): ?>
+            <section class="card dashboard-revenue-card">
+                <div class="card-head">
+                    <h2>Doanh thu 30 ngày</h2>
+                    <span class="dashboard-card-total"><?= admin_e(admin_money(array_sum($revenueDays))) ?></span>
+                </div>
+                <?php dashboard_revenue_line($revenueDays); ?>
+            </section>
+            <section class="card dashboard-route-card">
+                <div class="card-head">
+                    <h2>Phân bổ doanh thu theo tuyến</h2>
+                    <a class="button button-light button-small" href="<?= admin_e(admin_url('modules/reports/reports.php')) ?>">Báo cáo</a>
+                </div>
+                <?php dashboard_route_donut($routeRevenue); ?>
+                <?php if ($canBookings): ?>
+                    <div class="dashboard-ticket-mini">
+                        <div class="dashboard-mini-heading"><strong>Vé bán ra · 14 ngày</strong><span><?= (int) array_sum($ticketDays) ?> vé</span></div>
+                        <?php dashboard_bars($ticketDays, static fn ($v) => $v . ' vé'); ?>
+                    </div>
+                <?php endif; ?>
+            </section>
+        <?php elseif ($canBookings): ?>
+            <section class="card dashboard-ticket-card">
+                <div class="card-head"><h2>Vé bán ra · 14 ngày</h2><span class="dashboard-card-total"><?= (int) array_sum($ticketDays) ?> vé</span></div>
+                <?php dashboard_bars($ticketDays, static fn ($v) => $v . ' vé'); ?>
+            </section>
+        <?php endif; ?>
+    </div>
 <?php endif; ?>
 
-<?php if ($canRevenue): ?>
-<section class="card">
-    <div class="card-head"><h2>Doanh thu theo tuyến (tháng này)</h2><a class="button button-light button-small" href="<?= admin_e(admin_url('modules/reports/reports.php')) ?>">Xem báo cáo</a></div>
-    <?php if (!$routeRevenue): ?>
-        <p class="empty-state">Chưa có vé đã thanh toán trong tháng này.</p>
-    <?php else: $topRoute = max(1, (float) $routeRevenue[0]['doanh_thu']); ?>
-        <?php foreach ($routeRevenue as $route): ?>
-            <div class="hbar"><span><?= admin_e($route['ten_tuyen']) ?></span><span class="track"><span class="fill" style="width:<?= (int) round((float) $route['doanh_thu'] / $topRoute * 100) ?>%"></span></span><strong><?= admin_e(admin_money($route['doanh_thu'])) ?></strong></div>
-        <?php endforeach; ?>
-    <?php endif; ?>
-</section>
-<?php endif; ?>
+<?php if ($canTrips || $canBookings): ?>
+    <div class="dashboard-data-grid<?= ($canTrips && $canBookings) ? '' : ' dashboard-data-grid-single' ?>">
+        <?php if ($canBookings): ?>
+            <section class="card dashboard-bookings-card">
+                <div class="card-head"><h2>Đơn đặt vé mới nhất</h2><a class="button button-light button-small" href="<?= admin_e(admin_url('modules/bookings/bookings.php')) ?>">Xem tất cả</a></div>
+                <div class="table-wrap" tabindex="0" role="region" aria-label="Danh sách đơn đặt vé mới nhất, cuộn để xem toàn bộ bảng"><table>
+                    <thead><tr><th>Mã đặt vé</th><th>Khách hàng</th><th>Thành tiền</th><th>Ngày đặt</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                    <?php if (!$latestBookings): ?><tr><td colspan="5" class="empty-state">Chưa có đơn đặt vé.</td></tr><?php endif; ?>
+                    <?php foreach ($latestBookings as $booking): ?>
+                        <tr>
+                            <td><a href="<?= admin_e(admin_url('modules/bookings/bookings.php?q=' . urlencode($booking['ma_dat_ve']))) ?>"><strong><?= admin_e($booking['ma_dat_ve']) ?></strong></a></td>
+                            <td><?= admin_e($booking['ten_khach_hang']) ?><br><span class="muted small"><?= admin_e($booking['sdt_khach_hang']) ?></span></td>
+                            <td><?= admin_e(admin_money($booking['thanh_tien'])) ?></td>
+                            <td class="nowrap"><?= admin_e(date('d/m/Y H:i', strtotime($booking['ngay_dat']))) ?></td>
+                            <td><span class="<?= admin_e(admin_status_class($booking['trang_thai'])) ?>"><?= admin_e(admin_status_label($booking['trang_thai'])) ?></span></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table></div>
+            </section>
+        <?php endif; ?>
 
-<?php if ($canTrips): ?>
-<section class="card">
-    <div class="card-head"><h2>Chuyến sắp khởi hành</h2><?php if (admin_can('chuyen_xe')): ?><a class="button button-light button-small" href="<?= admin_e(admin_url('modules/trips/trips.php')) ?>">Quản lý chuyến</a><?php endif; ?></div>
-    <div class="table-wrap"><table>
-        <thead><tr><th>Khởi hành</th><th>Tuyến</th><th>Xe / tài xế</th><th>Ghế</th><th>Trạng thái</th></tr></thead>
-        <tbody>
-        <?php if (!$upcomingTrips): ?><tr><td colspan="5" class="empty-state">Không có chuyến sắp khởi hành.</td></tr><?php endif; ?>
-        <?php foreach ($upcomingTrips as $trip): ?>
-            <tr>
-                <td class="nowrap"><strong><?= admin_e(date('d/m/Y H:i', strtotime($trip['gio_khoi_hanh']))) ?></strong></td>
-                <td><?= admin_e($trip['ten_tuyen']) ?></td>
-                <td><?= admin_e($trip['bien_so']) ?><br><span class="muted small"><?= admin_e($trip['tai_xe'] ?: 'Chưa phân công tài xế') ?></span></td>
-                <td><?= (int) $trip['so_ve'] ?> / <?= (int) $trip['suc_chua'] ?></td>
-                <td><span class="<?= admin_e(admin_status_class($trip['trang_thai'])) ?>"><?= admin_e(admin_status_label($trip['trang_thai'])) ?></span></td>
-            </tr>
-        <?php endforeach; ?>
-        </tbody>
-    </table></div>
-</section>
-<?php endif; ?>
-
-<?php if ($canBookings): ?>
-<section class="card">
-    <div class="card-head"><h2>Đơn đặt vé mới nhất</h2><a class="button button-light button-small" href="<?= admin_e(admin_url('modules/bookings/bookings.php')) ?>">Xem tất cả</a></div>
-    <div class="table-wrap"><table>
-        <thead><tr><th>Mã đặt vé</th><th>Khách hàng</th><th>Thành tiền</th><th>Ngày đặt</th><th>Trạng thái</th></tr></thead>
-        <tbody>
-        <?php if (!$latestBookings): ?><tr><td colspan="5" class="empty-state">Chưa có đơn đặt vé.</td></tr><?php endif; ?>
-        <?php foreach ($latestBookings as $booking): ?>
-            <tr>
-                <td><a href="<?= admin_e(admin_url('modules/bookings/bookings.php?q=' . urlencode($booking['ma_dat_ve']))) ?>"><strong><?= admin_e($booking['ma_dat_ve']) ?></strong></a></td>
-                <td><?= admin_e($booking['ten_khach_hang']) ?><br><span class="muted small"><?= admin_e($booking['sdt_khach_hang']) ?></span></td>
-                <td><?= admin_e(admin_money($booking['thanh_tien'])) ?></td>
-                <td class="nowrap"><?= admin_e(date('d/m/Y H:i', strtotime($booking['ngay_dat']))) ?></td>
-                <td><span class="<?= admin_e(admin_status_class($booking['trang_thai'])) ?>"><?= admin_e(admin_status_label($booking['trang_thai'])) ?></span></td>
-            </tr>
-        <?php endforeach; ?>
-        </tbody>
-    </table></div>
-</section>
+        <?php if ($canTrips): ?>
+            <section class="card dashboard-trips-card">
+                <div class="card-head"><h2>Chuyến sắp khởi hành</h2><?php if (admin_can('chuyen_xe')): ?><a class="button button-light button-small" href="<?= admin_e(admin_url('modules/trips/trips.php')) ?>">Tất cả</a><?php endif; ?></div>
+                <div class="dashboard-trip-list" tabindex="0" role="region" aria-label="Danh sách chuyến sắp khởi hành">
+                    <?php if (!$upcomingTrips): ?><p class="empty-state">Không có chuyến sắp khởi hành.</p><?php endif; ?>
+                    <?php foreach ($upcomingTrips as $trip): ?>
+                        <article class="dashboard-trip-item">
+                            <time datetime="<?= admin_e(date(DATE_ATOM, strtotime($trip['gio_khoi_hanh']))) ?>"><?= admin_e(date('H:i', strtotime($trip['gio_khoi_hanh']))) ?></time>
+                            <div>
+                                <strong><?= admin_e($trip['ten_tuyen']) ?></strong>
+                                <span><?= admin_e($trip['bien_so']) ?> · <?= admin_e($trip['tai_xe'] ?: 'Chưa phân công tài xế') ?></span>
+                            </div>
+                            <span class="<?= admin_e(admin_status_class($trip['trang_thai'])) ?>"><?= admin_e(admin_status_label($trip['trang_thai'])) ?></span>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+        <?php endif; ?>
+    </div>
 <?php endif; ?>
 
 <?php if (!$metrics && !$canTrips && !$alerts): ?>
     <div class="card"><p class="empty-state">Tài khoản của bạn chưa được cấp quyền xem số liệu nào. Hãy chọn chức năng ở menu bên trái.</p></div>
 <?php endif; ?>
+</div>
 <?php require __DIR__ . '/../../../includes/footer.php'; ?>

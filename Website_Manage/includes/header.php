@@ -19,33 +19,33 @@ if (empty($_SESSION['csrf_token'])) {
 // [khóa trang, nhãn, đường dẫn, quyền cần có (null = ai cũng thấy, 'admin' = chỉ admin), biểu tượng]
 $navGroups = [
     'TỔNG QUAN' => [
-        ['dashboard', 'Tổng quan', 'modules/dashboard/dashboard.php', 'xem_dashboard', '◧'],
+        ['dashboard', 'Tổng quan', 'modules/dashboard/dashboard.php', 'xem_dashboard', 'dashboard'],
     ],
     'BÁN VÉ' => [
-        ['counter', 'Bán vé tại quầy', 'modules/bookings/counter.php', 'dat_ve', '✚'],
-        ['bookings', 'Đặt vé', 'modules/bookings/bookings.php', 'dat_ve', '▣'],
-        ['payments', 'Thanh toán', 'modules/payments/payments.php', 'thanh_toan', '₫'],
+        ['counter', 'Bán vé tại quầy', 'modules/bookings/counter.php', 'dat_ve', 'counter'],
+        ['bookings', 'Đặt vé', 'modules/bookings/bookings.php', 'dat_ve', 'bookings'],
+        ['payments', 'Thanh toán', 'modules/payments/payments.php', 'thanh_toan', 'payments'],
     ],
     'VẬN HÀNH' => [
-        ['trips', 'Chuyến xe', 'modules/trips/trips.php', 'chuyen_xe', '◷'],
-        ['fleet', 'Tuyến & đội xe', 'modules/fleet/fleet.php', ['xe', 'tuyen'], '▤'],
-        ['services', 'Đơn dịch vụ', 'modules/services/services.php', 'dich_vu', '▧'],
+        ['trips', 'Chuyến xe', 'modules/trips/trips.php', 'chuyen_xe', 'trips'],
+        ['fleet', 'Tuyến & đội xe', 'modules/fleet/fleet.php', ['xe', 'tuyen'], 'fleet'],
+        ['services', 'Đơn dịch vụ', 'modules/services/services.php', 'dich_vu', 'services'],
     ],
     'CON NGƯỜI' => [
-        ['customers', 'Khách hàng', 'modules/users/customers.php', 'khach_hang', '☺'],
-        ['drivers', 'Tài xế', 'modules/users/drivers.php', 'nhan_vien', '⚑'],
-        ['staff', 'Nhân viên & phân công', 'modules/users/staff.php', 'admin', '⚿'],
-        ['contacts', 'Liên hệ', 'modules/support/contacts.php', 'lien_he', '✉'],
-        ['reviews', 'Đánh giá khách hàng', 'modules/support/reviews.php', 'lien_he', '★'],
+        ['customers', 'Khách hàng', 'modules/users/customers.php', 'khach_hang', 'customers'],
+        ['drivers', 'Tài xế', 'modules/users/drivers.php', 'nhan_vien', 'drivers'],
+        ['staff', 'Nhân viên & phân công', 'modules/users/staff.php', 'admin', 'staff'],
+        ['contacts', 'Liên hệ', 'modules/support/contacts.php', 'lien_he', 'contacts'],
+        ['reviews', 'Đánh giá khách hàng', 'modules/support/reviews.php', 'lien_he', 'reviews'],
     ],
     'NỘI DUNG' => [
-        ['news', 'Tin tức & thông báo', 'modules/content/news.php', 'noi_dung', '✦'],
-        ['tours', 'Tour du lịch', 'modules/content/tours.php', 'noi_dung', '❖'],
-        ['service-banners', 'Banner trang Dịch vụ', 'modules/content/service-banners.php', 'noi_dung', '▧'],
+        ['news', 'Tin tức & thông báo', 'modules/content/news.php', 'noi_dung', 'news'],
+        ['tours', 'Tour du lịch', 'modules/content/tours.php', 'noi_dung', 'tours'],
+        ['service-banners', 'Banner trang Dịch vụ', 'modules/content/service-banners.php', 'noi_dung', 'banners'],
     ],
     'BÁO CÁO' => [
-        ['reports', 'Thống kê doanh thu', 'modules/reports/reports.php', 'thong_ke', '▥'],
-        ['audit', 'Nhật ký hoạt động', 'modules/audit/audit.php', 'admin', '☰'],
+        ['reports', 'Thống kê doanh thu', 'modules/reports/reports.php', 'thong_ke', 'reports'],
+        ['audit', 'Nhật ký hoạt động', 'modules/audit/audit.php', 'admin', 'audit'],
     ],
 ];
 $navAllowed = static function ($permission): bool {
@@ -69,16 +69,16 @@ $homeLink = admin_url(admin_home_path());
     <link rel="stylesheet" href="<?= admin_e(admin_asset_url('css/admin.css')) ?>?v=<?= (int) filemtime(__DIR__ . '/../assets/css/admin.css') ?>">
 </head>
 <body>
-<div class="admin-shell">
-    <aside class="sidebar">
-        <a class="brand" href="<?= admin_e($homeLink) ?>"><span class="brand-mark">TN</span><span>Tài Nguyên<small>QUẢN LÝ VẬN TẢI</small></span></a>
+<div class="admin-shell<?= $activePage === 'dashboard' ? ' dashboard-shell' : '' ?>">
+    <aside class="sidebar" id="adminSidebar">
+        <a class="brand" href="<?= admin_e($homeLink) ?>" aria-label="Tài Nguyên — trang quản lý" title="Tài Nguyên — trang quản lý"><span class="brand-mark">TN</span><span>Tài Nguyên<small>QUẢN LÝ VẬN TẢI</small></span></a>
         <nav class="side-nav" aria-label="Điều hướng quản lý">
             <?php foreach ($navGroups as $groupLabel => $items): ?>
                 <?php $visible = array_filter($items, static fn ($item) => $navAllowed($item[3])); ?>
                 <?php if (!$visible) { continue; } ?>
                 <p class="nav-caption"><?= admin_e($groupLabel) ?></p>
                 <?php foreach ($visible as $item): ?>
-                    <a class="<?= $activePage === $item[0] ? 'active' : '' ?>" href="<?= admin_e(admin_url($item[2])) ?>"><span class="nav-icon"><?= admin_e($item[4]) ?></span><span><?= admin_e($item[1]) ?></span></a>
+                    <a class="<?= $activePage === $item[0] ? 'active' : '' ?>" href="<?= admin_e(admin_url($item[2])) ?>" aria-label="<?= admin_e($item[1]) ?>" title="<?= admin_e($item[1]) ?>"><span class="nav-icon" data-icon="<?= admin_e($item[4]) ?>"><?= admin_nav_icon_svg($item[4]) ?></span><span><?= admin_e($item[1]) ?></span></a>
                 <?php endforeach; ?>
             <?php endforeach; ?>
         </nav>
@@ -116,10 +116,20 @@ $homeLink = admin_url(admin_home_path());
     </aside>
     <main class="main-panel">
         <header class="topbar">
+        <div class="topbar-heading">
+            <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-controls="adminSidebar"
+                    aria-expanded="true" aria-label="Thu gọn menu" title="Thu gọn menu">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+            </button>
             <div><p class="eyebrow">TÀI NGUYÊN / QUẢN LÝ</p><h1><?= admin_e($pageTitle) ?></h1></div>
+        </div>
             <div class="topbar-user">
                 <span class="avatar avatar-small"><?= admin_e(mb_substr($currentUser['name'], 0, 1, 'UTF-8')) ?></span>
                 <span><?= admin_e($currentUser['name']) ?></span>
+            <span class="topbar-role"><?= admin_e(admin_role_label((string) $currentUser['role'])) ?></span>
                 <a class="button button-light topbar-profile-link" href="<?= admin_e(admin_url('modules/users/profile.php')) ?>">Thông tin cá nhân</a>
                 <form method="post" action="<?= admin_e(admin_project_url('Website_Customer/pages/Logout.php')) ?>">
                     <input type="hidden" name="area" value="staff">
