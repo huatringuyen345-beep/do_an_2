@@ -1,0 +1,32 @@
+HUONG DAN CHAY WEBSITE TAI NGUYEN
+================================
+
+1. Dat thu muc project trong xampp\htdocs; vi du D:\xampp\htdocs\do_an_2-main
+   (dieu chinh o dia theo noi cai XAMPP).
+2. Khoi dong Apache va MySQL trong XAMPP.
+3. Tao database moi bang lenh:
+   php Website_Customer/backend/tools/install.php
+   Installer nhap schema va ap dung migration 007-018, co ghi nhan
+   migration de tranh chay lai tren database da co du lieu.
+   Khong import lai schema len database dang co du lieu.
+   Neu cai dat thu cong tren database trong, chay migration 001-018
+   theo thu tu ten file va khong chay lai migration da ap dung.
+   Neu dung migrations tren database local, chay them
+   database/seeds/001_demo_admin.sql de tao tai khoan quan tri demo neu chua co.
+4. Cau hinh WEBSITE_DB_HOST, WEBSITE_DB_USER, WEBSITE_DB_PASSWORD va
+   WEBSITE_DB_NAME theo .env.example. PHP/Apache can duoc cau hinh de nhan
+   cac bien moi truong nay; file .env.example khong tu dong duoc nap.
+5. Mo http://localhost/do_an_2-main/Website_Customer/
+
+Dang nhap khach hang:
+  Website_Customer/pages/Login.php
+
+Dang nhap nhan vien/quan tri (trang rieng):
+  http://localhost/do_an_2-main/Website_Manage/admin/login.php
+
+Tai khoan demo chi danh cho local; hay doi mat khau sau lan dang nhap dau.
+Khong dung tai khoan nay tren moi truong cong khai.
+
+Website_Customer va Website_Manage dung chung database website_tainguyen.
+Xem customer-guide.txt, admin-guide.txt va cac tai lieu Markdown trong thu
+muc docs de biet them chi tiet.

@@ -1,0 +1,40 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${WEBSITE_HTTP_PORT:-8080}:80"
+    environment:
+      WEBSITE_DB_HOST: db
+      WEBSITE_DB_USER: ${WEBSITE_DB_USER:-tainguyen}
+      WEBSITE_DB_PASSWORD: ${WEBSITE_DB_PASSWORD:-tainguyen}
+      WEBSITE_DB_NAME: ${WEBSITE_DB_NAME:-website_tainguyen}
+    volumes:
+      - .:/var/www/html
+      - website_uploads:/var/www/html/storage/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-root}
+      MARIADB_DATABASE: ${WEBSITE_DB_NAME:-website_tainguyen}
+      MARIADB_USER: ${WEBSITE_DB_USER:-tainguyen}
+      MARIADB_PASSWORD: ${WEBSITE_DB_PASSWORD:-tainguyen}
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database/website_tainguyen.sql:/docker-entrypoint-initdb.d/01-database.sql:ro
+      - ./database/migrations:/docker-entrypoint-initdb.d/migrations:ro
+      - ./docker/init-database.sh:/docker-entrypoint-initdb.d/02-init-database.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "healthcheck.sh --connect --innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  db_data:
+  website_uploads:

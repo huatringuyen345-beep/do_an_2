@@ -1,0 +1,20 @@
+All six images are illustrative assets from Wikimedia Commons, licensed CC0 1.0.
+They do not depict the sample hotels or rest stops listed in the database.
+
+hotel-one.jpg
+https://commons.wikimedia.org/wiki/Special:Redirect/page/156402335
+
+hotel-two.jpg
+https://commons.wikimedia.org/wiki/Special:Redirect/page/157515844
+
+hotel-three.jpg
+https://commons.wikimedia.org/wiki/Special:Redirect/page/193590885
+
+stop-one.jpg
+https://commons.wikimedia.org/wiki/Special:Redirect/page/190451039
+
+stop-two.jpg
+https://commons.wikimedia.org/wiki/Special:Redirect/page/190451037
+
+stop-three.jpg
+https://commons.wikimedia.org/wiki/Special:Redirect/page/190451038

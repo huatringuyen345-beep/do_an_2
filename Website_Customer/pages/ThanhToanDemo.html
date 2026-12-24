@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#14213d">
+    <title>Thanh toán chuyển khoản demo | Tài Nguyên</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --navy: #14213d;
+            --blue: #1e3a8a;
+            --text: #172033;
+            --muted: #64748b;
+            --border: #dce4ef;
+            --soft: #f5f8fc;
+            --amber: #a64b08;
+            --amber-bg: #fff7e8;
+            --green: #166534;
+            --green-bg: #ecfdf3;
+        }
+        * { box-sizing: border-box; }
+        body {
+            min-width: 280px;
+            margin: 0;
+            padding: 18px 0 calc(28px + env(safe-area-inset-bottom));
+            background: #f3f6fb;
+            color: var(--text);
+            font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+        .page { width: calc(100% - 24px); max-width: 520px; margin: 0 auto; }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            margin: 4px 0 16px;
+            color: var(--navy);
+            font-weight: 800;
+        }
+        .brand-mark {
+            display: grid;
+            width: 42px;
+            height: 42px;
+            place-items: center;
+            border-radius: 12px;
+            background: #f97316;
+            color: #fff;
+        }
+        .brand small { display: block; color: var(--muted); font-size: 0.72rem; font-weight: 600; }
+        .card {
+            overflow: hidden;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            background: #fff;
+            box-shadow: 0 12px 32px rgba(20, 33, 61, 0.09);
+        }
+        .card-head {
+            padding: 22px 20px 18px;
+            background: var(--soft);
+            text-align: center;
+        }
+        .demo-badge {
+            display: inline-flex;
+            align-items: center;
+            min-height: 30px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: #fff0d6;
+            color: var(--amber);
+            font-size: 0.75rem;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+        }
+        h1 { margin: 10px 0 3px; color: var(--navy); font-size: 1.45rem; line-height: 1.25; }
+        .subheading { margin: 0; color: var(--muted); font-size: 0.92rem; }
+        .card-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 17px; min-width: 0; padding: 18px; }
+        .notice {
+            padding: 13px 14px;
+            border: 1px solid #f1cf91;
+            border-radius: 12px;
+            background: var(--amber-bg);
+            color: #74420c;
+            font-size: 0.9rem;
+            overflow-wrap: anywhere;
+        }
+        .notice strong { display: block; margin-bottom: 3px; }
+        .summary { display: grid; gap: 9px; margin: 0; }
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 9px;
+            border-bottom: 1px solid #e8edf4;
+        }
+        .summary dt { color: var(--muted); }
+        .summary dd { min-width: 0; margin: 0; color: var(--text); font-weight: 750; text-align: right; overflow-wrap: anywhere; }
+        .summary .total dd { color: var(--blue); font-size: 1.15rem; }
+        .bank-card {
+            padding: 14px;
+            border: 1px dashed #a9b5c5;
+            border-radius: 12px;
+            background: #f8fafc;
+        }
+        .bank-card h2 { margin: 0 0 8px; color: var(--navy); font-size: 1rem; }
+        .bank-card p { margin: 5px 0; color: #334155; font-size: 0.9rem; overflow-wrap: anywhere; }
+        .form { display: grid; gap: 14px; min-width: 0; }
+        #manualFields { display: grid; gap: 14px; }
+        .field { display: grid; gap: 6px; min-width: 0; }
+        label { color: var(--text); font-size: 0.91rem; font-weight: 700; }
+        input, select {
+            width: 100%;
+            min-height: 48px;
+            padding: 10px 12px;
+            border: 1px solid #b9c5d5;
+            border-radius: 10px;
+            background: #fff;
+            color: var(--text);
+            font: inherit;
+        }
+        input:focus, select:focus { outline: 3px solid rgba(59, 130, 246, 0.2); border-color: #2563eb; }
+        .amount-input { text-align: right; }
+        .method-choice {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            margin: 0;
+            padding: 0;
+            border: 0;
+        }
+        .method-choice legend { margin-bottom: 5px; font-weight: 800; }
+        .method-choice label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 48px;
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: #fff;
+        }
+        .method-choice input {
+            width: 18px;
+            min-height: 18px;
+            margin: 0;
+            padding: 0;
+            accent-color: var(--blue);
+            flex: 0 0 auto;
+        }
+        .demo-qr-panel {
+            display: grid;
+            justify-items: center;
+            gap: 12px;
+            padding: 16px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: var(--soft);
+            text-align: center;
+        }
+        .form[hidden], .demo-qr-panel[hidden], #manualFields[hidden] { display: none; }
+        .demo-qr-panel h2 { margin: 0; color: var(--navy); font-size: 1.05rem; }
+        .demo-qr-image {
+            display: grid;
+            width: min(100%, 240px);
+            aspect-ratio: 1;
+            place-items: center;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: #fff;
+            color: var(--muted);
+            font-size: 0.84rem;
+            line-height: 1.5;
+        }
+        .demo-qr-image svg { display: block; width: 100%; height: 100%; shape-rendering: crispEdges; }
+        .private-note, .footer-note { margin: 0; color: var(--muted); font-size: 0.82rem; line-height: 1.5; }
+        button {
+            width: 100%;
+            min-height: 50px;
+            padding: 11px 16px;
+            border: 0;
+            border-radius: 11px;
+            background: #e88900;
+            color: #fff;
+            font: inherit;
+            font-weight: 800;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        button:hover { background: #cf7600; }
+        button:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+        button:disabled { cursor: wait; opacity: 0.72; }
+        .success {
+            padding: 18px;
+            border: 1px solid #a7e4bd;
+            border-radius: 14px;
+            background: var(--green-bg);
+            color: #14532d;
+            text-align: center;
+        }
+        .success[hidden], .otp-panel[hidden], .bank-toast[hidden] { display: none; }
+        .bank-toast {
+            position: fixed;
+            top: 14px;
+            left: 50%;
+            z-index: 50;
+            width: min(calc(100% - 24px), 460px);
+            padding: 13px 15px;
+            border: 1px solid #93c5fd;
+            border-radius: 14px;
+            background: #0f172a;
+            color: #f8fafc;
+            box-shadow: 0 18px 40px rgba(15, 23, 42, .28);
+            transform: translateX(-50%);
+            font-size: 0.9rem;
+            line-height: 1.45;
+        }
+        .bank-toast strong { display: block; color: #93c5fd; font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 3px; }
+        .bank-toast-code { display: inline-block; margin: 0 3px; padding: 1px 7px; border-radius: 6px; background: #2563eb; color: #fff; font-weight: 800; letter-spacing: 0.14em; }
+        .otp-panel {
+            display: grid;
+            gap: 12px;
+            padding: 16px;
+            border: 1px solid #bfdbfe;
+            border-radius: 14px;
+            background: #eff6ff;
+        }
+        .otp-panel h2 { margin: 0; color: var(--blue); font-size: 1.05rem; }
+        .otp-panel p { margin: 0; color: #334155; font-size: 0.88rem; }
+        .otp-input {
+            font-size: 1.35rem;
+            font-weight: 800;
+            letter-spacing: 0.35em;
+            text-align: center;
+        }
+        .otp-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .btn-blue { background: #1d4ed8; }
+        .btn-blue:hover { background: #1e40af; }
+        .btn-ghost { background: #fff; color: var(--navy); border: 1px solid #cbd5e1; }
+        .btn-ghost:hover { background: #f1f5f9; }
+        .otp-error { color: #b91c1c; font-size: 0.86rem; font-weight: 700; margin: 0; }
+        .otp-error[hidden] { display: none; }
+        .btn-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .success-mark {
+            display: grid;
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 10px;
+            place-items: center;
+            border-radius: 50%;
+            background: #d8f8e3;
+            color: var(--green);
+        }
+        .success h2 { margin: 0 0 7px; color: var(--green); font-size: 1.2rem; }
+        .success p { margin: 7px 0 0; line-height: 1.55; }
+        .footer-note { text-align: center; }
+        @media (max-width: 360px) {
+            .card-body { padding: 14px; }
+            .card-head { padding-inline: 14px; }
+            .summary-row { gap: 8px; }
+            .method-choice { grid-template-columns: 1fr; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { scroll-behavior: auto !important; }
+        }
+    </style>
+</head>
+<body>
+    <main class="page">
+        <div class="brand" aria-label="Tài Nguyên Bus">
+            <span class="brand-mark" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 5h15a2 2 0 0 1 2 2v9H3zM6 16v2m11-2v2M5 9h12"/>
+                    <circle cx="7" cy="18" r="1"/><circle cx="16" cy="18" r="1"/>
+                </svg>
+            </span>
+            <span>TÀI NGUYÊN BUS<small>TRANG DEMO ĐỘC LẬP</small></span>
+        </div>
+
+        <article class="card">
+            <header class="card-head">
+                <span class="demo-badge">MÔ PHỎNG · KHÔNG DÙNG TIỀN THẬT</span>
+                <h1>Chuyển khoản demo</h1>
+                <p class="subheading">Trang thanh toán mở trực tiếp từ mã QR</p>
+            </header>
+
+            <div class="card-body">
+                <aside class="notice" role="note">
+                    <strong>Chỉ dùng để trình diễn</strong>
+                    Không chuyển tiền thật. Không nhập tài khoản thật, số thẻ, mật khẩu, PIN hoặc OTP. Các thông tin điền bên dưới chỉ chạy trên thiết bị này; trang không gửi đi và không lưu lại.
+                </aside>
+
+                <dl class="summary">
+                    <div class="summary-row">
+                        <dt>Mã đơn demo</dt>
+                        <dd id="summaryOrder">DEMO-LOCAL</dd>
+                    </div>
+                    <div class="summary-row total">
+                        <dt>Số tiền demo</dt>
+                        <dd id="summaryAmount">60.000đ</dd>
+                    </div>
+                </dl>
+
+                <section class="bank-card" aria-labelledby="bankTitle">
+                    <h2 id="bankTitle">Thông tin nhận tiền giả lập</h2>
+                    <p><strong>Ngân hàng:</strong> NGÂN HÀNG DEMO (không có thật)</p>
+                    <p><strong>Chủ tài khoản:</strong> TÀI NGUYÊN DEMO</p>
+                    <p><strong>Số tài khoản demo:</strong> 0000000000</p>
+                    <p><strong>Nội dung:</strong> <span id="summaryReference">DEMO-LOCAL</span></p>
+                </section>
+
+                <form class="form" id="demoForm" autocomplete="off">
+                    <div class="field">
+                        <label for="orderCode">Mã đơn demo</label>
+                        <input id="orderCode" type="text" maxlength="50" value="DEMO-LOCAL" required>
+                    </div>
+                    <div class="field">
+                        <label for="amount">Số tiền demo (đồng)</label>
+                        <input class="amount-input" id="amount" type="number" inputmode="numeric" min="1" step="1" value="60000" required>
+                    </div>
+                    <fieldset class="method-choice">
+                        <legend>Chọn cách thanh toán demo</legend>
+                        <label><input type="radio" name="paymentMode" value="manual" checked> Nhập tài khoản</label>
+                        <label><input type="radio" name="paymentMode" value="qr"> Quét mã QR demo</label>
+                    </fieldset>
+                    <div id="manualFields">
+                        <div class="field">
+                            <label for="bankCode">Ngân hàng gửi</label>
+                            <select id="bankCode" required>
+                                <option value="">Chọn ngân hàng</option>
+                                <option value="vietcombank">Vietcombank</option>
+                                <option value="bidv">BIDV</option>
+                                <option value="agribank">Agribank</option>
+                                <option value="techcombank">Techcombank</option>
+                                <option value="mb">MB Bank</option>
+                                <option value="acb">ACB</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="senderAccount">Số tài khoản ngân hàng demo</label>
+                            <input id="senderAccount" type="text" inputmode="numeric" pattern="[0-9]{8,16}" maxlength="16" placeholder="Nhập số giả lập" required>
+                        </div>
+                        <div class="field">
+                            <label for="senderName">Tên chủ tài khoản demo</label>
+                            <input id="senderName" type="text" maxlength="60" placeholder="Ví dụ: NGUYEN VAN DEMO" required>
+                        </div>
+                        <p class="private-note">Chỉ nhập dữ liệu giả. Trang không kết nối ngân hàng, không gửi dữ liệu và không thay đổi trạng thái vé.</p>
+                        <button id="submitButton" type="submit">Xác nhận thanh toán</button>
+                    </div>
+                    <section class="demo-qr-panel" id="demoQrPanel" hidden aria-labelledby="demoQrTitle">
+                        <h2 id="demoQrTitle">Mã QR chuyển khoản demo</h2>
+                        <div class="demo-qr-image" id="demoQrCode" role="img" aria-label="Mã QR chứa thông tin chuyển khoản giả lập">
+                            Chọn chế độ QR để tạo mã
+                        </div>
+                        <p class="private-note">Quét mã QR hoặc bấm xác nhận bên dưới để nhận mã 6 số xác thực giao dịch.</p>
+                        <button id="confirmQrDemo" type="button">Xác nhận thanh toán</button>
+                    </section>
+                </form>
+
+                <section class="otp-panel" id="otpPanel" hidden aria-labelledby="otpTitle">
+                    <h2 id="otpTitle">Nhập mã xác nhận 6 số từ ngân hàng</h2>
+                    <p>Ngân hàng giả lập vừa gửi thông báo mã xác nhận ở phía trên màn hình. Nhập đủ 6 chữ số để chấp nhận giao dịch.</p>
+                    <div class="field">
+                        <label for="otpInput">Mã OTP (6 chữ số)</label>
+                        <input id="otpInput" class="otp-input" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" autocomplete="off">
+                    </div>
+                    <p class="otp-error" id="otpError" hidden></p>
+                    <button id="verifyOtpButton" type="button">Chấp nhận giao dịch</button>
+                    <button id="resendOtpButton" class="btn-ghost" type="button">Gửi lại mã</button>
+                </section>
+
+                <div class="bank-toast" id="bankToast" role="status" aria-live="polite" hidden>
+                    <strong>THÔNG BÁO NGÂN HÀNG DEMO</strong>
+                    <span id="bankToastText"></span>
+                </div>
+
+                <section class="success" id="successPanel" role="status" aria-live="polite" hidden>
+                    <span class="success-mark" aria-hidden="true">
+                        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m5 12 4 4L19 6"/>
+                        </svg>
+                    </span>
+                    <h2>Thanh toán mô phỏng thành công</h2>
+                    <p id="successDetails"></p>
+                    <p><strong>Đây là thanh toán ảo, không dùng tiền thật.</strong> Không có giao dịch ngân hàng, không trừ tiền và trạng thái vé không thay đổi.</p>
+                </section>
+
+                <p class="footer-note">Trang HTML demo · Không phải cổng thanh toán ngân hàng</p>
+            </div>
+        </article>
+    </main>
+
+    <script src="../assets/js/vendor/qrcode-generator.min.js"></script>
+    <script>
+        (function () {
+            'use strict';
+
+            var form = document.getElementById('demoForm');
+            var orderInput = document.getElementById('orderCode');
+            var amountInput = document.getElementById('amount');
+            var submitButton = document.getElementById('submitButton');
+            var manualFields = document.getElementById('manualFields');
+            var qrPanel = document.getElementById('demoQrPanel');
+            var qrCodeContainer = document.getElementById('demoQrCode');
+            var qrConfirmButton = document.getElementById('confirmQrDemo');
+            var successPanel = document.getElementById('successPanel');
+            var params = new URLSearchParams(window.location.search);
+            var orderFromUrl = params.get('order') || '';
+            var amountFromUrl = params.get('amount') || '';
+            var providerFromUrl = (params.get('provider') || '').toLowerCase();
+            var providerLabel = providerFromUrl === 'momo'
+                ? 'Ví MoMo'
+                : (providerFromUrl === 'zalopay' ? 'Ví ZaloPay' : 'Ngân hàng');
+            if (providerFromUrl === 'momo' || providerFromUrl === 'zalopay') {
+                var headingEl = document.querySelector('.card-head h1');
+                if (headingEl) headingEl.textContent = 'Thanh toán ' + providerLabel + ' demo';
+                var bankTitleEl = document.getElementById('bankTitle');
+                if (bankTitleEl) bankTitleEl.textContent = 'Thông tin nhận tiền ' + providerLabel + ' giả lập';
+            }
+
+            function getStorageKey() {
+                var order = orderInput.value.trim().toUpperCase() || 'DEMO-LOCAL';
+                return 'tai_nguyen_demo_payment:' + order;
+            }
+
+            function getSavedSuccess() {
+                try {
+                    return window.localStorage.getItem(getStorageKey()) === 'success';
+                } catch (error) {
+                    return false;
+                }
+            }
+
+            function saveSuccess() {
+                try {
+                    window.localStorage.setItem(getStorageKey(), 'success');
+                } catch (error) {
+                    console.warn('Cannot persist demo payment status on this device.', error);
+                }
+            }
+
+            if (/^[A-Z0-9_-]{1,50}$/i.test(orderFromUrl)) {
+                orderInput.value = orderFromUrl.toUpperCase();
+            }
+            if (/^\d{1,12}$/.test(amountFromUrl) && Number(amountFromUrl) > 0) {
+                amountInput.value = amountFromUrl;
+            }
+
+            function formatAmount(value) {
+                var amount = Number(value);
+                return Number.isSafeInteger(amount) && amount > 0
+                    ? new Intl.NumberFormat('vi-VN').format(amount) + 'đ'
+                    : '—';
+            }
+
+            function updateSummary() {
+                var order = orderInput.value.trim().toUpperCase() || '—';
+                document.getElementById('summaryOrder').textContent = order;
+                document.getElementById('summaryReference').textContent = order;
+                document.getElementById('summaryAmount').textContent = formatAmount(amountInput.value);
+                if (!qrPanel.hidden) renderDemoQr();
+            }
+
+            function renderDemoQr() {
+                if (typeof qrcode !== 'function') {
+                    qrCodeContainer.textContent = 'Không tải được bộ tạo mã QR cục bộ.';
+                    return;
+                }
+
+                try {
+                    var payload = [
+                        'TAI_NGUYEN_DEMO',
+                        'BANK=000000',
+                        'ACCOUNT=0000000000',
+                        'AMOUNT=' + amountInput.value,
+                        'ORDER=' + orderInput.value.trim().toUpperCase()
+                    ].join('|');
+                    var qr = qrcode(0, 'M');
+                    qr.addData(payload, 'Byte');
+                    qr.make();
+                    qrCodeContainer.innerHTML = qr.createSvgTag(4, 8);
+                    var qrSvg = qrCodeContainer.querySelector('svg');
+                    if (qrSvg) {
+                        qrSvg.setAttribute('role', 'img');
+                        qrSvg.setAttribute('aria-label', 'Mã QR chuyển khoản demo, không dùng tiền thật');
+                    }
+                } catch (error) {
+                    qrCodeContainer.textContent = 'Không thể tạo mã QR demo.';
+                    console.error('Unable to generate demo transfer QR code.', error);
+                }
+            }
+
+            function setPaymentMode(mode) {
+                var useQr = mode === 'qr';
+                manualFields.hidden = useQr;
+                manualFields.querySelectorAll('input, select').forEach(function (input) {
+                    input.disabled = useQr;
+                });
+                qrPanel.hidden = !useQr;
+                if (useQr) renderDemoQr();
+            }
+
+            form.querySelectorAll('input[name="paymentMode"]').forEach(function (option) {
+                option.addEventListener('change', function () {
+                    setPaymentMode(option.value);
+                });
+            });
+
+            var otpPanel = document.getElementById('otpPanel');
+            var otpInput = document.getElementById('otpInput');
+            var otpError = document.getElementById('otpError');
+            var verifyOtpButton = document.getElementById('verifyOtpButton');
+            var resendOtpButton = document.getElementById('resendOtpButton');
+            var bankToast = document.getElementById('bankToast');
+            var bankToastText = document.getElementById('bankToastText');
+            var generatedOtp = '';
+
+            function showSuccess() {
+                saveSuccess();
+                document.getElementById('successDetails').textContent =
+                    'Mã đơn ' + orderInput.value.trim().toUpperCase() + ' · ' + formatAmount(amountInput.value);
+                form.hidden = true;
+                otpPanel.hidden = true;
+                bankToast.hidden = true;
+                successPanel.hidden = false;
+                successPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            function sendFakeBankOtp() {
+                generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
+                var order = orderInput.value.trim().toUpperCase() || 'DEMO-LOCAL';
+                bankToastText.innerHTML = '[' + providerLabel + '] Mã xác nhận cho đơn <b>' + order + '</b> (' + formatAmount(amountInput.value) + ') là: <span class="bank-toast-code">' + generatedOtp + '</span>. Không chia sẻ mã này.';
+                bankToast.hidden = false;
+                form.hidden = true;
+                otpPanel.hidden = false;
+                otpError.hidden = true;
+                otpInput.value = '';
+                otpInput.focus();
+            }
+
+            orderInput.addEventListener('input', updateSummary);
+            amountInput.addEventListener('input', updateSummary);
+            updateSummary();
+            setPaymentMode(providerFromUrl === 'momo' || providerFromUrl === 'zalopay' ? 'qr' : 'manual');
+
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+                if (form.querySelector('input[name="paymentMode"]:checked').value !== 'manual') return;
+                if (!form.reportValidity()) return;
+
+                submitButton.disabled = true;
+                submitButton.textContent = 'Đang gửi mã…';
+                window.setTimeout(function () {
+                    submitButton.disabled = false;
+                    submitButton.textContent = 'Xác nhận thanh toán';
+                    sendFakeBankOtp();
+                }, 450);
+            });
+
+            qrConfirmButton.addEventListener('click', function () {
+                if (!orderInput.reportValidity() || !amountInput.reportValidity()) return;
+                qrConfirmButton.disabled = true;
+                qrConfirmButton.textContent = 'Đang gửi mã…';
+                window.setTimeout(function () {
+                    qrConfirmButton.disabled = false;
+                    qrConfirmButton.textContent = 'Xác nhận thanh toán';
+                    sendFakeBankOtp();
+                }, 450);
+            });
+
+            verifyOtpButton.addEventListener('click', function () {
+                var entered = otpInput.value.replace(/\D+/g, '');
+                if (entered.length !== 6) {
+                    otpError.textContent = 'Vui lòng nhập đủ 6 chữ số.';
+                    otpError.hidden = false;
+                    otpInput.focus();
+                    return;
+                }
+                if (entered !== generatedOtp) {
+                    otpError.textContent = 'Mã xác nhận không khớp. Kiểm tra thông báo ngân hàng ở đầu màn hình.';
+                    otpError.hidden = false;
+                    otpInput.focus();
+                    return;
+                }
+                otpError.hidden = true;
+                verifyOtpButton.disabled = true;
+                verifyOtpButton.textContent = 'Đang xác nhận…';
+                window.setTimeout(showSuccess, 450);
+            });
+
+            resendOtpButton.addEventListener('click', sendFakeBankOtp);
+        })();
+    </script>
+</body>
+</html>
